@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-11-23T18:40:28.975Z",
+  "updatedAt": "2026-11-29T11:54:19.251Z",
   "track": {
     "kubernetes": {
       "repo": "kubernetes/kubernetes",
@@ -84,24 +84,24 @@
   },
   "versions": {
     "kubernetes": {
-      "version": "v1.37.2",
-      "publishedAt": "2026-10-28"
+      "version": "v1.37.3",
+      "publishedAt": "2026-11-25"
     },
     "helm": {
       "version": "v4.3.2",
       "publishedAt": "2026-11-13"
     },
     "docker-compose": {
-      "version": "v5.8.0",
-      "publishedAt": "2026-11-17"
+      "version": "v5.8.1",
+      "publishedAt": "2026-11-27"
     },
     "terraform": {
       "version": "v1.17.2",
       "publishedAt": "2026-11-11"
     },
     "opentofu": {
-      "version": "v1.13.9",
-      "publishedAt": "2026-11-05"
+      "version": "v1.13.10",
+      "publishedAt": "2026-11-23"
     },
     "gateway-api": {
       "version": "v1.7.0",
@@ -116,8 +116,8 @@
       "publishedAt": "2026-08-26"
     },
     "podman": {
-      "version": "v6.2.0",
-      "publishedAt": "2026-11-10"
+      "version": "v6.2.1",
+      "publishedAt": "2026-11-24"
     },
     "ansible": {
       "version": "v2.22.0",
@@ -128,16 +128,16 @@
       "publishedAt": "2026-11-17"
     },
     "argo-cd": {
-      "version": "v3.6.2",
-      "publishedAt": "2026-11-18"
+      "version": "v3.6.3",
+      "publishedAt": "2026-11-24"
     },
     "prometheus": {
       "version": "v3.16.0",
       "publishedAt": "2026-11-05"
     },
     "opentelemetry-collector": {
-      "version": "v0.165.0",
-      "publishedAt": "2026-11-06"
+      "version": "v0.166.0",
+      "publishedAt": "2026-11-23"
     },
     "vllm": {
       "version": "v0.34.0",
@@ -152,8 +152,8 @@
       "publishedAt": "2026-11-04"
     },
     "cosign": {
-      "version": "v3.1.4",
-      "publishedAt": "2026-10-20"
+      "version": "v3.1.6",
+      "publishedAt": "2026-11-25"
     },
     "syft": {
       "version": "v1.57.2",
