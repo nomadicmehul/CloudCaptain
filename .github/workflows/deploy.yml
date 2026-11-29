@@ -5,15 +5,19 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
   pages: write
   id-token: write
 
+# Deploys from main queue in the "pages" group and are never cancelled. PR builds
+# get a group per branch: a queue holds only one pending run, so sharing "pages"
+# let a burst of PR builds (like Dependabot's weekly batch) push pending main deploys out.
 concurrency:
-  group: "pages"
-  cancel-in-progress: false
+  group: ${{ github.event_name == 'pull_request' && format('pages-pr-{0}', github.head_ref) || 'pages' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
