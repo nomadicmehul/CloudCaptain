@@ -257,7 +257,9 @@ rst_port = open(os.path.join(work, "rst.port")).read().strip()
 rst_lines = read("td-rst.txt")
 assert rst["state"] == "reset" and rst["closed_by"] == "client RST", rst
 assert rst["client"] == "127.0.0.1:" + rst_port, (rst["client"], rst_port)
-assert len(rst_lines) == 1 and f"127.0.0.1.{rst_port} > 127.0.0.1.18081: Flags [R" in rst_lines[0], rst_lines
+# a late segment from the listener can draw a second, bare [R] from the client; both are fine
+assert rst_lines, "no RST on port 18081"
+assert all(f"127.0.0.1.{rst_port} > 127.0.0.1.18081: Flags [R" in l for l in rst_lines), rst_lines
 print(f"  18081: reset by the client from port {rst_port}: {rst_lines[0].split(': ', 1)[1]}")
 refused = by_port[18082][0]
 refused_lines = read("td-refused.txt")
