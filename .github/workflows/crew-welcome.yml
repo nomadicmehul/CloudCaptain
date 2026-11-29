@@ -4,21 +4,27 @@ name: Crew Welcome
 # closes onto the PR (they become "ports" on the crew card), then comment with
 # their crew number, rank and a link to their card at /crew.
 #
-# pull_request_target is needed to comment on PRs from forks. This job only
-# checks out main (crew.json and crewCore.mjs) and never runs code from the PR.
+# Runs on the push to main that a merge makes, not on pull_request_target:
+# GitHub blocks pull_request_target on public repos by default from
+# 2026-12-02, and a push to main gets a write token for PRs from forks too.
+# It only checks out main (crew.json and crewCore.mjs) and never runs PR code.
+# workflow_dispatch with a PR number re-runs it for one merged PR; the
+# <!-- crew-welcome --> marker stops it from commenting twice.
 
 on:
-  pull_request_target:
-    types: [closed]
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Number of a merged PR to welcome
+        required: true
+        type: number
 
 permissions: {}
 
 jobs:
   welcome:
-    if: >-
-      github.event.pull_request.merged == true &&
-      github.event.pull_request.user.type != 'Bot' &&
-      github.event.pull_request.user.login != github.repository_owner
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -37,6 +43,7 @@ jobs:
       - name: Label the PR and welcome its author
         uses: actions/github-script@v9
         with:
+          retries: 3
           script: |
             const fs = require('fs');
             const path = require('path');
@@ -45,7 +52,26 @@ jobs:
             const config = JSON.parse(fs.readFileSync(path.join(root, 'website/src/data/crew.json'), 'utf8'));
             const crew = await import(pathToFileURL(path.join(root, 'website/src/components/Crew/crewCore.mjs')).href);
             const {owner, repo} = context.repo;
-            const pr = context.payload.pull_request;
+            // 0. Find the merged PR: the one named in a manual run, or the one this push merged.
+            let pr;
+            if (context.eventName === 'workflow_dispatch') {
+              pr = (await github.rest.pulls.get({owner, repo, pull_number: Number(context.payload.inputs.pr)})).data;
+            } else {
+              // The commit-to-PR link can lag a few seconds behind the merge.
+              for (let attempt = 0; attempt < 4 && !pr; attempt++) {
+                if (attempt) await new Promise((r) => setTimeout(r, 5000));
+                const {data} = await github.rest.repos.listPullRequestsAssociatedWithCommit({owner, repo, commit_sha: context.sha});
+                pr = data.find((p) => p.merged_at && p.merge_commit_sha === context.sha);
+              }
+            }
+            if (!pr || !pr.merged_at) {
+              core.info(`no merged pull request for ${context.sha.slice(0, 7)}, nothing to do`);
+              return;
+            }
+            if (pr.user.type === 'Bot' || pr.user.login === owner) {
+              core.info(`#${pr.number} is by @${pr.user.login}, no welcome`);
+              return;
+            }
             const login = pr.user.login;
             const MARKER = '<!-- crew-welcome -->';
 
@@ -88,7 +114,8 @@ jobs:
               core.warning(`@${login} not found among merged PRs yet`);
               return;
             }
-            const count = member.voyages.length;
+            // This PR's place among the author's merged PRs (the latest one, except when re-run for an older PR).
+            const count = member.voyages.findIndex((v) => v.number === pr.number) + 1 || member.voyages.length;
             const rank = crew.rankFor(count, member.captain, config);
             const promoted = config.ranks.some((r) => r.min === count);
             const card = `${config.siteUrl}/crew?u=${encodeURIComponent(login)}`;
