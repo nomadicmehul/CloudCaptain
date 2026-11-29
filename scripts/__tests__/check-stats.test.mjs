@@ -91,6 +91,31 @@ test('fixReadme replaces only the stale numbers on the stats line', () => {
   assert.equal(fixReadme('# no stats here\n', stats), '# no stats here\n');
 });
 
+test('fixReadme keeps an ungrouped number ungrouped', () => {
+  assert.equal(fixReadme(en({tests: '3350'}), {...stats, tests: 3351}), en({tests: '3351'}));
+  assert.deepEqual(checkReadme('README.md', en({tests: '3350'}), {...stats, tests: 3351}), [
+    'README.md:3: tests is "3350" but the curriculum has 3351; change "3350" to "3351"',
+  ]);
+  // A short number that grows past 999 still takes the file's separator.
+  assert.equal(fixReadme(de, {...stats, lessons: 1000}), de.replace('113 Lektionen', '1.000 Lektionen'));
+});
+
+test('a number with unreadable grouping is reported, never fixed', () => {
+  const text = en({tests: '1,23,456'});
+  assert.equal(parseStatsLine(text).numbers[3].unreadable, true);
+  assert.equal(parseStatsLine(text).numbers[3].text, '1,23,456');
+  assert.equal(parseStatsLine(en()).numbers[3].unreadable, undefined);
+  const problems = checkReadme('i18n/README.hi.md', text, {...stats, tests: 3351});
+  assert.equal(problems.length, 1);
+  assert.match(problems[0], /^i18n\/README\.hi\.md:3: tests "1,23,456" uses a digit grouping this check cannot read/);
+  assert.match(problems[0], /"3,351"$/);
+  // Even when the leading digits happen to match, it is still reported.
+  assert.equal(checkReadme('README.md', en({tests: '3,350,23'}), stats).length, 1);
+  // --fix leaves it alone but still fixes the other numbers on the line.
+  assert.equal(fixReadme(text, {...stats, tests: 3351}), text);
+  assert.equal(fixReadme(en({lessons: '110', tests: '1,23,456'}), stats), text);
+});
+
 test('checkReadme compares hours rounded to a whole number', () => {
   assert.deepEqual(checkReadme('README.md', en(), {...stats, hours: 195.6}), []);
   assert.equal(checkReadme('README.md', en(), {...stats, hours: 197.5}).length, 1);
