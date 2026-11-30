@@ -7,78 +7,78 @@
       "stage": "pre",
       "prompt": "A team commits a secret-scanning script to `hooks/pre-commit` in the repository. A new engineer clones the repository and commits an AWS key without any warning. Why?",
       "choices": [
-        "The script needs to be signed before Git trusts it",
-        "Git looks for hooks in `.git/hooks/` (or `core.hooksPath`), which `git clone` never populates; each clone has to install the hooks or set `core.hooksPath` itself",
-        "Hooks only run on the default branch",
-        "The engineer's Git version is too old to run hooks"
+        "The script must be signed with the team's key before Git agrees to run it on a commit",
+        "Hooks only run on the default branch, and the new engineer committed on a feature branch",
+        "The engineer's Git version is too old to read hooks from a directory inside the repository",
+        "Git runs hooks from `.git/hooks/` or `core.hooksPath`, and a clone never sets up either"
       ],
-      "answer": 1,
-      "explanation": "Hooks are not part of what Git clones, for security reasons: a clone must never run code it just downloaded. A versioned hooks directory still needs `git config core.hooksPath` or a framework's install command in every clone, which is why client hooks cannot be the enforcement."
+      "answer": 3,
+      "explanation": "Hooks are not part of what Git clones, for security reasons: a clone must never run code it just downloaded. Signing, branches and the Git version have nothing to do with it. A versioned hooks directory still needs `git config core.hooksPath` or a framework's install command in every clone, which is why client hooks cannot be the enforcement."
     },
     {
       "id": "check-1",
       "stage": "check",
       "prompt": "You staged a fix in `app.py` and kept a second, unfinished edit in the same file unstaged. Your pre-commit hook runs a linter on `app.py` as it is on disk. What is wrong with that?",
       "choices": [
-        "Nothing: the file on disk is what will be committed",
-        "Linters cannot read files that have unstaged changes",
-        "The hook also stages the unfinished edit",
-        "The commit is made from the index, so the linter checks a version that will not be committed; a framework sets the unstaged edits aside as a patch, runs the hook on the staged content and re-applies the patch"
+        "Nothing: the file on disk is exactly what `git commit` writes into the new commit",
+        "Linters cannot open a file that has unstaged changes, so the hook skips `app.py` silently",
+        "The commit comes from the index, so the linter checks a version that will not be committed",
+        "The hook also stages the unfinished edit, because running a linter adds every file it reads"
       ],
-      "answer": 3,
-      "explanation": "`git commit` writes the index as a tree. With a partially staged file, the disk holds staged plus unstaged content. pre-commit and minihooks run `git diff-index --binary $(git write-tree)`, check out the index, run the hooks and `git apply` the patch afterwards."
+      "answer": 2,
+      "explanation": "`git commit` writes the index as a tree. With a partially staged file, the disk holds staged plus unstaged content, so the linter judges a mix. A linter only reads the file and stages nothing. pre-commit and minihooks set the unstaged edits aside with `git diff-index --binary $(git write-tree)`, check out the index, run the hooks and `git apply` the patch afterwards."
     },
     {
       "id": "check-2",
       "stage": "check",
       "prompt": "A whitespace-trimming hook rewrites a staged file and exits 0. What does the pre-commit framework do, and why?",
       "choices": [
-        "It fails the hook because the file changed, leaves the fix unstaged and stops the commit, so the user reviews the change and stages it",
-        "It passes the hook because the exit code is 0",
-        "It stages the fix automatically and lets the commit proceed",
-        "It reverts the fix and passes the hook"
+        "It passes the hook, because the exit code is 0 and the exit code alone decides the result",
+        "It stages the fix automatically and lets the commit go ahead with the trimmed content",
+        "It reverts the fix to keep the staged content intact and then passes the hook as clean",
+        "It fails the hook because files changed, and leaves the fix unstaged for you to review"
       ],
-      "answer": 0,
-      "explanation": "The framework compares the working tree before and after each hook; a change is a failure regardless of the exit code. Staging fixes silently would commit content nobody looked at. lefthook's `stage_fixed: true` is a deliberate opt-in to the other policy."
+      "answer": 3,
+      "explanation": "The framework compares the working tree before and after each hook; a change is a failure regardless of the exit code. It stops the commit and keeps the fix, so the user reviews it and stages it. Staging fixes silently would commit content nobody looked at. lefthook's `stage_fixed: true` is a deliberate opt-in to the other policy."
     },
     {
       "id": "check-3",
       "stage": "check",
       "prompt": "Three hooks are configured in this order: a fixer on `*.py`, a checker on `*.json`, and a secret scanner on all text files. Which may run at the same time without changing any result?",
       "choices": [
-        "All three, because hooks are independent programs",
-        "None; hooks must always run one after another",
-        "The fixer and the JSON checker, whose file sets are disjoint; the scanner must wait for both, because it reads files the fixer may change",
-        "The scanner and the fixer, because the scanner only reads"
+        "The fixer and the JSON checker, whose file sets are disjoint; the scanner waits for both",
+        "None of them, because Git requires hooks to run one after another in configuration order",
+        "All three at once, because each hook is a separate program running in its own process",
+        "The scanner and the fixer, because the scanner only reads files and never changes them"
       ],
-      "answer": 2,
-      "explanation": "Two hooks interfere only through shared files. A hook depends on every earlier hook whose file set overlaps its own (or that may touch anything), which keeps configuration order where order matters and runs the rest in parallel."
+      "answer": 0,
+      "explanation": "Two hooks interfere only through shared files. The scanner reads files the fixer may change, so running them together could scan content that is about to change. A hook depends on every earlier hook whose file set overlaps its own (or that may touch anything), which keeps configuration order where order matters and runs the rest in parallel."
     },
     {
       "id": "post-1",
       "stage": "post",
       "prompt": "Your bare repository's `pre-receive` hook rejects a push because one of five new commits adds a 40 MB file. What does the server keep from that push?",
       "choices": [
-        "The four commits that passed, on the target branch",
-        "Nothing: the objects were received into a quarantine directory, the hook's non-zero exit declined every ref in the push, and the quarantine was deleted",
-        "All objects, but no refs move until `git gc` runs",
-        "The commits, on a hidden ref the pusher can retry from"
+        "The four commits that passed, which move the target branch forward to the last good commit",
+        "All the objects, but no refs move until the next `git gc` decides which ones to keep",
+        "Nothing: the objects sat in quarantine, which is deleted when the hook declines every ref",
+        "The commits, on a hidden ref under `refs/` that the pusher can retry the push from"
       ],
-      "answer": 1,
-      "explanation": "`pre-receive` decides for the whole push at once. Git receives the pack into a quarantine object directory that the hook's own `git` commands can read; only on exit 0 are the objects moved into the repository and the refs updated. `update` is the per-ref hook if you need partial acceptance."
+      "answer": 2,
+      "explanation": "`pre-receive` decides for the whole push at once, and a non-zero exit declines every ref. Git receives the pack into a quarantine object directory that the hook's own `git` commands can read; only on exit 0 are the objects moved into the repository and the refs updated. `update` is the per-ref hook if you need partial acceptance."
     },
     {
       "id": "post-2",
       "stage": "post",
       "prompt": "The team wants Conventional Commit messages and no secrets on `main`. Which setup actually guarantees it?",
       "choices": [
-        "A `commit-msg` hook and a secret-scanning `pre-commit` hook in every developer's clone",
-        "A `.pre-commit-config.yaml` in the repository",
-        "A wiki page and code review",
-        "Client hooks for fast feedback, plus the same checks in a required CI job and a server-side `pre-receive` hook or hosted push rules, because client hooks can be missing or skipped with `--no-verify`"
+        "A `commit-msg` hook and a secret-scanning `pre-commit` hook installed in every clone",
+        "Client hooks for feedback, plus the same checks in required CI and a `pre-receive` hook",
+        "A `.pre-commit-config.yaml` committed to the repository, so every clone runs the checks",
+        "A wiki page with the rules, plus a reviewer who checks every message and diff by hand"
       ],
-      "answer": 3,
-      "explanation": "Client hooks are advisory: they are not cloned, `--no-verify` skips them, and web edits never see them. Only checks that run where the developer has no control, on the server and in required CI, hold as policy; client hooks make the same feedback arrive seconds after the mistake."
+      "answer": 1,
+      "explanation": "Client hooks are advisory: they are not cloned, `--no-verify` skips them, and web edits never see them, so a config file or per-clone hooks guarantee nothing. People miss things in review too. Only checks that run where the developer has no control, on the server (a `pre-receive` hook or hosted push rules) and in required CI, hold as policy; client hooks make the same feedback arrive seconds after the mistake."
     }
   ]
 }

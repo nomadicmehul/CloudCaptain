@@ -7,78 +7,78 @@
       "stage": "pre",
       "prompt": "A deploy job looked up `ledger.example.com` at 09:57 and got NXDOMAIN. The record was created at 10:02. The zone's SOA is `example.com. 3600 IN SOA ns1.example.com. hostmaster.example.com. 2026110101 7200 900 1209600 3600`. Until when can the job's resolver keep answering NXDOMAIN?",
       "choices": [
-        "Until 10:02, because the authoritative server now has the record",
-        "NXDOMAIN is never cached, so the next query succeeds",
-        "Until 11:57, two hours, because the refresh field is 7200",
-        "Until about 10:57: the NXDOMAIN is cached for the smaller of the SOA record's TTL (3600) and its MINIMUM field (3600), counted from 09:57"
+        "Until 10:02, because the resolver drops its negative answer once the authoritative server has the record",
+        "Until 11:57, two hours later, because the SOA refresh field of 7200 sets how long negative answers live",
+        "Until about 10:57: NXDOMAIN is cached for min(SOA TTL, SOA MINIMUM), 3600 seconds, counted from 09:57",
+        "Not at all: NXDOMAIN is never cached, so the next query goes back to the authority and succeeds"
       ],
-      "answer": 3,
-      "explanation": "RFC 2308 negative caching: a resolver keeps NXDOMAIN (for every type of that name) for min(SOA TTL, SOA MINIMUM) from the moment it received it. Refresh and retry are for secondary servers. Creating the record changes nothing for a resolver that already cached the negative answer."
+      "answer": 2,
+      "explanation": "RFC 2308 negative caching: a resolver keeps NXDOMAIN (for every type of that name) for min(SOA TTL, SOA MINIMUM) from the moment it received it, here 3600 seconds from 09:57. Refresh and retry are for secondary servers, not caches. Creating the record changes nothing for a resolver that already cached the negative answer; nothing tells it to drop the entry early."
     },
     {
       "id": "check-1",
       "stage": "check",
       "prompt": "`dig +norecurse @a.root-servers.net www.example.com` prints `status: NOERROR`, `flags: qr`, `ANSWER: 0, AUTHORITY: 13, ADDITIONAL: 27`, with `com. NS a.gtld-servers.net.` and friends in AUTHORITY and their addresses in ADDITIONAL. What happened?",
       "choices": [
-        "The root server failed and returned an empty answer",
-        "A referral: the root does not know the name but delegates com., and the ADDITIONAL records are glue, the addresses to ask next",
-        "The root server refused to recurse, so the query must be repeated with RD set",
-        "The name does not exist; the authority section proves it"
+        "The root server failed and returned an empty answer, so a resolver should retry it or move on to another root",
+        "A referral: the root does not know the name but delegates com.; ADDITIONAL holds glue for the next servers",
+        "The root refused to recurse for this client, so the query must be sent again with the RD flag set",
+        "The name does not exist: an empty answer with NS records in AUTHORITY is how a server proves that"
       ],
       "answer": 1,
-      "explanation": "No aa flag, NOERROR, an empty answer and NS records for a zone closer to the name is a referral. A resolver caches the NS and glue records and repeats the same question to a com. server. NXDOMAIN would say status: NXDOMAIN and carry an SOA, not NS records."
+      "explanation": "No aa flag, NOERROR, an empty answer and NS records for a zone closer to the name is a referral. A resolver caches the NS and glue records and repeats the same question to a com. server. Nothing failed: a referral is the normal answer to a non-recursive query. NXDOMAIN would say status: NXDOMAIN and carry an SOA, not NS records."
     },
     {
       "id": "check-2",
       "stage": "check",
       "prompt": "A client sends a query without EDNS and gets a UDP response with the `tc` flag and an empty answer section. What should it do?",
       "choices": [
-        "Retry over UDP until a complete answer arrives",
-        "Treat the name as having no records of that type",
-        "Ask the same question of the same server over TCP and use that answer",
-        "Send the query to the next nameserver in resolv.conf"
+        "Retry over UDP with a shorter timeout until a complete, untruncated answer arrives",
+        "Treat the name as having no records of that type, since the answer section is empty",
+        "Send the query to the next nameserver in resolv.conf, which may return a smaller answer",
+        "Repeat the same question to the same server over TCP and use that answer instead"
       ],
-      "answer": 2,
-      "explanation": "TC means the answer did not fit the client's UDP buffer, 512 bytes without EDNS. RFC 7766 makes TCP mandatory for exactly this case; a larger EDNS buffer avoids the round trip. A firewall that blocks TCP port 53 breaks only these large answers, which makes the fault look random."
+      "answer": 3,
+      "explanation": "TC means the answer did not fit the client's UDP buffer, 512 bytes without EDNS. Retrying over UDP or asking another server hits the same limit, and the empty answer section comes from the truncation, not from a name without records. RFC 7766 makes TCP mandatory for exactly this case; a larger EDNS buffer avoids the round trip. A firewall that blocks TCP port 53 breaks only these large answers, which makes the fault look random."
     },
     {
       "id": "check-3",
       "stage": "check",
       "prompt": "In a response to a query for `www.cc.test`, the answer's owner name is the two bytes `C0 0C`. What do they mean?",
       "choices": [
-        "A compression pointer: the top two bits 11 mark a pointer and the remaining 14 bits are offset 12, where the question name starts right after the header",
-        "The name is the root",
-        "A label of length 192 follows",
-        "The record is compressed with gzip and starts at byte 12"
+        "The name is the root, encoded as two bytes instead of the single zero byte used in the question",
+        "A compression pointer: bits 11 mark it, the other 14 bits are offset 12, where the question name starts",
+        "A label of length 192 follows, since the first byte of every name is always the length of its first label",
+        "The record data is gzip-compressed and starts at byte 12 of the message, right after the header"
       ],
-      "answer": 0,
-      "explanation": "Lengths above 63 are impossible for labels, so a first byte with the top bits 11 marks a pointer. 0xC00C minus 0xC000 is 12, and the header is exactly 12 bytes, so the pointer reuses the question name. A decoder must refuse pointers that do not point backwards and remember where it has been, or a crafted message loops it forever."
+      "answer": 1,
+      "explanation": "Lengths above 63 are impossible for labels, so a first byte with the top bits 11 marks a pointer rather than a length. 0xC00C minus 0xC000 is 12, and the header is exactly 12 bytes, so the pointer reuses the question name. The root is always the single zero byte, and DNS names are never gzipped. A decoder must refuse pointers that do not point backwards and remember where it has been, or a crafted message loops it forever."
     },
     {
       "id": "post-1",
       "stage": "post",
       "prompt": "A pod's resolv.conf has `search shop.svc.cluster.local svc.cluster.local cluster.local ec2.internal` and `options ndots:5`. The application resolves `api.stripe.com` with getaddrinfo() asking for any address family. How many DNS questions go out before the real answer, at worst?",
       "choices": [
-        "One, because the name contains dots",
-        "Three: Kubernetes only appends the cluster suffixes",
-        "Five: one per search domain",
-        "Ten: two dots are fewer than five, so the four search suffixes are tried first and the name as written last, five names, each asked as A and AAAA"
+        "One: the name contains dots, so the stub resolver sends it as written and skips the search list",
+        "Four: the three cluster suffixes, then the name as written; ec2.internal is skipped inside a pod",
+        "Five: one per search domain plus the name as written, because getaddrinfo() asks for A records only",
+        "Ten: two dots are fewer than five, so four search suffixes then the name as written, each as A and AAAA"
       ],
       "answer": 3,
-      "explanation": "With fewer dots than ndots, the stub resolver walks the whole search list before the absolute name. Each lookup asks A and AAAA in parallel, so four NXDOMAIN pairs come before the answer. A trailing dot (`api.stripe.com.`), a lower ndots in dnsConfig, NodeLocal DNSCache or CoreDNS autopath cut that cost."
+      "explanation": "With fewer dots than ndots, the stub resolver walks the whole search list before the absolute name; having some dots is not enough, and every search domain counts, ec2.internal included. That is five names. getaddrinfo() asking for any family sends A and AAAA for each, so four NXDOMAIN pairs come before the answer. A trailing dot (`api.stripe.com.`), a lower ndots in dnsConfig, NodeLocal DNSCache or CoreDNS autopath cut that cost."
     },
     {
       "id": "post-2",
       "stage": "post",
       "prompt": "A record had a TTL of 86400. At 09:30 you lowered it to 60 and at 10:00 changed the address. Some clients use the old address until 09:00 the next morning. Why?",
       "choices": [
-        "The SOA MINIMUM overrides the record's TTL",
-        "The new TTL of 60 is below the minimum resolvers accept",
-        "Their resolvers fetched the record before 09:30 and were told to keep it for 86400 seconds; lowering a TTL only takes effect once the copies made under the old TTL expire, so it must be lowered at least one old TTL before the change",
-        "Changing the address requires bumping the SOA serial before resolvers notice"
+        "Their resolvers cached it before 09:30 with TTL 86400; lower a TTL at least one old TTL before the change",
+        "The zone's SOA MINIMUM overrides the record's own TTL, so caches keep the old address for a full day anyway",
+        "The new TTL of 60 is below the minimum most resolvers accept, so they fall back to the previous TTL",
+        "Changing the address requires bumping the SOA serial before resolvers notice the new record data"
       ],
-      "answer": 2,
-      "explanation": "A cached record carries the TTL it was fetched with and counts down from there; resolvers do not re-check early. The SOA serial matters to secondary servers, not to caches, and the SOA minimum governs negative answers only."
+      "answer": 0,
+      "explanation": "A cached record carries the TTL it was fetched with and counts down from there; resolvers do not re-check early. A copy fetched at 09:00 under the old TTL lives until 09:00 the next day, so the TTL has to be lowered at least one old TTL before the change. The SOA serial matters to secondary servers, not to caches, and the SOA minimum governs negative answers only."
     }
   ]
 }

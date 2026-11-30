@@ -7,78 +7,78 @@
       "stage": "pre",
       "prompt": "A pod crash-loops with the one-line log `config: not found`. You `kubectl exec` into a shell in the same image and `ls /etc/app/app.yml` shows the file. What does strace add that the shell cannot?",
       "choices": [
-        "It shows the file's contents",
-        "Nothing; strace only works for C programs",
-        "The path the process actually passed to openat(), resolved from its own cwd and environment, and the errno the kernel returned; your shell has a different cwd and environment, so you looked at a different file",
-        "It fixes the permissions on the file"
+        "The file's contents and permission bits as the process read them, so you can tell a malformed config from an unreadable one",
+        "Nothing new: strace only decodes calls made by C programs, so a Go or Python service needs its own language debugger",
+        "The line in the app's source code that printed the error, mapped back from the binary's symbols to the failing function",
+        "The path the process passed to openat(), resolved from its own working directory, and the errno the kernel returned"
       ],
-      "answer": 2,
-      "explanation": "The error message is the program's opinion. strace shows the request the kernel saw: `openat(AT_FDCWD, \"app.yml\", ...) = -1 ENOENT` means the process asked for app.yml relative to its working directory, which is not where you ran ls."
+      "answer": 3,
+      "explanation": "The error message is the program's opinion. strace shows the request the kernel saw: `openat(AT_FDCWD, \"app.yml\", ...) = -1 ENOENT` means the process asked for app.yml relative to its working directory, which is not where you ran ls. strace traces system calls, so the language does not matter. It shows the call's arguments and result, not file contents or source lines."
     },
     {
       "id": "check-1",
       "stage": "check",
       "prompt": "A line reads `openat(AT_FDCWD, \"app.yml\", O_RDONLY) = -1 ENOENT (No such file or directory) <0.000011>`. What does AT_FDCWD tell you about the missing file?",
       "choices": [
-        "The path is resolved relative to the process's current working directory, so the missing file is `$(readlink /proc/PID/cwd)/app.yml`, not necessarily the directory you ran ls in",
-        "The file descriptor is already closed",
-        "The call was made from a thread rather than the main process",
-        "The target is a directory, not a file"
+        "The relative path was resolved from the process's working directory, so the file it wanted is /proc/PID/cwd/app.yml",
+        "The directory descriptor passed in was already closed, so the kernel had nothing to resolve the relative path against",
+        "The call came from a thread, not the main process, so the path was resolved from that thread's own private directory",
+        "The path was resolved from the root of the container's filesystem, so the kernel looked for the file at /app.yml"
       ],
       "answer": 0,
-      "explanation": "openat takes a directory descriptor as its first argument; AT_FDCWD is the special value meaning \"the current working directory\". A relative path in the second argument is resolved from there, which is why tracelens reports the path exactly as traced and the hint points at /proc/PID/cwd."
+      "explanation": "openat takes a directory descriptor as its first argument. AT_FDCWD is the special value meaning \"the current working directory\". A relative path in the second argument is resolved from there, which is /proc/PID/cwd and not your shell's directory. It is not a closed descriptor, it does not mean the root directory, and threads of one process share a working directory."
     },
     {
       "id": "check-2",
       "stage": "check",
       "prompt": "Why does tracelens join `wait4(-1,  <unfinished ...>` with a later `<... wait4 resumed>` line, and why does the second half sometimes carry no `[pid N]` prefix?",
       "choices": [
-        "strace lost part of the line because the buffer was full",
-        "wait4 was called twice and the second call succeeded",
-        "The kernel splits long system calls into two parts",
-        "A blocking call in one process is interleaved with other processes' lines: strace prints the entry when it starts and the return when it finishes, and it drops the pid prefix again once only one tracee is left"
+        "strace's output buffer filled up in the middle of the line, so it split it in two and lost the pid on the second write",
+        "wait4 was called twice by the same process: the first call was interrupted by a signal and the second one succeeded",
+        "A blocking call is interleaved with other processes' lines, and strace drops the pid prefix once one tracee is left",
+        "The kernel splits a long-running system call into an entry part and a return part, and the return part has no owner"
       ],
-      "answer": 3,
-      "explanation": "With -f, strace prints a call that has not returned yet as `<unfinished ...>` so lines from other processes can appear, then prints the return as `<... name resumed>`. Only the halves together carry the arguments, the result and the -T duration, so the parser keeps a pending table per pid and syscall name."
+      "answer": 2,
+      "explanation": "With -f, strace prints a call that has not returned yet as `<unfinished ...>` so lines from other processes can appear, then prints the return as `<... name resumed>`. It is one call, not two, and nothing was lost to a buffer. The split is strace's printing, not the kernel's. Only the halves together carry the arguments, the result and the -T duration, so the parser keeps a pending table per pid and syscall name."
     },
     {
       "id": "check-3",
       "stage": "check",
       "prompt": "`strace -c` of a worker shows 40,000 `stat` calls of which 39,800 are errors (ENOENT), yet the program works correctly. What is the most likely explanation?",
       "choices": [
-        "The disk is failing and stat is timing out",
-        "A runtime or library probing a search path (sys.path, PATH, locale or plugin directories) on every request: normal in kind, abnormal in volume, and a performance fix rather than a correctness bug",
-        "The filesystem has run out of inodes",
-        "strace counts every error twice"
+        "The disk is failing: stat calls time out and come back as ENOENT, and the program keeps retrying until one succeeds",
+        "A runtime walking a search path (sys.path, PATH, plugin directories) on every request: normal in kind, slow in volume",
+        "The filesystem has run out of inodes, so temporary files are never created and every later stat of them fails",
+        "strace -c counts each failed call once on entry and again on exit, so the real number of errors is about half"
       ],
       "answer": 1,
-      "explanation": "ENOENT in series on the same basename is a search path being walked: an import probed in six directories, a binary looked up along PATH, a config tried in three places. Programs recover from these, so they are not the cause of a failure, but 40,000 of them per minute is why the service is slow."
+      "explanation": "ENOENT in series on the same basename is a search path being walked: an import probed in six directories, a binary looked up along PATH, a config tried in three places. Programs recover from these, so they are not the cause of a failure, but 40,000 of them per minute is why the service is slow. ENOENT means the name does not exist, not that the disk timed out or ran out of inodes, and strace -c counts each call once."
     },
     {
       "id": "post-1",
       "stage": "post",
       "prompt": "`docker exec app strace -p 1` prints `strace: attach: ptrace(PTRACE_SEIZE, 1): Operation not permitted`, yet `strace ls` inside the same container works. Why?",
       "choices": [
-        "ls is statically linked and the application is not",
-        "Docker's seccomp profile blocks ptrace entirely, and ls happens not to use it",
-        "Tracing a child you fork is allowed by default; attaching to an existing process is restricted by Yama's ptrace_scope=1 to descendants unless the caller has CAP_SYS_PTRACE, so start the container with --cap-add SYS_PTRACE or use a debug sidecar that has it",
-        "PID 1 can never be traced"
+        "Tracing a child you start needs no privilege, but attaching to another process needs CAP_SYS_PTRACE under Yama",
+        "ls is statically linked so strace can follow it, while the app is dynamically linked and cannot be attached to",
+        "Docker's default seccomp profile blocks the ptrace syscall, and `strace ls` only works because ls exits so quickly",
+        "The kernel never lets any process trace PID 1 of a PID namespace, even a root process with every capability"
       ],
-      "answer": 2,
-      "explanation": "PTRACE_TRACEME on your own child needs no privilege. PTRACE_ATTACH or PTRACE_SEIZE on another process must pass the uid checks and Yama, which on most distributions only allows descendants unless the tracer has CAP_SYS_PTRACE. The default container capability set does not include it."
+      "answer": 0,
+      "explanation": "PTRACE_TRACEME on your own child needs no privilege. PTRACE_ATTACH or PTRACE_SEIZE on another process must pass the uid checks and Yama, which on most distributions only allows descendants unless the tracer has CAP_SYS_PTRACE. The default container capability set does not include it, so add it with --cap-add SYS_PTRACE or use a debug sidecar. Docker's seccomp profile allows ptrace on current kernels, linking does not matter, and PID 1 can be traced with the capability."
     },
     {
       "id": "post-2",
       "stage": "post",
       "prompt": "Inside a container the verdict reads `connect() to 127.0.0.1:5432 returned ECONNREFUSED`, while `psql -h localhost` on the host connects fine. What is wrong?",
       "choices": [
-        "127.0.0.1 inside the container is the container's own loopback interface in its own network namespace, where nothing listens on 5432; point the app at the database's service name or host address instead",
-        "Postgres has crashed",
-        "The seccomp profile denies connect()",
-        "The container was started with --network none"
+        "Postgres accepts TCP only from the host's own users, and its pg_hba rules reject the container with ECONNREFUSED",
+        "127.0.0.1 in the container is its own loopback in its own network namespace, and nothing listens on 5432 there",
+        "The default seccomp profile denies connect() to loopback addresses, and the kernel reports that as ECONNREFUSED",
+        "The host firewall drops packets from the docker0 bridge, and a dropped SYN reaches the app as ECONNREFUSED"
       ],
-      "answer": 0,
-      "explanation": "ECONNREFUSED means the SYN reached an address with no listener and was answered with RST. Every network namespace has its own 127.0.0.1; the database listens on the host's. With --network none the error would be ENETUNREACH and a seccomp denial would be EPERM, not a refused connection."
+      "answer": 1,
+      "explanation": "ECONNREFUSED means the SYN reached an address with no listener and was answered with RST. Every network namespace has its own 127.0.0.1, and the database listens on the host's, so point the app at the database's service name or host address. A pg_hba rejection is an authentication error after the connection opens, a seccomp denial is EPERM, and a dropped SYN times out with ETIMEDOUT."
     }
   ]
 }
