@@ -7,6 +7,7 @@ import socket
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -244,6 +245,12 @@ class ProxyTests(unittest.TestCase):
         self.addCleanup(server.shutdown)
         return server.server_address[1]
 
+    def audited(self, count):
+        deadline = time.monotonic() + 5
+        while len(self.audit.requests) < count and time.monotonic() < deadline:
+            time.sleep(0.01)
+        return self.audit.requests
+
     def via_proxy(self, proxy_port, method, url, body=None):
         conn = http.client.HTTPConnection("127.0.0.1", proxy_port, timeout=5)
         host = url.split("/")[2]
@@ -271,7 +278,7 @@ class ProxyTests(unittest.TestCase):
         body = json.loads(data)
         self.assertEqual((body["host"], body["port"]), ("127.0.0.1", self.denied_port))
         self.assertEqual(body["reason"], f"127.0.0.1:{self.denied_port} is not in the allow-list")
-        self.assertEqual(len(self.audit.requests), 1)
+        self.assertEqual(len(self.audited(1)), 1)
         self.assertFalse(self.audit.requests[0]["allowed"])
 
     def test_connect_tunnel_relays_bytes_to_the_allowed_host(self):
@@ -284,7 +291,7 @@ class ProxyTests(unittest.TestCase):
             data = read_all(sock)
         self.assertTrue(data.startswith(b"HTTP/1.0 200"), data)
         self.assertTrue(data.endswith(HELLO), data)
-        entry = self.audit.requests[0]
+        entry = self.audited(1)[0]
         self.assertEqual((entry["method"], entry["allowed"], entry["status"]), ("CONNECT", True, 200))
         self.assertEqual(entry["bytes_out"], len(b"GET /tunnel HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n"))
         self.assertEqual(entry["bytes_in"], len(data))
@@ -299,7 +306,7 @@ class ProxyTests(unittest.TestCase):
         with socket.create_connection(("127.0.0.1", proxy_port), timeout=5) as sock:
             sock.sendall(b"CONNECT evil.example.com:443 HTTP/1.1\r\nHost: evil.example.com:443\r\n\r\n")
             self.assertTrue(read_all(sock).startswith(b"HTTP/1.1 403"))
-        self.assertEqual([e["port"] for e in self.audit.requests], [self.denied_port, 443])
+        self.assertEqual([e["port"] for e in self.audited(2)], [self.denied_port, 443])
         self.assertEqual(self.audit.requests[1]["host"], "evil.example.com")
 
     def test_connect_to_an_allowed_but_closed_port_is_a_502(self):
@@ -309,7 +316,7 @@ class ProxyTests(unittest.TestCase):
             data = read_all(sock)
         self.assertTrue(data.startswith(b"HTTP/1.1 502 Bad gateway"), data)
         self.assertIn(b"upstream unreachable", data)
-        self.assertEqual(self.audit.requests[0]["status"], 502)
+        self.assertEqual(self.audited(1)[0]["status"], 502)
 
     def test_relative_urls_are_rejected_as_not_proxy_requests(self):
         proxy_port = self.proxy_for(["*"])
@@ -325,6 +332,7 @@ class ProxyTests(unittest.TestCase):
         self.via_proxy(proxy_port, "GET", f"http://127.0.0.1:{self.target_port}/")
         self.via_proxy(proxy_port, "GET", f"http://127.0.0.1:{self.target_port}/")
         self.via_proxy(proxy_port, "GET", f"http://127.0.0.1:{self.denied_port}/")
+        self.audited(3)
         snapshot = self.audit.snapshot()
         self.assertEqual(snapshot["allowed_hosts"], [f"127.0.0.1:{self.target_port}"])
         self.assertEqual(snapshot["summary"]["requests"], 3)
