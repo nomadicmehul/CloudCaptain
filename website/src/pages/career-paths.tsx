@@ -40,7 +40,7 @@ function HeroSection() {
   return (
     <div className="career-hero">
       <div className="container">
-        <div className="career-hero__badge">&#x1F427; 8 Career Paths &middot; All FOSS</div>
+        <div className="career-hero__badge"><span aria-hidden="true">&#x1F427;</span> 8 Career Paths &middot; All FOSS</div>
         <h1 className="career-hero__title">
           <span className="section-prompt">$ whereis</span> Your<br />
           <span className="career-hero__accent">Cloud Career Path</span>
