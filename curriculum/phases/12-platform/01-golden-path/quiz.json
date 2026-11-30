@@ -7,78 +7,78 @@
       "stage": "pre",
       "prompt": "A service was generated from the platform template eight months ago and the team has edited it since. The template now adds readiness probes. What does a tool need in order to bring in the probes without discarding the team's edits?",
       "choices": [
-        "Only the new template version, rendered over the service",
-        "Only the service's current files and the list of the team's commits",
-        "The template version the service was generated from and its answers, so it can render that old version again as the merge base",
-        "A diff between the template repository's main branch and the service's main branch"
+        "Only the new template version, rendered over the service's files using the recorded answers",
+        "Only the service's current files, compared line by line with the new template's render",
+        "A diff between the template repository's main branch and the service's main branch",
+        "The template version the service came from and its answers, to render the merge base again"
       ],
-      "answer": 2,
-      "explanation": "A three-way merge needs a common ancestor. Rendering the recorded version with the recorded answers reproduces exactly what the service started from, so the team's edits (base to ours) and the template's change (base to theirs) can be told apart. That is why the answers file records `_commit` and every answer."
+      "answer": 3,
+      "explanation": "A three-way merge needs a common ancestor. Rendering the recorded version with the recorded answers reproduces exactly what the service started from, so the team's edits (base to ours) and the template's change (base to theirs) can be told apart. That is why the answers file records `_commit` and every answer. Rendering only the new version overwrites the team's edits. A two-way comparison of the service with the new render, or a diff against the template's main branch, cannot tell a team change from an older version of the template."
     },
     {
       "id": "check-1",
       "stage": "check",
       "prompt": "The skeleton contains `k8s/{% if exposure == 'public' %}httproute.yaml{% endif %}.jinja`. What do scaffolder and copier write for `exposure=internal`?",
       "choices": [
-        "Nothing: the name renders to an empty string, and a path component that renders empty is not created",
-        "An empty file named `k8s/.jinja`",
-        "`k8s/httproute.yaml` with empty contents",
-        "An error, because a file name may not contain a block tag"
+        "An empty file named `k8s/.jinja`, because only the middle of the name rendered away",
+        "Nothing: a path component that renders to an empty string is not created",
+        "`k8s/httproute.yaml` with empty contents, since the condition applies to the body",
+        "An error, because a block tag such as `if` is not allowed inside a file name"
       ],
-      "answer": 0,
-      "explanation": "The `.jinja` suffix is removed first, then every path component is rendered. An empty component drops the file (or the whole directory), which is how a template makes files conditional without a separate list of rules."
+      "answer": 1,
+      "explanation": "The `.jinja` suffix is removed first, then every path component is rendered. An empty component drops the file (or the whole directory), which is how a template makes files conditional without a separate list of rules. The condition lives in the name, not the body, and block tags in names are allowed."
     },
     {
       "id": "check-2",
       "stage": "check",
       "prompt": "During an update, `app/main.py` has three versions: the old template render (base) is A, the service's file (ours) is B because the team added a route, and the new template render (theirs) is A again. What does the update do with the file?",
       "choices": [
-        "Writes A, because the template is the source of truth",
-        "Reports a conflict, because the file differs from the template",
-        "Writes A and B with conflict markers between them",
-        "Keeps B: only the service changed the file since the base"
+        "Keeps B, because only the service changed the file since the base",
+        "Writes A, because the template is the source of truth for every rendered file",
+        "Reports a conflict, because the service's file no longer matches the template",
+        "Writes A and B into the file with conflict markers between the two versions"
       ],
-      "answer": 3,
-      "explanation": "When theirs equals the base, the template did not change the file, so the service's version is kept untouched. Only a file both sides changed is merged line by line, and only overlapping or touching changes become conflicts."
+      "answer": 0,
+      "explanation": "When theirs equals the base, the template did not change the file, so the service's version is kept untouched. The template is not the source of truth for files the team changed, and differing from the template is not a conflict. Only a file both sides changed is merged line by line, and only overlapping or touching changes become conflicts."
     },
     {
       "id": "check-3",
       "stage": "check",
       "prompt": "Why does the lesson's template set `trim_blocks` and `lstrip_blocks` in `_envops`?",
       "choices": [
-        "They make rendering faster",
-        "Without them a block tag on its own line, such as an if around an environment variable, leaves an empty or indented line in the output, which breaks YAML lists and indentation",
-        "`{% raw %}` blocks only work when they are set",
-        "They remove the final newline so that rendered files compare equal"
+        "They speed up rendering by skipping whitespace-only text between block tags",
+        "The `{% raw %}` blocks around `${{ github.sha }}` only work when both are set",
+        "So a block tag on its own line leaves no blank or indented line to break YAML",
+        "They strip the final newline so rendered files compare equal across both tools"
       ],
-      "answer": 1,
-      "explanation": "`trim_blocks` drops the newline after a block tag and `lstrip_blocks` drops the spaces before a block tag that starts a line, so control lines vanish completely. Generated YAML is indentation-sensitive, which makes this a correctness setting, not cosmetics."
+      "answer": 2,
+      "explanation": "`trim_blocks` drops the newline after a block tag and `lstrip_blocks` drops the spaces before a block tag that starts a line, so control lines vanish completely. Generated YAML is indentation-sensitive, which makes this a correctness setting, not a speed setting. `{% raw %}` works without them, and they do not remove a file's final newline."
     },
     {
       "id": "post-1",
       "stage": "post",
       "prompt": "The security team wants every service off `python:3.13-slim` within a month. 60 services record `_commit: v1.0.0` in their answers file and 5 of them pinned their own base image. Which plan uses the mechanism of this lesson?",
       "choices": [
-        "Edit the 60 Dockerfiles by hand in 60 different pull requests",
-        "Run the template's `new` again over every service with the recorded answers",
-        "Release template v1.1.0 with the new base image, run the update for each service on a branch, merge the clean ones and send the 5 conflicts on the FROM line to their owners",
-        "Forbid services from changing their Dockerfile"
+        "Edit the 60 Dockerfiles by hand, one pull request per service, reviewed by each owning team",
+        "Run the template's `new` again over every service with the answers from its answers file",
+        "Release template v1.1.0 with the new image, update each service, send the 5 conflicts to owners",
+        "Make the base image a decision already made and block any service that changes its FROM line"
       ],
       "answer": 2,
-      "explanation": "A template release plus a three-way update turns one decision into 60 reviewable diffs. Services that never touched the FROM line update cleanly; the five that changed it conflict on exactly that line, which is the decision that needs a person. Re-running `new` would overwrite every team's own changes."
+      "explanation": "A template release plus a three-way update turns one decision into 60 reviewable diffs. Services that never touched the FROM line update cleanly; the five that changed it conflict on exactly that line, which is the decision that needs a person. Editing by hand is the 60 different pull requests the lesson starts with. Re-running `new` would overwrite every team's own changes, and blocking changes to the FROM line does nothing for the services already generated."
     },
     {
       "id": "post-2",
       "stage": "post",
       "prompt": "A platform team makes its template mandatory. Six months later teams are copying old repositories again. What is the most likely cause?",
       "choices": [
-        "The path became slower or harder than copying, so teams route around it; a golden path has to be the cheapest route to production and stay optional",
-        "Templates cannot generate CI workflows",
-        "Backstage cannot run copier templates",
-        "Three-way merges do not work on YAML files"
+        "Templates cannot generate CI workflows, so teams copied repositories that already had one",
+        "The path got slower or harder than copying, so teams routed around the mandate",
+        "Backstage cannot run copier templates, so teams had no self-service form to use",
+        "Three-way merges fail on YAML files, so template updates kept breaking manifests"
       ],
-      "answer": 0,
-      "explanation": "People take the path that costs them least. A golden path wins by being faster than the alternative (repository, CI, image, manifests, catalog entry and owner in minutes) and by letting teams leave when they need to; a mandate that is slower than copying gets copied around."
+      "answer": 1,
+      "explanation": "People take the path that costs them least. A golden path wins by being faster than the alternative (repository, CI, image, manifests, catalog entry and owner in minutes) and by letting teams leave when they need to; a mandate that is slower than copying gets copied around. The lesson's template does generate a CI workflow, Backstage is only a front door that can sit on top of a template, and the merge works line by line on any text file, YAML included."
     }
   ]
 }

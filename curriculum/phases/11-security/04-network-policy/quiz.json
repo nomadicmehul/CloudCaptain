@@ -7,23 +7,23 @@
       "stage": "pre",
       "prompt": "A namespace contains pods but no NetworkPolicy objects, and the cluster's network plugin enforces NetworkPolicy. Which connections can reach those pods?",
       "choices": [
-        "Only connections from pods in the same namespace",
-        "Every connection, from any pod and from outside the cluster, on every port: a pod is isolated only once a policy selects it",
-        "Only connections from pods that share a Service with them",
-        "None until an allow policy exists, because Kubernetes denies by default"
+        "Only connections from pods in the same namespace; other namespaces are blocked until allowed",
+        "Only connections from pods that sit behind the same Service as them, on its declared ports",
+        "All of them, from any pod or outside address on any port, until some policy selects the pod",
+        "None until an allow policy exists, because a plugin that enforces policy denies by default"
       ],
-      "answer": 1,
-      "explanation": "Pods start non-isolated in both directions. Isolation begins for a direction when some policy in the namespace selects the pod and lists that direction in policyTypes. That is why the default deny is a policy you have to write."
+      "answer": 2,
+      "explanation": "Pods start non-isolated in both directions. Isolation begins for a direction when some policy in the namespace selects the pod and lists that direction in policyTypes. Namespaces and Services play no part in that default, and an enforcing plugin does not deny anything on its own. That is why the default deny is a policy you have to write."
     },
     {
       "id": "check-1",
       "stage": "check",
       "prompt": "A policy has `podSelector: {}` and `egress: []` and no `policyTypes`. What does it do once the API server stores it?",
       "choices": [
-        "Nothing, because an empty egress list is ignored and so is the policy",
-        "It denies all egress from every pod in the namespace",
-        "It denies all ingress to every pod in the namespace and leaves egress open, because policyTypes defaults to [Ingress] when spec.egress has no rule",
-        "It denies both ingress and egress for every pod in the namespace"
+        "Nothing, because an empty egress list is invalid and the policy is ignored once it is stored",
+        "It denies all egress from every pod in the namespace, because `egress: []` lists no allowed peer",
+        "It denies all ingress and leaves egress open, since policyTypes defaults to [Ingress] here",
+        "It denies both ingress and egress for every pod in the namespace, like a full default deny"
       ],
       "answer": 2,
       "explanation": "Without policyTypes, Ingress is always set and Egress is added only if the egress list has at least one rule. An empty list adds nothing, so the policy isolates ingress with no rules (deny all ingress) and never touches egress. Write policyTypes: [Ingress, Egress] to deny both."
@@ -33,52 +33,52 @@
       "stage": "check",
       "prompt": "An ingress rule on `db` reads `from: [{namespaceSelector: {matchLabels: {team: ops}}}, {podSelector: {matchLabels: {app: api}}}]`. Which sources does it allow?",
       "choices": [
-        "Only pods labelled app=api inside namespaces labelled team=ops",
-        "Only pods labelled app=api in db's namespace; the namespaceSelector is ignored",
-        "Pods labelled app=api in any namespace",
-        "Every pod in namespaces labelled team=ops, or pods labelled app=api in db's own namespace: two list elements are two peers combined with OR"
+        "Only pods labelled app=api inside namespaces labelled team=ops, since the selectors are ANDed",
+        "Only app=api pods in db's namespace; a namespaceSelector without a podSelector is ignored",
+        "Pods labelled app=api in any namespace, plus every pod in namespaces labelled team=ops",
+        "Every pod in team=ops namespaces, or app=api pods in db's own namespace: two peers, ORed"
       ],
       "answer": 3,
-      "explanation": "Each element of from is a peer, and peers are ORed. A podSelector without a namespaceSelector means the policy's own namespace. For api pods in ops namespaces only, put both selectors into one element."
+      "explanation": "Each element of from is a peer, and peers are ORed. A podSelector without a namespaceSelector means the policy's own namespace, not any namespace, and a namespaceSelector alone admits every pod in the matching namespaces. For api pods in ops namespaces only, put both selectors into one element."
     },
     {
       "id": "check-3",
       "stage": "check",
       "prompt": "The namespace has a default-deny policy for Ingress and Egress. `api` has a policy allowing ingress from `app=frontend` on port http, yet `frontend` still cannot connect. Why?",
       "choices": [
-        "frontend is also isolated for egress by the default deny, and a connection needs the source's egress side to allow it too; frontend needs an egress rule to api",
-        "Named ports only work with Services",
-        "Ingress rules take a minute to propagate; wait and retry",
-        "The default-deny policy overrides allow policies because it was created first"
+        "Named ports only resolve through Services, so `port: http` matches nothing on a pod connection",
+        "Ingress rules take about a minute to reach every node's agent, so wait and retry the connection",
+        "The default-deny policy overrides allow policies in the namespace because it was created first",
+        "frontend is egress-isolated by the default deny too, so it needs its own egress rule to api"
       ],
-      "answer": 0,
-      "explanation": "Policies are a union with no order, so default-deny does not override anything; it only isolates. But isolation applies to both ends: frontend's egress must be allowed by some egress rule and api's ingress by some ingress rule."
+      "answer": 3,
+      "explanation": "Policies are a union with no order, so default-deny does not override anything; it only isolates. But isolation applies to both ends: frontend's egress must be allowed by some egress rule and api's ingress by some ingress rule. A named port resolves on the destination pod's container ports, and enforcement converges within a second or two, not a minute."
     },
     {
       "id": "post-1",
       "stage": "post",
       "prompt": "After a default deny for egress, every pod logs `Temporary failure in name resolution` after several seconds, while connections by IP to allowed pods work. What is the smallest correct fix?",
       "choices": [
-        "Add `hostNetwork: true` to the pods so they use the node's resolver",
-        "Allow egress to 0.0.0.0/0 on every port",
-        "Allow ingress from kube-system to the pods",
-        "Allow egress on 53/UDP and 53/TCP to pods labelled k8s-app=kube-dns in namespace kube-system, in one peer element with both selectors"
+        "Allow egress on 53/UDP and 53/TCP to `k8s-app=kube-dns` pods in kube-system, in one peer",
+        "Add `hostNetwork: true` to the pods so they use the node's resolver and skip CoreDNS entirely",
+        "Allow egress to 0.0.0.0/0 on every port, since CoreDNS is reached through a ClusterIP, not a pod",
+        "Allow ingress from kube-system to the pods, since the DNS replies are dropped on their way back"
       ],
-      "answer": 3,
-      "explanation": "DNS is egress from the pod to CoreDNS. The Service IP is rewritten to a CoreDNS pod before the policy is evaluated, so the rule selects the CoreDNS pods, not the ClusterIP. TCP 53 is needed for answers too large for UDP. The reply is allowed automatically, so no ingress rule is needed."
+      "answer": 0,
+      "explanation": "DNS is egress from the pod to CoreDNS, so the rule puts the namespaceSelector for kube-system and the podSelector for kube-dns in one peer element. The Service IP is rewritten to a CoreDNS pod before the policy is evaluated, so the rule selects the CoreDNS pods, not the ClusterIP, and opening every address is far from the smallest fix. TCP 53 is needed for answers too large for UDP. The reply is allowed automatically, so no ingress rule is needed, and hostNetwork pods escape NetworkPolicy altogether."
     },
     {
       "id": "post-2",
       "stage": "post",
       "prompt": "`kubectl apply -f default-deny.yaml` succeeded on a new cluster, and `kubectl get networkpolicy` lists it. How do you know it is enforced?",
       "choices": [
-        "The pods restart when a policy that selects them is created",
+        "The pods restart when a policy that selects them is created, so new pod start times prove it",
+        "Probe real connections from inside the pods before and after, and compare with the prediction",
         "The API server rejects NetworkPolicy objects when the network plugin does not support them",
-        "kubectl describe networkpolicy shows an Enforced condition",
-        "Measure: open real connections from inside the pods with a short timeout before and after the change, and compare with the prediction; the API server stores policies whether or not the network plugin enforces them"
+        "`kubectl describe networkpolicy` shows an Enforced condition once every node's agent has it"
       ],
-      "answer": 3,
-      "explanation": "NetworkPolicy is enforced by the network plugin's agent on each node, asynchronously. A plugin without support (flannel alone, or kindnet before kind v0.24.0) accepts the objects and does nothing, and there is no status field that says otherwise. Only a probe tells you."
+      "answer": 1,
+      "explanation": "NetworkPolicy is enforced by the network plugin's agent on each node, asynchronously, and pods do not restart when it changes. A plugin without support (flannel alone, or kindnet before kind v0.24.0) accepts the objects and does nothing, and there is no status field that says otherwise. Only a probe with a short timeout, repeated until it converges, tells you."
     }
   ]
 }
