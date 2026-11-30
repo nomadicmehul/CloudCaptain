@@ -169,7 +169,8 @@ Sharing your card is the best way to help more people find the project, so pleas
 
 ## Issues
 
-- Discussion, questions, and bug reports only
+- Stuck on a lesson or have a question? Ask in [Discussions → Q&A](https://github.com/nomadicmehul/CloudCaptain/discussions/categories/q-a), and name the lesson (for example `containers/process-isolation`) and what you ran.
+- Issues are for bug reports and planned work
 - Check spelling and grammar
 - If you're sure your contribution meets guidelines, go ahead and create a PR
 
