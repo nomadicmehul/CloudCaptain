@@ -101,10 +101,10 @@ jobs:
               : '- (no failed phase job found; see the run)';
             const body = `Lesson Smoke failed on main on ${new Date().toISOString().slice(0, 10)}.\n\n` +
               `Failing phase jobs:\n\n${list}\n\nRun: ${runUrl}`;
-            const {data: open} = await github.rest.issues.listForRepo({owner, repo, state: 'open', labels: 'outdated'});
+            const {data: open} = await github.rest.issues.listForRepo({owner, repo, state: 'open', labels: 'ci'});
             const existing = open.find((i) => i.title === title);
             if (existing) {
               await github.rest.issues.createComment({owner, repo, issue_number: existing.number, body});
             } else {
-              await github.rest.issues.create({owner, repo, title, body, labels: ['outdated']});
+              await github.rest.issues.create({owner, repo, title, body, labels: ['ci']});
             }
