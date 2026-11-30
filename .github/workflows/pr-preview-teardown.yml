@@ -1,0 +1,44 @@
+name: PR Preview Teardown
+
+# Removes a pull request's Surge preview when the pull request closes, merged or
+# not. pull_request_target runs from main with secrets, so this workflow must
+# never check out or run pull-request code: it only runs `surge teardown` on a
+# name built from the event's pull request number.
+on:
+  pull_request_target:
+    branches: [main]
+    types: [closed]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  teardown:
+    # pr-preview.yml makes no preview for Dependabot pull requests.
+    if: github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Install Surge
+        run: npm install -g surge@0.58.0
+
+      - name: Tear down the Surge preview
+        env:
+          SURGE_TOKEN: ${{ secrets.SURGE_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]] || { echo "::error::bad pull request number"; exit 1; }
+          if [ -z "$SURGE_TOKEN" ]; then
+            echo "::notice::SURGE_TOKEN is not set; nothing to tear down."
+            exit 0
+          fi
+          # A pull request whose checks failed never got a preview, so a missing project is fine.
+          if ! surge teardown "cloudcaptain-pr-${PR_NUMBER}.surge.sh" --token "$SURGE_TOKEN" < /dev/null; then
+            echo "::notice::No preview at cloudcaptain-pr-${PR_NUMBER}.surge.sh to tear down."
+          fi

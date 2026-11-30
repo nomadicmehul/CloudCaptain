@@ -15,6 +15,8 @@ Thank you for your interest in contributing to CloudCaptain! Every contribution 
 
 ## Quick Start
 
+You need Node.js 22 or newer (the version in [`.nvmrc`](./.nvmrc)) and npm.
+
 ```bash
 # 1. Fork and clone
 git clone https://github.com/<your-username>/CloudCaptain.git
@@ -67,6 +69,17 @@ npm run build
 ```
 
 Set `"status": "published"` in `lesson.json` when it is ready (`draft` is excluded from the site). Never edit `sidebars.curriculum.ts`; it is generated. See [`AGENTS.md`](./AGENTS.md) for the full repo map.
+
+#### Linting lesson code
+
+The PR Check `lint` job runs ShellCheck (`--severity=warning`) on every `.sh` file and `ruff check --select F,E9` on the Python in `curriculum/`, `scripts/` and `skills/`. Run the same thing from the repo root before you push:
+
+```bash
+brew install shellcheck              # or apt install shellcheck; CI pins v0.11.0
+RUFF="pipx run ruff==0.17.5" scripts/lint-code.sh
+```
+
+Fix what it finds instead of silencing it: lesson code has no comments, so do not add inline `# shellcheck disable` or `# noqa` lines. Deliberately broken examples a lesson teaches with (such as `04-scripting/01-robust-bash/code/fixtures/bad/`) are excluded in `scripts/lint-code.sh` and `ruff.toml`; add new ones there.
 
 ### Homepage Content (JSON Data)
 
@@ -143,9 +156,21 @@ website/
 - One logical change per PR
 - Make sure `npm run build` passes before submitting
 
+## After Your PR Is Merged: Get Your Crew Card 🎫
+
+Every merged pull request puts you on the CloudCaptain crew manifest. Go to **[cloudcaptain.io/crew](https://cloudcaptain.io/crew)** and enter your GitHub username to get:
+
+- a **boarding-pass crew card** (1200×630, ready for LinkedIn and X) with your crew number, rank and the "ports" (areas of the repo) you've worked on
+- a **ready-to-post Ship's Log** for LinkedIn, X and Bluesky in three styles, tagging Mehul Patel (`@nomadicmehul` on X) and the CloudCaptain page
+
+You also get a welcome comment on your PR with the link. Ranks go up as you contribute: 🪢 Deckhand → ⚓ Able Seaman (2 PRs) → 🧭 Bosun (4) → 🗺️ Navigator (7) → 🌊 First Mate (12).
+
+Sharing your card is the best way to help more people find the project, so please post it!
+
 ## Issues
 
-- Discussion, questions, and bug reports only
+- Stuck on a lesson or have a question? Ask in [Discussions → Q&A](https://github.com/nomadicmehul/CloudCaptain/discussions/categories/q-a), and name the lesson (for example `containers/process-isolation`) and what you ran.
+- Issues are for bug reports and planned work
 - Check spelling and grammar
 - If you're sure your contribution meets guidelines, go ahead and create a PR
 

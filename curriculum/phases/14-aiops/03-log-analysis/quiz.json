@@ -7,78 +7,78 @@
       "stage": "pre",
       "prompt": "Checkout is returning 500s. You paste the last 500 lines of `kubectl logs` into a chat with a model and ask what is wrong. It confidently names an error. What is the most likely problem with the method?",
       "choices": [
-        "Models cannot read log formats",
-        "500 lines is too few for any conclusion",
-        "The window is arbitrary: the model sees whatever happened last, cannot know what was already there before the change, and the real new error may be thousands of lines up; it also just received every token and email in those lines",
-        "kubectl logs output is not valid UTF-8"
+        "500 lines is too little text for a model to reason about; pasting all twenty thousand lines would fix it",
+        "kubectl logs strips the level from each line, so the model cannot tell errors apart from routine messages",
+        "Models cannot parse the timestamps in kubectl output, so they misjudge when each error actually happened",
+        "The window is arbitrary: it cannot show which errors are new since the change, and it leaks tokens too"
       ],
-      "answer": 2,
-      "explanation": "Reading a tail answers \"what is happening now\", not \"what changed\". A steady error that has been there for months looks identical to a new one in a 500-line window, and a model cannot count across lines it never saw. Clustering and counting the whole window first, then sending a digest, fixes both; redaction fixes the third problem."
+      "answer": 3,
+      "explanation": "Reading a tail answers \"what is happening now\", not \"what changed\". A steady error that has been there for months looks identical to a new one in a 500-line window, and a model cannot count across lines it never saw. The full twenty thousand lines are not the fix either: they are too long for one request and still leave the counting to the model. Levels and timestamps survive in the output. Clustering and counting the whole window first, then sending a redacted digest, fixes the real problems."
     },
     {
       "id": "check-1",
       "stage": "check",
       "prompt": "Why does logmine turn `duration=120ms` into `duration=<NUM>` before clustering?",
       "choices": [
-        "So that lines which differ only in their variables collapse into one template that can be counted, compared before and after the marker, and shown once with two examples",
-        "To save tokens in the digest",
-        "Because numbers are secrets",
-        "Because Drain requires it"
+        "To shrink the digest so it fits the token budget, which is the main reason masking exists",
+        "So lines that differ only in their values collapse into one template that can be counted",
+        "To redact the value before the digest leaves the machine, since timings can reveal user activity",
+        "Because Drain raises an error on any token with a digit in it unless it is replaced first"
       ],
-      "answer": 0,
-      "explanation": "Masking is what makes two lines comparable. Without it every request line is unique and nothing can be counted; with it a service's output collapses to a few dozen templates, and novelty and rate changes become arithmetic. The token saving is a consequence, redaction is a separate step."
+      "answer": 1,
+      "explanation": "Masking is what makes two lines comparable. Without it every request line is unique and nothing can be counted; with it a service's output collapses to a few dozen templates, and novelty and rate changes become arithmetic. The token saving is only a consequence. Redaction is a separate step that removes secrets, and Drain does not fail on digits: its rule simply treats any token with a digit as a variable."
     },
     {
       "id": "check-2",
       "stage": "check",
       "prompt": "Template A is ERROR level at 8 lines per minute before the marker and 8 after. Template B is WARN level at 0 before and 40 after. Which ranks first in the digest, and why?",
       "choices": [
-        "A, because ERROR always outranks WARN",
-        "They tie",
-        "A, because 8 per minute is a lot of errors",
-        "B: it is NEW after the marker. A steady ERROR was there before the change and is background by definition; the deploy did not cause it"
+        "B, because it is NEW after the marker; A was already there before the deploy, so it is background",
+        "A, because the ERROR level adds 3 points and WARN only 1, and level is scored before anything else",
+        "A, because a steady error rate across the whole window is more serious than a burst of warnings",
+        "They tie, because the novelty bonus and the ERROR weight are equal and cancel each other out"
       ],
-      "answer": 3,
-      "explanation": "The ranking adds 5 points for novelty, up to 4 for the rate change, 3 for ERROR, 1 for WARN, plus log10 of the volume. B scores 5 + 1 + 1.6; A scores 3 + 1.9 with no change. Level breaks ties between things that changed; it does not make a pre-existing error the story."
+      "answer": 0,
+      "explanation": "The ranking adds 5 points for novelty, up to 4 for the rate change, 3 for ERROR, 1 for WARN, plus log10 of the volume. B scores 5 + 1 + 1.6; A scores 3 + 1.9 with no change, so there is no tie. Level breaks ties between things that changed; it does not make a pre-existing error the story. A steady error was there before the deploy, so the deploy did not cause it."
     },
     {
       "id": "check-3",
       "stage": "check",
       "prompt": "The digest is about 1,000 tokens; the raw logs were about 488,000. Besides cost, what does the budget buy?",
       "choices": [
-        "Nothing; cost is the only effect",
-        "The request fits in one call, the model reads counts, rates and shapes computed by a program instead of inferring them by eye, and the only raw text it sees is two redacted examples per template",
-        "Faster kubectl logs",
-        "The ability to use a smaller model"
+        "Nothing beyond cost; a bigger context window would give the model the same counts and the same safety",
+        "A smaller model becomes the only sensible choice, because the digest removes the need for any reasoning",
+        "The model reads counts and rates a program computed, and sees only two redacted examples per template",
+        "kubectl logs returns faster, because the budget limits how many lines are fetched from the API server"
       ],
-      "answer": 1,
-      "explanation": "Counting is a program's job and explaining is the model's. The digest hands over the numbers, the before/after split and the shape over time, so the model spends its attention on the one question it is good at. Fewer raw lines also means a smaller surface for prompt injection and leaked secrets."
+      "answer": 2,
+      "explanation": "Counting is a program's job and explaining is the model's. The digest hands over the numbers, the before/after split and the shape over time, so the model spends its attention on the one question it is good at. A bigger context window would still leave the counting to the model and send every raw line. The budget applies to the digest, not to kubectl, and the model choice becomes about quality, not budget. Fewer raw lines also means a smaller surface for prompt injection and leaked secrets."
     },
     {
       "id": "post-1",
       "stage": "post",
       "prompt": "The model's explanation cites template T09 as evidence, but the digest only contained T01 to T06. What should the tool do with that claim?",
       "choices": [
-        "Accept it; the model may have inferred it from the examples",
-        "Retry with a larger budget so T09 is included",
-        "Flag T09 as a reference that does not exist in the digest and treat the claim as unverified: every statement has to trace back to a template id you can look up",
-        "Lower the effort setting and retry"
+        "Accept it, because the model may have inferred T09 from the example lines it saw in the digest",
+        "Flag T09 as an id that does not exist in the digest and treat the claim as unverified until checked",
+        "Retry with a larger token budget so that T09 makes it into the digest and the claim can stand",
+        "Lower the effort setting and retry, since high effort makes the model invent extra template ids"
       ],
-      "answer": 2,
-      "explanation": "Template ids are the contract between the digest and the explanation. An id that is not in the digest is an invented fact, and logmine prints a warning for it. The same check, by hand, is how you read any AI log summary: ask which line it refers to."
+      "answer": 1,
+      "explanation": "Template ids are the contract between the digest and the explanation. An id that is not in the digest is an invented fact, and logmine prints a warning for it. Raising the budget or changing effort does not make the claim true after the fact: every statement has to trace back to a template id you can look up. The same check, by hand, is how you read any AI log summary: ask which line it refers to."
     },
     {
       "id": "post-2",
       "stage": "post",
       "prompt": "Which log line is safe to send to a hosted model as is?",
       "choices": [
-        "None: every line goes through redaction first, and the digest sends templates plus a couple of redacted examples; raw lines carry session tokens, emails and customer ids whether or not they look sensitive",
-        "INFO lines",
-        "Lines without key=value pairs",
-        "Lines older than a day"
+        "None of them; every line goes through redaction first, whatever its level or format",
+        "INFO lines, because only WARN and ERROR lines carry request details such as tokens or ids",
+        "Lines without key=value pairs, because redaction only looks at values of secret-looking keys",
+        "Lines older than a day, because the session tokens in them have expired by then"
       ],
       "answer": 0,
-      "explanation": "An INFO line that issues a session contains the session token. Redaction by key name, bearer pattern, email pattern and long opaque blobs runs on every example and template before the digest is built, and the pipeline tools (Vector, Fluent Bit, the OpenTelemetry Collector) do the same before logs are even stored."
+      "explanation": "An INFO line that issues a session contains the session token. Redaction works by key name, but also by bearer pattern, email pattern and long opaque blobs, so lines without key=value pairs still need it. An old token may be expired, but the email and customer id next to it are not. Redaction runs on every example and template before the digest is built, and the pipeline tools (Vector, Fluent Bit, the OpenTelemetry Collector) do the same before logs are even stored."
     }
   ]
 }

@@ -6,7 +6,12 @@
       "id": "pre-1",
       "stage": "pre",
       "prompt": "What does `docker pull alpine:3.22` actually transfer over the network?",
-      "choices": ["One big disk image file", "A manifest naming the config and layer blobs by SHA-256 digest, then each blob the daemon does not already have", "A Dockerfile that gets rebuilt locally", "A VM snapshot"],
+      "choices": [
+        "One large disk image file, which the daemon then unpacks into layers once the whole download has finished",
+        "A manifest naming the config and layer blobs by SHA-256 digest, then only the blobs the daemon lacks",
+        "A Dockerfile plus its build context, which the daemon rebuilds locally into the same layers each time",
+        "A virtual machine snapshot that the daemon boots, so every pull transfers the full disk again"
+      ],
       "answer": 1,
       "explanation": "A registry is an HTTP server for content-addressed blobs. The tag resolves to a manifest; the manifest lists digests; only missing digests are downloaded, which is why pulls of related images are fast."
     },
@@ -14,16 +19,26 @@
       "id": "check-1",
       "stage": "check",
       "prompt": "The first request to the registry returns 401 with a `WWW-Authenticate: Bearer realm=…` header. What happens next in your client?",
-      "choices": ["It gives up", "It parses realm, service and scope from the header, fetches a token from the realm, and retries with Authorization: Bearer", "It uses basic auth with a password", "It switches to HTTP"],
-      "answer": 1,
+      "choices": [
+        "The client gives up and reports an authentication failure: anonymous pulls are never allowed",
+        "It retries with basic auth, sending the user's password in the Authorization header on the same request",
+        "It silently switches to plain HTTP, since the registry accepts requests without credentials there",
+        "It takes realm, service and scope from the header, fetches a token, and retries with Authorization: Bearer"
+      ],
+      "answer": 3,
       "explanation": "That is the token flow every registry client implements, including for anonymous pulls. The token encodes the scope (repository:library/alpine:pull), which is why a token for one image does not work for another."
     },
     {
       "id": "check-2",
       "stage": "check",
       "prompt": "For `alpine:3.22` the manifest endpoint returns an *index* with several entries. Why?",
-      "choices": ["The tag is broken", "The image is multi-platform: the index lists one manifest per OS/architecture, and the client picks the one matching its platform", "It contains the image history", "Docker Hub pagination"],
-      "answer": 1,
+      "choices": [
+        "The image is multi-platform: the index lists one manifest per OS and architecture",
+        "The tag is broken, so the registry returns every manifest it has stored under that repository",
+        "It holds the image history: one manifest for each earlier build of the same tag",
+        "Docker Hub paginates large responses, so the first page lists only some of the available layers"
+      ],
+      "answer": 0,
       "explanation": "An OCI image index (Docker calls it a manifest list) maps platforms to manifests. Pulling on an Apple Silicon Mac picks linux/arm64; on CI it picks linux/amd64. `exec format error` is what you get when the pick is wrong."
     },
     {
@@ -31,27 +46,37 @@
       "stage": "check",
       "prompt": "Why does the client verify the SHA-256 of every blob, even over HTTPS?",
       "choices": [
-        "HTTPS is not encryption",
-        "Digests make the content self-verifying end to end: a mirror, a cache, a compromised registry or a bit flip cannot change a layer without changing its name",
-        "To detect slow networks",
-        "Because Docker Hub requires it"
+        "HTTPS does not actually encrypt the traffic, so the client has to verify each blob on its own instead",
+        "To measure download speed, which the client uses to decide whether to retry the pull through a mirror",
+        "Digests make content self-verifying: no mirror, cache, compromised registry or bit flip can alter a layer unseen",
+        "Because Docker Hub requires it, and the daemon refuses to pull from any registry that does not enforce the check"
       ],
-      "answer": 1,
+      "answer": 2,
       "explanation": "Content addressing is the trust model. TLS protects the channel; the digest protects the content, which is why pinning images by digest (image@sha256:…) in Kubernetes is the reproducibility and supply-chain baseline."
     },
     {
       "id": "post-1",
       "stage": "post",
       "prompt": "A pod shows ImagePullBackOff and the event says `manifest unknown` for `myapp:v3` which you pushed from your laptop. Most likely cause?",
-      "choices": ["The registry is down", "You pushed only your laptop's platform (e.g. arm64) and the node is amd64, or the tag was pushed to a different repository", "The node has no disk", "Kubernetes caches manifests"],
-      "answer": 1,
-      "explanation": "`manifest unknown` means the tag or the platform entry does not exist in that repository. Check with `crane manifest` or `skopeo inspect --raw` and build multi-platform (`docker buildx build --platform linux/amd64,linux/arm64`)."
+      "choices": [
+        "The registry is down, so the node cannot reach it, although the manifest exists in the repository",
+        "The node has no free disk space, so it cannot store the manifest it just downloaded for the tag",
+        "You pushed only an arm64 image and the node is amd64, so the registry hides that tag from amd64 nodes",
+        "The tag was never pushed to the repository the pod names, for example it went to another registry or org"
+      ],
+      "answer": 3,
+      "explanation": "`manifest unknown` is the registry's 404 for a tag or digest that does not exist in that repository; check with `crane ls`. A missing platform fails differently: `no match for platform in manifest` at pull, or `exec format error` at run."
     },
     {
       "id": "post-2",
       "stage": "post",
       "prompt": "A layer entry in a tar is named `../../etc/passwd`. What must a correct extractor do?",
-      "choices": ["Extract it; the registry is trusted", "Refuse the entry (and ideally the whole layer): paths must be normalised and confined to the rootfs, or an image can overwrite files on the host", "Rename it", "Ignore the problem; tar handles it"],
+      "choices": [
+        "Extract it, because the registry is trusted and its layers are already verified by digest",
+        "Refuse the entry, ideally the whole layer: paths must stay inside the rootfs, or an image can overwrite host files",
+        "Extract it to a temporary directory first, then move it to the path it names once the layer is verified",
+        "Extract it, then delete whatever it wrote outside the rootfs once the whole layer has been unpacked"
+      ],
       "answer": 1,
       "explanation": "Path traversal in archives is a classic container-runtime CVE class. Normalise names, reject anything that resolves outside the target directory, and never extract device nodes."
     }

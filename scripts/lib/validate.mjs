@@ -120,7 +120,7 @@ export function validateLesson(lesson, ctx) {
   if (!exists(lesson.files.tests)) err(`${testsLabel} is missing`);
   else if (lesson.testCount < 5) err(`${testsLabel} has ${lesson.testCount} tests; at least 5 are required`);
 
-  if (lesson.quiz) validateQuiz(lesson.quiz, json, err);
+  if (lesson.quiz) validateQuiz(lesson.quiz, json, err, warn);
   if (lesson.md && json) validateDoc(lesson, json, ctx, err, warn);
 }
 
@@ -145,7 +145,31 @@ function validateMilestones(json, err) {
   if (!Number.isInteger(json.pass_score) || json.pass_score < 1 || json.pass_score > total) err(`lesson.json: pass_score must be an integer between 1 and the milestone total (${total})`);
 }
 
-function validateQuiz(quiz, json, err) {
+// A quiz a learner can pass without reading the lesson. These are warnings, not
+// errors: they are reported by --check but never fail it.
+//   - the correct choice is the strictly longest in more than 60% of the questions
+//     (4+ of 6, 2+ of a capstone's 3)
+//   - every answer uses the same index
+//   - one index is the answer in more than half of the questions
+export function quizGuessWarnings(questions) {
+  const qs = questions.filter((q) => Array.isArray(q.choices) && q.choices.length >= 2 && Number.isInteger(q.answer) && q.answer >= 0 && q.answer < q.choices.length);
+  const n = qs.length;
+  if (n < 2) return [];
+  const warnings = [];
+  const longest = qs.filter((q) => {
+    const lens = q.choices.map((c) => String(c).length);
+    return lens.every((l, i) => i === q.answer || l < lens[q.answer]);
+  }).length;
+  if (longest * 5 > n * 3) warnings.push(`quiz.json: the correct choice is the strictly longest in ${longest} of ${n} questions, so a learner can pass by picking the longest answer (warns above 60% of questions); trim the correct choices and lengthen the distractors`);
+  const uses = new Map();
+  for (const q of qs) uses.set(q.answer, (uses.get(q.answer) || 0) + 1);
+  const [topIndex, topCount] = [...uses].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0];
+  if (topCount === n) warnings.push(`quiz.json: every answer is index ${topIndex}; spread the correct choices across positions`);
+  else if (topCount * 2 > n) warnings.push(`quiz.json: index ${topIndex} is the answer in ${topCount} of ${n} questions (warns when one index is used for more than half); spread the correct choices across positions`);
+  return warnings;
+}
+
+function validateQuiz(quiz, json, err, warn = () => {}) {
   if (json && quiz.lesson !== json.id) err(`quiz.json: lesson must be "${json.id}"`);
   const qs = Array.isArray(quiz.questions) ? quiz.questions : [];
   const counts0 = quizCountsFor(json);
@@ -168,6 +192,7 @@ function validateQuiz(quiz, json, err) {
   for (const [stage, n] of Object.entries(counts0)) {
     if (counts[stage] !== n) err(`quiz.json: expected ${n} "${stage}" question(s), found ${counts[stage]}`);
   }
+  for (const w of quizGuessWarnings(qs)) warn(w);
 }
 
 function validateDoc(lesson, json, ctx, err, warn) {

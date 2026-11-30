@@ -1007,7 +1007,7 @@ def inspect_rules(doc: Any) -> Dict[str, Any]:
                 found = ALERT_CONDITION.findall(expr)
                 conditions = []
                 for index in range(0, len(found) - 1, 2):
-                    (short, low), (long, high) = found[index], found[index + 1]
+                    (short, low), (long, _) = found[index], found[index + 1]
                     threshold = arithmetic(low.strip("()"))
                     conditions.append({"short": short, "long": long, "threshold": threshold, "burn_factor": threshold / budget if budget else None})
                 alerts.append({"alert": rule["alert"], "severity": labels.get(SEVERITY_LABEL, ""), "for": str(rule.get("for", "0s")),

@@ -1,66 +1,140 @@
 name: PR Preview Deploy
 
+# Second stage of the pull-request preview. PR Check builds the pull request's
+# code with a read-only token and no secrets, and uploads the built site as the
+# "site-preview" artifact. This workflow runs from main, in the base repository's
+# context, with SURGE_TOKEN and a token that can comment, so it must never check
+# out or run pull-request code. It only downloads the static files, checks the
+# pull request number against the commit PR Check built, and uploads the files
+# to Surge. That is what lets pull requests from forks get a preview as well.
 on:
-  pull_request:
-    branches: [main]
-    types: [opened, synchronize, reopened]
+  workflow_run:
+    workflows: [PR Check]
+    types: [completed]
 
 permissions:
-  contents: read
-  pull-requests: write
+  actions: read          # download the artifact from the PR Check run
+  pull-requests: write   # comment the preview URL
+
+# The pull request number is not known before the artifact is read, so runs are
+# grouped by head branch; a newer push cancels the older preview deploy.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.workflow_run.head_repository.full_name }}-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: true
 
 jobs:
   preview:
-    # Fork PRs get no secrets and a read-only token, so Surge and the comment would fail.
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    # Dependabot runs get no secrets, and dependency bumps need no preview.
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.actor.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: ./website
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
+      # Installed before the artifact exists, from the empty workspace, so no
+      # .npmrc or package.json from the pull request can influence npm.
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: ./website/package-lock.json
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build website
-        run: npm run build
-        env:
-          NODE_OPTIONS: --max-old-space-size=4096
 
       - name: Install Surge
-        run: npm install -g surge
+        run: npm install -g surge@0.58.0
 
-      - name: Deploy to Surge preview
-        run: surge ./build cloudcaptain-pr-${{ github.event.pull_request.number }}.surge.sh --token ${{ secrets.SURGE_TOKEN }}
+      # Outside the workspace; nothing in it is ever executed.
+      - name: Download the built site
+        uses: actions/download-artifact@v8
+        with:
+          name: site-preview
+          path: ${{ runner.temp }}/site-preview
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
 
-      - name: Comment preview URL on PR
-        uses: actions/github-script@v7
+      # Everything in the artifact was written by pull-request code. The number is
+      # read as text, must be a plain integer, and must name an open pull request
+      # from the same head branch whose head is the commit PR Check built.
+      # Otherwise a fork could write another pull request's number and overwrite
+      # that pull request's preview.
+      - name: Check the pull request number
+        id: pr
+        uses: actions/github-script@v9
+        env:
+          PR_FILE: ${{ runner.temp }}/site-preview/pr-number
         with:
           script: |
-            const prNumber = context.payload.pull_request.number;
+            const fs = require('fs');
+            const run = context.payload.workflow_run;
+            const file = process.env.PR_FILE;
+            const stat = fs.lstatSync(file);
+            if (!stat.isFile() || stat.size > 32) {
+              core.setFailed('pr-number in the artifact is not a small regular file');
+              return;
+            }
+            const raw = fs.readFileSync(file, 'utf8').trim();
+            if (!/^[1-9][0-9]{0,8}$/.test(raw)) {
+              core.setFailed('pr-number in the artifact is not a pull request number');
+              return;
+            }
+            const number = Number(raw);
+            const { data: pr } = await github.rest.pulls.get({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: number,
+            });
+            const runRepo = run.head_repository ? run.head_repository.full_name : '';
+            const prRepo = pr.head.repo ? pr.head.repo.full_name : '';
+            if (prRepo !== runRepo || pr.head.ref !== run.head_branch) {
+              core.setFailed(`Pull request #${number} does not come from ${runRepo}:${run.head_branch}`);
+              return;
+            }
+            if (pr.state !== 'open') {
+              core.notice(`Pull request #${number} is ${pr.state}; no preview.`);
+              core.setOutput('deploy', 'false');
+              return;
+            }
+            if (pr.head.sha !== run.head_sha) {
+              core.notice(`Pull request #${number} has moved on from ${run.head_sha}; its newer run deploys the preview.`);
+              core.setOutput('deploy', 'false');
+              return;
+            }
+            core.setOutput('number', String(number));
+            core.setOutput('deploy', 'true');
+
+      - name: Deploy to Surge preview
+        if: steps.pr.outputs.deploy == 'true'
+        env:
+          SURGE_TOKEN: ${{ secrets.SURGE_TOKEN }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+          SITE_DIR: ${{ runner.temp }}/site-preview/build
+        run: |
+          [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]] || { echo "::error::bad pull request number"; exit 1; }
+          surge "$SITE_DIR" "cloudcaptain-pr-${PR_NUMBER}.surge.sh" --token "$SURGE_TOKEN"
+
+      - name: Comment preview URL on PR
+        if: steps.pr.outputs.deploy == 'true'
+        uses: actions/github-script@v9
+        env:
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+        with:
+          script: |
+            const prNumber = Number(process.env.PR_NUMBER);
+            const sha = context.payload.workflow_run.head_sha.slice(0, 7);
             const previewUrl = `https://cloudcaptain-pr-${prNumber}.surge.sh`;
-            const body = `## 🚀 Preview Deployment\n\n` +
+            const marker = '<!-- cloudcaptain-pr-preview -->';
+            const body = `${marker}\n## 🚀 Preview Deployment\n\n` +
               `Your changes have been deployed to a preview URL:\n\n` +
-              `**[${previewUrl}](${previewUrl})**\n\n` +
-              `This preview will be updated on every push to this PR.\n\n` +
+              `**[${previewUrl}](${previewUrl})** (built from ${sha})\n\n` +
+              `This preview is updated on every push to this PR and removed when the PR closes.\n\n` +
               `---\n` +
               `*Deployed by GitHub Actions*`;
 
-            // Find existing bot comment
-            const comments = await github.rest.issues.listComments({
+            const comments = await github.paginate(github.rest.issues.listComments, {
               owner: context.repo.owner,
               repo: context.repo.repo,
               issue_number: prNumber,
+              per_page: 100,
             });
-            const botComment = comments.data.find(c =>
-              c.body.includes('Preview Deployment') && c.user.type === 'Bot'
+            const botComment = comments.find(c =>
+              c.user.type === 'Bot' && (c.body.includes(marker) || c.body.includes('Preview Deployment'))
             );
 
             if (botComment) {
@@ -68,13 +142,13 @@ jobs:
                 owner: context.repo.owner,
                 repo: context.repo.repo,
                 comment_id: botComment.id,
-                body: body,
+                body,
               });
             } else {
               await github.rest.issues.createComment({
                 owner: context.repo.owner,
                 repo: context.repo.repo,
                 issue_number: prNumber,
-                body: body,
+                body,
               });
             }

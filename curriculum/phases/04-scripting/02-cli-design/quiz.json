@@ -7,78 +7,78 @@
       "stage": "pre",
       "prompt": "A tool prints `warning: config file not found` and then a list of IP addresses. A pipeline runs `tool list | xargs -n1 ping -c1`. What goes wrong, and where should the warning go?",
       "choices": [
-        "Nothing; xargs ignores lines that are not IP addresses",
-        "The warning is on stdout, so xargs passes its words to ping as hosts; diagnostics belong on stderr, which the pipe does not capture",
-        "The warning makes the tool exit non-zero, so the pipeline stops",
-        "The warning should be removed; tools should be silent"
+        "Nothing goes wrong, because xargs skips any input line that is not a valid IP address",
+        "Warnings should be removed entirely, because a well-behaved Unix tool is always silent",
+        "The warning is on stdout, so xargs pings its words as hosts; send it to stderr instead",
+        "The warning makes the tool exit non-zero, so the shell stops the pipeline before xargs runs"
       ],
-      "answer": 1,
-      "explanation": "A pipe connects stdout to the next program's stdin. Anything on stdout is data to the reader. Warnings, progress and errors go to stderr, which still reaches the person at the terminal but stays out of the data."
+      "answer": 2,
+      "explanation": "A pipe connects stdout to the next program's stdin. Anything on stdout is data to the reader, and xargs does not check what the words look like. A warning does not change the exit code, and it is still useful to the person. Warnings, progress and errors go to stderr, which still reaches the person at the terminal but stays out of the data."
     },
     {
       "id": "check-1",
       "stage": "check",
       "prompt": "`CCOPS_LOCK_TIMEOUT=3` is exported, the config file says `lock_timeout = 2`, and you run `ccops hosts add ... --lock-timeout 0.5`. Which value is used and what does `config --explain` show for it?",
       "choices": [
-        "2, from the config file, because files are the source of truth",
-        "3, from the environment, because the environment is read last",
-        "0.5 with source flag and origin --lock-timeout; the flag is the most specific source, then the environment, then the file, then the default",
-        "The tool refuses because the sources disagree"
+        "0.5, with source `flag` and origin `--lock-timeout`, because the flag is most specific",
+        "2, from the config file, because a file written on purpose is the source of truth",
+        "3, from the environment, because exported variables are read last and override the rest",
+        "None; the tool exits 2 with a usage error because the three sources disagree on it"
       ],
-      "answer": 2,
-      "explanation": "resolve() walks flag, environment, file and default in that order and records which one answered. Precedence goes from the most specific (this invocation) to the most general (the built-in default), and an empty environment variable counts as unset."
+      "answer": 0,
+      "explanation": "resolve() walks flag, environment, file and default in that order and records which one answered. Precedence goes from the most specific (this invocation) to the most general (the built-in default), so the file and the environment lose to the flag, and disagreeing sources are normal, not an error. An empty environment variable counts as unset."
     },
     {
       "id": "check-2",
       "stage": "check",
       "prompt": "A cron job runs `ccops hosts remove web-9`. Stdin is not a terminal and there is no `--yes`. What does ccops do, and why is that better than reading an answer from stdin?",
       "choices": [
-        "It refuses with exit 4 and a hint to pass --yes or --dry-run; a pipe or an empty stdin is not a person, and guessing an answer either hangs or deletes without consent",
-        "It waits for an answer until the job is killed",
-        "It assumes yes because there is nobody to ask",
-        "It removes the host but prints a warning"
+        "It waits for an answer on stdin until cron's timeout or the job runner kills the process",
+        "It refuses with exit 4 and a hint to pass `--yes` or `--dry-run`, since no person is there",
+        "It assumes yes, because there is nobody at the terminal to ask and the cron entry was deliberate",
+        "It removes the host anyway but prints a warning to stderr so the cron mail records it"
       ],
-      "answer": 0,
-      "explanation": "Console.confirm() checks isatty() on stdin before prompting. Without a terminal, the only safe choices are refusing or an explicit --yes in the command line, where a reviewer can see it. A distinct exit code lets the caller tell a refusal from a failure."
+      "answer": 1,
+      "explanation": "Console.confirm() checks isatty() on stdin before prompting. A pipe or an empty stdin is not a person, so reading an answer either hangs or deletes without consent. Without a terminal, the only safe choices are refusing or an explicit --yes in the command line, where a reviewer can see it. A distinct exit code lets the caller tell a refusal from a failure."
     },
     {
       "id": "check-3",
       "stage": "check",
       "prompt": "`ccops hosts list | head -1` on a large inventory. Python ignores SIGPIPE, so the next write after head exits fails. What should the tool do?",
       "choices": [
-        "Print the BrokenPipeError traceback so the user knows",
-        "Retry the write until head reads again",
-        "Exit 0 because the user got what they asked for",
-        "Catch BrokenPipeError, point stdout at /dev/null so the final flush is quiet, and exit 141 (128 + SIGPIPE) like a process killed by the signal"
+        "Let the BrokenPipeError traceback print to stderr so the user knows output was cut",
+        "Retry the failed write in a loop with a short sleep until `head` reads from the pipe again",
+        "Catch BrokenPipeError, point stdout at /dev/null, and exit 141 (128 + SIGPIPE)",
+        "Catch BrokenPipeError and exit 0, because the user already got the line they asked for"
       ],
-      "answer": 3,
-      "explanation": "A closed pipe is a normal end for a producer, not an error worth a traceback. Exiting 141 matches what the shell reports for a process killed by SIGPIPE, so pipefail and callers see the usual status. Redirecting the descriptor avoids a second exception when Python flushes stdout at exit."
+      "answer": 2,
+      "explanation": "A closed pipe is a normal end for a producer, not an error worth a traceback, and `head` will never read again. Exiting 141 matches what the shell reports for a process killed by SIGPIPE, so pipefail and callers see the usual status rather than a success that hides the cut. Redirecting the descriptor avoids a second exception when Python flushes stdout at exit."
     },
     {
       "id": "post-1",
       "stage": "post",
       "prompt": "You review a CLI whose `--help` was hand-written in a README, whose completion script was written once by a contributor, and whose flags have since changed. What is the structural fix?",
       "choices": [
-        "Add a CI job that greps the README for every flag",
-        "Declare commands and flags once as data and generate parsing, help, the man page and completion from that model, then hold the output still with golden-file tests",
-        "Remove the completion script",
-        "Ask contributors to update all three by hand in every pull request"
+        "Add a CI job that greps the README for every flag the parser defines and fails on a miss",
+        "Delete the completion script so there is one less hand-written copy that can drift",
+        "Require every pull request that touches a flag to update the README, help and completion by hand",
+        "Declare flags once as data, generate help, man page and completion from it, and add golden tests"
       ],
-      "answer": 1,
-      "explanation": "Three hand-maintained copies of the interface drift. Generating them from one declaration makes drift impossible, and golden files turn every user-visible change into a reviewed diff."
+      "answer": 3,
+      "explanation": "Three hand-maintained copies of the interface drift, and a grep or a review rule only catches some of it. Generating parsing, help, the man page and completion from one declaration makes drift impossible, and golden files turn every user-visible change into a reviewed diff."
     },
     {
       "id": "post-2",
       "stage": "post",
       "prompt": "A script runs `kubectl get pods -o json | jq ...` and `kubectl delete pod $POD`. Compared with the contract in this lesson, which statement is accurate?",
       "choices": [
-        "kubectl asks before every delete, so the script hangs",
-        "kubectl prints colour into the JSON when piped",
-        "kubectl's -o json is clean data on stdout and --dry-run=server previews a delete, but delete does not ask unless --interactive is given, and a mistyped command exits 1 like a real failure",
-        "kubectl exits 2 for every error"
+        "`-o json` is clean data and `--dry-run=server` previews, but delete does not ask and a typo exits 1",
+        "kubectl asks before every delete by default, so the script hangs waiting for an answer",
+        "kubectl writes ANSI colour codes into the `-o json` output whenever stdout is a pipe or file",
+        "kubectl exits 2 for a mistyped command and 1 for a runtime failure, like `argparse` tools"
       ],
-      "answer": 2,
-      "explanation": "kubectl gets the output and dry-run parts right. It does not confirm deletes by default and does not separate usage errors from runtime failures in its exit code, so scripts must check what they pass to it and should dry-run destructive commands first."
+      "answer": 0,
+      "explanation": "kubectl gets the output and dry-run parts right: `-o json` is plain data on stdout. It does not confirm deletes unless `--interactive` is given, and a mistyped command exits 1 like a real failure, so it does not separate usage errors from runtime failures. Scripts must check what they pass to it and should dry-run destructive commands first."
     }
   ]
 }

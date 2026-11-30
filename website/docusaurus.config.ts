@@ -118,20 +118,7 @@ const config: Config = {
           showLastUpdateAuthor: false,
           breadcrumbs: true,
         },
-        blog: {
-          showReadingTime: true,
-          editUrl: 'https://github.com/nomadicmehul/CloudCaptain/tree/main/website/',
-          blogTitle: 'CloudCaptain Blog',
-          blogDescription: 'Latest insights on Cloud, DevOps, AI, and Operations',
-          postsPerPage: 10,
-          feedOptions: {
-            type: 'all',
-            title: 'CloudCaptain Blog',
-            description: 'Latest insights on Cloud, DevOps, AI, and Operations',
-            copyright: `Copyright © ${new Date().getFullYear()} CloudCaptain Community`,
-            language: 'en',
-          },
-        },
+        blog: false,
         sitemap: {
           changefreq: 'weekly',
           priority: 0.7,
@@ -246,6 +233,7 @@ const config: Config = {
             {label: 'LinkedIn', href: 'https://www.linkedin.com/company/cloudcaptainhq'},
             {label: 'Twitter', href: 'https://twitter.com/nomadicmehul'},
             {label: 'Contributing Guide', to: '/contribute'},
+            {label: '🎫 Crew Cards', to: '/crew'},
           ],
         },
         {
@@ -322,7 +310,7 @@ const config: Config = {
         language: ['en'],
         highlightSearchTermsOnTargetPage: true,
         explicitSearchResultPath: true,
-        indexBlog: true,
+        indexBlog: false,
         docsRouteBasePath: ['/docs', '/learn'],
         docsDir: ['docs', '../curriculum'],
       },

@@ -58,5 +58,17 @@
   {
     "from": "/docs/tools/circleci",
     "to": "/docs/tools/cicd"
+  },
+  {
+    "from": "/blog",
+    "to": "/learn"
+  },
+  {
+    "from": "/blog/welcome",
+    "to": "/learn"
+  },
+  {
+    "from": "/blog/devops-roadmap",
+    "to": "/docs/learning-paths/devops"
   }
 ]

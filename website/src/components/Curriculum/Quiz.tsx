@@ -1,7 +1,8 @@
-import React, {useEffect, useMemo, useState} from 'react';
+import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {useLocation} from '@docusaurus/router';
 import {useLessonFrontMatter} from './useLesson';
 import {readQuizRecord, writeQuizRecord} from './storage';
+import {choiceOrder} from './shuffle';
 import type {QuizQuestion, QuizStage} from './types';
 import styles from './styles.module.css';
 
@@ -20,8 +21,25 @@ export default function Quiz({stage = 'check', questions: explicit}: Props): Rea
     () => (explicit || quiz?.questions || []).filter((q) => q.stage === stage),
     [explicit, quiz, stage],
   );
+  // Choices are shown shuffled, but every radio keeps its original index as
+  // its value, so scoring and saved answers are unaffected.
+  const seedBase = quiz?.lesson ?? pathname;
+  const orders = useMemo(
+    () => Object.fromEntries(questions.map((q) => [q.id, choiceOrder(q.choices, `${seedBase}:${q.id}`)])),
+    [questions, seedBase],
+  );
   const [picked, setPicked] = useState<Record<string, number>>({});
   const [submitted, setSubmitted] = useState(false);
+  const firstInput = useRef<HTMLInputElement>(null);
+  const scoreRef = useRef<HTMLSpanElement>(null);
+  const moveFocus = useRef<'score' | 'first' | null>(null);
+
+  // Runs after every render: move focus once a check or retry has committed.
+  useEffect(() => {
+    if (moveFocus.current === 'score') scoreRef.current?.focus();
+    if (moveFocus.current === 'first') firstInput.current?.focus();
+    moveFocus.current = null;
+  });
 
   useEffect(() => {
     const record = readQuizRecord(pathname);
@@ -39,6 +57,7 @@ export default function Quiz({stage = 'check', questions: explicit}: Props): Rea
   const answered = questions.every((q) => picked[q.id] !== undefined);
 
   const submit = () => {
+    moveFocus.current = 'score';
     setSubmitted(true);
     const previous = readQuizRecord(pathname) || {answers: {}, scores: {}, attempts: 0, lastUpdated: 0};
     const perfect = correct === questions.length;
@@ -53,6 +72,7 @@ export default function Quiz({stage = 'check', questions: explicit}: Props): Rea
   };
 
   const retry = () => {
+    moveFocus.current = 'first';
     setPicked({});
     setSubmitted(false);
   };
@@ -73,11 +93,13 @@ export default function Quiz({stage = 'check', questions: explicit}: Props): Rea
             <legend className={styles.prompt}>
               <span className={styles.qNumber}>{qi + 1}</span> {q.prompt}
             </legend>
-            {q.choices.map((choice, ci) => {
+            {orders[q.id].map((ci, oi) => {
+              const choice = q.choices[ci];
               const state = !submitted ? '' : ci === q.answer ? 'right' : ci === chosen ? 'wrong' : '';
               return (
                 <label key={ci} className={styles.choice} data-state={state}>
                   <input
+                    ref={qi === 0 && oi === 0 ? firstInput : undefined}
                     type="radio"
                     name={`${pathname}-${q.id}`}
                     value={ci}
@@ -85,6 +107,8 @@ export default function Quiz({stage = 'check', questions: explicit}: Props): Rea
                     onChange={() => setPicked((p) => ({...p, [q.id]: ci}))}
                   />
                   <span>{choice}</span>
+                  {state === 'right' && <span className={styles.choiceMark}>✓ correct answer</span>}
+                  {state === 'wrong' && <span className={styles.choiceMark}>✗ your answer</span>}
                 </label>
               );
             })}
@@ -104,7 +128,12 @@ export default function Quiz({stage = 'check', questions: explicit}: Props): Rea
           </button>
         ) : (
           <>
-            <span className={styles.score} data-state={correct === questions.length ? 'right' : 'wrong'}>
+            <span
+              ref={scoreRef}
+              tabIndex={-1}
+              className={styles.score}
+              data-state={correct === questions.length ? 'right' : 'wrong'}
+            >
               {correct} / {questions.length} correct
             </span>
             <button type="button" className="button button--secondary button--sm" onClick={retry}>

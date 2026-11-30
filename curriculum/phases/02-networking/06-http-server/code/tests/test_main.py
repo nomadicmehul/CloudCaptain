@@ -1,6 +1,7 @@
 import dataclasses
 import json
 import os
+import re
 import shutil
 import socket
 import sys
@@ -298,8 +299,13 @@ class ProxyHeaderTests(unittest.TestCase):
 
 class LogAndConfigTests(unittest.TestCase):
     def test_access_log_is_nginx_combined_format_and_parses_back(self):
+        expected_date = time.strftime("%d/%b/%Y", time.localtime(MTIME))
         line = main.log_line("127.0.0.1", 'GET /a"b HTTP/1.1', 206, 5, "", "curl/8.5.0", when=MTIME)
-        self.assertRegex(line, r'^127\.0\.0\.1 - - \[02/Jan/2026:\d\d:\d\d:05 [+-]\d{4}\] "GET /a\\x22b HTTP/1\.1" 206 5 "-" "curl/8\.5\.0"$')
+        self.assertRegex(
+            line,
+            rf'^127\.0\.0\.1 - - \[{re.escape(expected_date)}:\d\d:\d\d:05 [+-]\d{{4}}\] '
+            r'"GET /a\\x22b HTTP/1\.1" 206 5 "-" "curl/8\.5\.0"$',
+        )
         nginx = '172.17.0.1 - - [02/Nov/2026:10:00:00 +0000] "GET /hello.txt HTTP/1.1" 408 0 "-" "-"'
         self.assertEqual(main.parse_log_line(nginx)["status"], 408)
         stats = main.log_stats([line, nginx, "/docker-entrypoint.sh: Configuration complete", ""])

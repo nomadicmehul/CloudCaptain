@@ -138,7 +138,7 @@ function JourneyStat({ number, suffix, label, icon }: { number: number; suffix: 
   const { ref, display } = useCountUp(number, suffix);
   return (
     <div ref={ref} className="journey-stat-card">
-      <div className="journey-stat-icon">{icon}</div>
+      <div className="journey-stat-icon" aria-hidden="true">{icon}</div>
       <div className="journey-stat-number">{display}</div>
       <div className="journey-stat-label">{label}</div>
     </div>
@@ -162,7 +162,7 @@ function TimelineEntry({
   return (
     <div className="journey-timeline-entry reveal">
       <div className="journey-timeline-marker">
-        <div className="journey-timeline-icon">{icon}</div>
+        <div className="journey-timeline-icon" aria-hidden="true">{icon}</div>
         <div className="journey-timeline-year">{year}</div>
       </div>
       <div className="journey-timeline-content">
@@ -204,7 +204,7 @@ function BadgeCard({ title, org, logo, color, former = false, mono = false }: {
 function ProjectCard({ name, desc, icon, tags }: { name: string; desc: string; icon: string; tags: string[] }) {
   return (
     <div className="journey-project-card reveal">
-      <div className="journey-project-icon">{icon}</div>
+      <div className="journey-project-icon" aria-hidden="true">{icon}</div>
       <h3 className="journey-project-name">{name}</h3>
       <p className="journey-project-desc">{desc}</p>
       <div className="journey-project-tags">
@@ -238,7 +238,7 @@ export default function JourneyPage(): React.ReactElement {
         <div className="container journey-hero-container">
           <div className="journey-hero-left reveal">
             <div className="journey-hero-badge">
-              <span className="journey-penguin">&#x1F427;</span> Open Source Journey
+              <span className="journey-penguin" aria-hidden="true">&#x1F427;</span> Open Source Journey
             </div>
             <h1 className="journey-hero-title">
               <span className="journey-prompt">~/</span>The Captain's
@@ -433,19 +433,19 @@ export default function JourneyPage(): React.ReactElement {
           </p>
           <div className="journey-connect-grid reveal">
             <a href="https://github.com/nomadicmehul" target="_blank" rel="noopener noreferrer" className="journey-connect-card">
-              <span className="journey-connect-icon">&#x1F4BB;</span>
+              <span className="journey-connect-icon" aria-hidden="true">&#x1F4BB;</span>
               <span className="journey-connect-label">GitHub</span>
             </a>
             <a href="https://twitter.com/nomadicmehul" target="_blank" rel="noopener noreferrer" className="journey-connect-card">
-              <span className="journey-connect-icon">&#x1F426;</span>
+              <span className="journey-connect-icon" aria-hidden="true">&#x1F426;</span>
               <span className="journey-connect-label">Twitter</span>
             </a>
             <a href="https://nomadicmehul.dev/" target="_blank" rel="noopener noreferrer" className="journey-connect-card">
-              <span className="journey-connect-icon">&#x1F310;</span>
+              <span className="journey-connect-icon" aria-hidden="true">&#x1F310;</span>
               <span className="journey-connect-label">Website</span>
             </a>
             <a href="https://buymeacoffee.com/nomadicmehul" target="_blank" rel="noopener noreferrer" className="journey-connect-card">
-              <span className="journey-connect-icon">&#x2615;</span>
+              <span className="journey-connect-icon" aria-hidden="true">&#x2615;</span>
               <span className="journey-connect-label">Buy Me a Coffee</span>
             </a>
           </div>

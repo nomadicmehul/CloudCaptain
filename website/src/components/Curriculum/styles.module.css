@@ -150,6 +150,25 @@
   border-color: #f43f5e;
   background: color-mix(in srgb, #f43f5e 12%, transparent);
 }
+.choiceMark {
+  margin-left: auto;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.choice[data-state='right'] .choiceMark {
+  color: #047857;
+}
+.choice[data-state='wrong'] .choiceMark {
+  color: #be123c;
+}
+/* Lighter markers so they keep >= 4.5:1 contrast on the dark theme's background and tint. */
+[data-theme='dark'] .choice[data-state='right'] .choiceMark {
+  color: #34d399;
+}
+[data-theme='dark'] .choice[data-state='wrong'] .choiceMark {
+  color: #fda4af;
+}
 .explanation {
   margin: 0.5rem 0 0;
   padding: 0.6rem 0.8rem;

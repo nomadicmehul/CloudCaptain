@@ -1,0 +1,25 @@
+name: First Issue Welcome
+
+# Comments on someone's first issue here. There is no first-PR message: a fork's
+# pull_request run gets a read-only token, GitHub blocks pull_request_target on
+# public repos by default from 2026-12-02, and first-interaction's first-PR check
+# counts every earlier PR in the repo (actions/first-interaction#369).
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  issues: write
+
+jobs:
+  welcome:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/first-interaction@v3
+        with:
+          issue_message: |
+            Thanks for opening your first issue in CloudCaptain! Please read [CONTRIBUTING.md](https://github.com/nomadicmehul/CloudCaptain/blob/main/CONTRIBUTING.md) before you start.
+            Looking for something to work on? See the [good first issue](https://github.com/nomadicmehul/CloudCaptain/labels/good%20first%20issue) label.
+          # v3 fails without pr_message; on an issue it is never posted.
+          pr_message: unused

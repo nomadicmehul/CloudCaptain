@@ -181,7 +181,7 @@ function HeroSection() {
         <div className="hero-left">
           <div className="hero-badge-row">
             <img src="img/cloudcaptain-logo.jpg" alt="CloudCaptain" className="hero-logo" width={56} height={56} />
-            <span className="hero-badge">&#x1F427; Open Source &middot; Free as in Freedom</span>
+            <span className="hero-badge"><span aria-hidden="true">&#x1F427;</span> Open Source &middot; Free as in Freedom</span>
           </div>
           <div className="hero-motd">
             <span className="motd-prefix">[ MOTD ]</span> Welcome to CloudCaptain — <em>your ship, your rules.</em>
@@ -234,7 +234,7 @@ function CategoriesSection() {
                 {cat.logo ? (
                   <img className="category-card__icon" src={cat.logo} alt="" aria-hidden="true" />
                 ) : (
-                  <span className="category-card__icon">{cat.icon}</span>
+                  <span className="category-card__icon" aria-hidden="true">{cat.icon}</span>
                 )}
                 <span className="category-card__count">{cat.count}</span>
               </div>
@@ -364,7 +364,7 @@ function HowItWorksSection() {
         <div className="how-grid">
           {howItWorksSteps.map((step, i) => (
             <div key={i} className="how-step reveal">
-              <div className="how-step__icon">{step.icon}</div>
+              <div className="how-step__icon" aria-hidden="true">{step.icon}</div>
               <div className="how-step__num">{step.num}</div>
               <h3 className="how-step__title">{step.title}</h3>
               <p className="how-step__desc">{step.desc}</p>
@@ -438,6 +438,9 @@ function ContributeSection() {
           <Link className="btn-secondary" to="/contribute">
             cat CONTRIBUTING.md
           </Link>
+          <Link className="btn-secondary" to="/crew">
+            ./crew --card 🎫
+          </Link>
           <Link className="btn-secondary" href="https://www.linkedin.com/company/cloudcaptainhq">
             follow --linkedin ↗
           </Link>
@@ -445,7 +448,7 @@ function ContributeSection() {
         <div className="contribute-actions reveal">
           {contributeActions.map((item, i) => (
             <div key={i} className="contribute-tag">
-              <span>{item.icon}</span> {item.text}
+              <span aria-hidden="true">{item.icon}</span> {item.text}
             </div>
           ))}
         </div>
@@ -469,7 +472,7 @@ function SponsorSection() {
         <div className="sponsor-grid">
           {sponsorTiers.map((tier, i) => (
             <a key={i} className="sponsor-card reveal" href={tier.link} target="_blank" rel="noopener noreferrer">
-              <div className="sponsor-card__emoji">{tier.emoji}</div>
+              <div className="sponsor-card__emoji" aria-hidden="true">{tier.emoji}</div>
               <h3 className="sponsor-card__title">{tier.title}</h3>
               <p className="sponsor-card__desc">{tier.desc}</p>
               <span className={`sponsor-card__btn ${tier.btnClass}`}>{tier.btnText} →</span>

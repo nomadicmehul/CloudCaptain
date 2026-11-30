@@ -7,78 +7,78 @@
       "stage": "pre",
       "prompt": "A server requires client certificates from the company CA and accepts any valid one. A compromised batch job holds a valid certificate from that CA. What stops it from calling the payments API?",
       "choices": [
-        "The handshake fails because the batch job runs in a different namespace",
-        "Encryption prevents the batch job from reading the responses",
-        "The CA revokes the certificate automatically when the job misbehaves",
-        "Nothing, until the server checks the identity in the caller's certificate against a list of allowed callers: mutual TLS authenticates, it does not authorise"
+        "The handshake fails, because the batch job's certificate was issued in a different namespace",
+        "Nothing, until the server checks the caller's identity against a list of allowed callers",
+        "Encryption: the batch job cannot read the responses, so its calls achieve nothing useful",
+        "The CA revokes the certificate automatically once the job starts making unusual calls"
       ],
-      "answer": 3,
-      "explanation": "The handshake proves the batch job holds a key for a certificate your CA signed. Whether that workload may call this API is a separate decision on its identity (its SPIFFE ID), which the server has to make after the handshake."
+      "answer": 1,
+      "explanation": "Mutual TLS authenticates, it does not authorise. The handshake proves the batch job holds a key for a certificate your CA signed, wherever it runs, and the batch job is an endpoint of the encrypted channel, so it reads the responses. No CA watches behaviour. Whether that workload may call this API is a separate decision on its identity (its SPIFFE ID), which the server has to make after the handshake."
     },
     {
       "id": "check-1",
       "stage": "check",
       "prompt": "An impostor certificate says `spiffe://cc.test/web` but was signed by the CA of the federated trust domain `other.test`. The server holds both bundles. Why does `miniid verify` reject it while `openssl verify -CAfile both-cas.pem` accepts it?",
       "choices": [
-        "OpenSSL does not check signatures on certificates with URI SANs",
-        "SPIFFE validation selects the bundle by the trust domain in the ID, so only cc.test's authorities may sign cc.test IDs; a flat trust store accepts any CA it contains",
-        "The impostor certificate has the wrong key usage",
-        "Federated bundles are only used for JWT-SVIDs"
+        "OpenSSL does not check signatures on certificates that carry a URI SAN instead of a DNS name",
+        "The impostor lacks the clientAuth usage, which miniid checks and `openssl verify` ignores",
+        "miniid picks the bundle by the ID's trust domain, so only cc.test's CAs may sign cc.test IDs",
+        "Federated bundles are only loaded for JWT-SVIDs, so miniid never trusts other.test's CA"
       ],
-      "answer": 1,
-      "explanation": "Federation means accepting the partner's workloads, each bundle used only for IDs in its own trust domain. With one merged trust store, the partner's CA could mint identities in your trust domain."
+      "answer": 2,
+      "explanation": "SPIFFE validation reads the ID first and walks the chain only to CAs in that trust domain's bundle. A flat trust store, like the one `openssl verify` builds from both CA files, accepts any CA it contains, and the signature itself is valid. The impostor was issued with the same SVID extensions as any other leaf. Federation means accepting the partner's workloads, each bundle used only for IDs in its own trust domain; with one merged trust store, the partner's CA could mint identities in yours."
     },
     {
       "id": "check-2",
       "stage": "check",
       "prompt": "A fetch from the Workload API fails with `PermissionDenied: no identity issued`. The registration entry has the selectors `unix:uid:1001` and `unix:path:/usr/bin/api`; the process runs as uid 1001 from `/usr/local/bin/api`. What is wrong?",
       "choices": [
-        "The entry's TTL is shorter than the agent's sync interval",
-        "The workload must present its private key before the agent will answer",
-        "An entry matches only when all of its selectors are among the discovered ones, and the path selector does not match the binary that is running",
-        "The agent needs root to read the caller's UID"
+        "The entry's TTL is shorter than the agent's sync interval, so it expires before it is used",
+        "The workload must first prove it holds a private key before the agent issues it an identity",
+        "All of an entry's selectors must match, and the path selector names a different binary",
+        "The agent needs root to read the caller's UID from the socket, so attestation finds nothing"
       ],
       "answer": 2,
-      "explanation": "Selectors are a conjunction: every selector of the entry must appear in what the attestor discovered. The UID matches, the path does not, so no entry applies. Fix the path in the entry or drop that selector."
+      "explanation": "Selectors are a conjunction: every selector of the entry must appear in what the attestor discovered. The UID matches, the path does not, so no entry applies. Fix the path in the entry or drop that selector. The workload proves nothing and carries no secret, and the agent learns the UID from `SO_PEERCRED` on the socket; the TTL only sets the SVID's lifetime."
     },
     {
       "id": "check-3",
       "stage": "check",
       "prompt": "A client certificate valid for one hour expires at 11:00. A connection opened at 10:59 is still serving requests at 11:30. Why?",
       "choices": [
-        "TLS checks certificates only during the handshake; an established connection is not checked again, and the next reconnect with that certificate fails",
-        "The server's clock is behind",
-        "TLS 1.3 renegotiates and extends the certificate's lifetime",
-        "The rotation at half-life replaced the certificate inside the open connection"
+        "The server's clock is running behind, so it still sees the certificate as valid at 11:30",
+        "TLS checks certificates only in the handshake; the next reconnect with it will fail",
+        "TLS 1.3 renegotiates the session every hour and extends the certificate's lifetime as it does",
+        "Rotation at half-life swapped a new certificate into the connection while it stayed open"
       ],
-      "answer": 0,
-      "explanation": "Short lifetimes bound how long a key can open new connections. To bound old ones as well, cap the connection age (for example Envoy's max_connection_duration) or check notAfter per request as serve --enforce-expiry does."
+      "answer": 1,
+      "explanation": "TLS checks certificates during the handshake only, and TLS 1.3 has no renegotiation that would look again. A rotated certificate is used for new connections; old ones keep the certificate they started with. Short lifetimes bound how long a key can open new connections. To bound old ones as well, cap the connection age (for example Envoy's max_connection_duration) or check notAfter per request as serve --enforce-expiry does."
     },
     {
       "id": "post-1",
       "stage": "post",
       "prompt": "With TLS 1.3, a server rejects a client's expired certificate. Where does the client see the failure?",
       "choices": [
-        "In connect(), as a refused TCP connection",
-        "Nowhere; the server silently drops the request",
-        "In the ServerHello, before it sends its certificate",
-        "After its own handshake has completed: as a certificate-expired alert on its first read, which is why a client that writes first may see only a connection reset"
+        "After its handshake completes, as an alert on its first read, or a reset if it wrote first",
+        "In connect(), as a refused TCP connection, because the server checks before it accepts",
+        "In the ServerHello, which carries the rejection before the server sends its own certificate",
+        "Nowhere: the server silently drops the request and the client waits until it times out"
       ],
-      "answer": 3,
-      "explanation": "In TLS 1.3 the client finishes its handshake when it sends its Finished message; the server verifies the client certificate after that. The alert arrives on the next read, and data the client already sent can make the server's close a reset."
+      "answer": 0,
+      "explanation": "In TLS 1.3 the client finishes its handshake when it sends its Finished message; the server verifies the client certificate after that. The TCP connection was already accepted, and the ServerHello comes before the client even sends its certificate. The certificate-expired alert arrives on the client's next read, and data the client already sent can turn the server's close into a reset."
     },
     {
       "id": "post-2",
       "stage": "post",
       "prompt": "Why does SPIRE's agent replace an X509-SVID at about half of its lifetime, with some jitter, instead of just before it expires?",
       "choices": [
-        "So the workload always holds a valid SVID with a wide margin for agent or server outages and clock skew, and so a fleet issued together does not renew in the same second",
-        "Because a certificate becomes cryptographically weaker after half its lifetime",
-        "Because TLS libraries reject certificates in the second half of their validity",
-        "To halve the number of certificates the CA signs"
+        "To leave a wide margin for outages and clock skew, and so a fleet does not renew at once",
+        "Because a certificate's key becomes cryptographically weaker after half of its lifetime",
+        "Because TLS libraries reject certificates in the second half of their validity period",
+        "To halve the number of certificates the CA signs compared with renewing near expiry"
       ],
       "answer": 0,
-      "explanation": "Rotating early turns expiry into something that never happens in normal operation: a failed renewal can be retried for the remaining half. The jitter spreads renewals so the server is not hit by every workload at once."
+      "explanation": "Rotating early turns expiry into something that never happens in normal operation: a failed renewal can be retried for the remaining half, through agent or server outages and clock skew. The jitter spreads renewals so the server is not hit by every workload at once. The key does not weaken and TLS accepts the certificate until notAfter; rotating earlier means signing more certificates, not fewer."
     }
   ]
 }

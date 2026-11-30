@@ -47,6 +47,7 @@ All notable changes to CloudCaptain. The format follows [Keep a Changelog](https
 - README: a 27-second recording of the tutor on the first screen and in every translation (`website/static/img/tutor-demo.gif`): `npx skills add`, then `/captain-start` asking for a goal, level and time and starting the placement quiz. `.github/demo/tutor.tape` re-records it, hiding the model's thinking time.
 - Tutor index: the site publishes `https://cloudcaptain.io/curriculum.json`, every published lesson with its folder, prerequisites and the raw URLs of its files, written by `scripts/build-curriculum.mjs` on each build (gitignored, so it never conflicts). The `captain-*` skills read it outside a clone instead of listing phase folders through the GitHub API, whose anonymous limit of about 60 requests an hour per address a classroom behind one IP used up; the API stays as the fallback. `site.url` in the manifest sets the links for forks.
 - Reference docs: 18 remaining mentions of CodeCommit, Docker Swarm, PodSecurityPolicy and ingress-nginx now carry a status note where they appear.
+- `scripts/check-stats.mjs`, run by `pr-check.yml`: fails when the lesson, phase, hour or test counts in `README.md` and the eight `i18n/README.*.md` files (`3,350`, `3.350`, `3 350` or `3'350`) or the `ROADMAP.md` phase table no longer match the generator, naming the file, line and number to change. `--fix` rewrites them all in one go, keeping each file's thousands separator (or none, for a number written as `3350`); a grouping it cannot read, such as `1,23,456`, is reported and never rewritten; the step runs last in the `curriculum` job so it never hides the test results (#226).
 - `.github/FUNDING.yml` (the repository's Sponsor button: GitHub Sponsors and Buy Me a Coffee) and `CITATION.cff`, so courses and papers can cite CloudCaptain (#225).
 
 ### Fixed
@@ -60,9 +61,12 @@ All notable changes to CloudCaptain. The format follows [Keep a Changelog](https
 - Captain's Bridge **Commands** tab and `.sh` download: multi-line code blocks were read as one over-long line (Prism emits no newlines), so most pages showed "Commands 0". Lines are now taken from the rendered `token-line` spans.
 
 ### Removed
+- The blog (#140): it had two unlisted 2024 posts and no links. `/blog` and both post URLs redirect; updates live in `CHANGELOG.md`.
 - 15 stub and pointer pages (Puppet, Vagrant, Packer, CloudFormation, DigitalOcean, CircleCI, the Docker/Terraform `commands`/`notes`/`exercises` placeholders and five interview-prep pointer pages). Every old URL redirects to the page that has the content; CircleCI is summarised on the CI/CD landing page; the Interview Prep sidebar now links straight to the question sets.
 
 ### Changed
+- Interview Prep: the sidebar lists all 19 interview-question pages grouped into Fundamentals, Tools and Cloud (Git, Bash, Python, Ansible, Jenkins, CI/CD, DevSecOps, Networking, Cloud Computing, Cloud Security, Multi-Cloud and FinOps were missing), and the DevOps Interview Prep intro links every one of them (#155).
+- Security reports go through GitHub private vulnerability reporting (now enabled) or the nomadicmehul.dev contact form; the unmonitored `security@cloudcaptain.io` address is gone, and the scope names lesson code, graders and the tutor skills. The Code of Conduct names its enforcement contact. Lesson questions go to Discussions → Q&A, linked from CONTRIBUTING and the new-issue page.
 - `curriculum/versions.json` also tracks Argo Rollouts, cosign, Syft and CoreDNS, which the new lessons pin.
 - Homepage: the hero leads with the curriculum (live lesson and test counts), the outdated stats strip is gone, and How It Works describes the lesson flow (tutor, Build It, Use It, Ship It).
 - Orchestration lessons use `nginx:1.30-alpine`, the current stable branch: the `1.29-alpine` tag stopped receiving updates at 1.29.8 in April 2026 and misses later fixes. The Operator lesson's smoke pulls it on kind; the Scheduler fixture and the kubelet examples follow.
@@ -70,6 +74,7 @@ All notable changes to CloudCaptain. The format follows [Keep a Changelog](https
 - `/progress` leads with the curriculum and shows reading counters only once there is something to count. The decorative "v3.0-oss" label under the navbar logo is removed.
 - Homepage hero button goes to `/learn`; category cards show real guide counts instead of "N+ resources"; footer Roadmap points at ROADMAP.md.
 - Navbar: the three Reference sidebars (Learning Paths, Tools & Tech, Cloud Providers) plus Career Paths and Interview Prep now live under one **Reference** dropdown next to **Learn**, so the row fits at 1280px and above.
+- Repo hygiene (#222): `.nvmrc` (Node 22) and `.editorconfig` at the root (lesson fixtures and patches are left byte-exact), and every workflow reads the Node version from `.nvmrc`; `.gitignore` no longer ignores `package-lock.json` (so a lesson's lockfile is committed) and ignores Python, OpenTofu/Terraform and kubeconfig artifacts. The stray empty root `package-lock.json`, the one-off `cleanup-pdfs.sh` and the PDF-only LFS `.gitattributes` are removed.
 - README rewritten around the curriculum: what you build in each live phase, how a lesson works, the learning paths, the tutor, the reference library and how CloudCaptain compares; the numbers match the generated curriculum stats. The social card (`website/static/img/cloudcaptain-social.jpg`) now shows the course: from scratch, 55 lessons, 1,429 tests.
 
 ## [2026-10-31]

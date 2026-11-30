@@ -8,8 +8,8 @@ CloudCaptain is a continuously-deployed static site. The only "supported version
 
 If you believe you've found a security issue, **please do not open a public GitHub issue**. Instead:
 
-1. Email the maintainer privately at **security@cloudcaptain.io** (or via the contact form at [nomadicmehul.dev](https://nomadicmehul.dev/)).
-2. Alternatively, use GitHub's [private vulnerability reporting](https://github.com/nomadicmehul/CloudCaptain/security/advisories/new) feature.
+1. Use GitHub's [private vulnerability reporting](https://github.com/nomadicmehul/CloudCaptain/security/advisories/new). Only the maintainer sees the report, and the fix can be discussed in a private fork.
+2. If you can't use GitHub, use the contact form at [nomadicmehul.dev](https://nomadicmehul.dev/) and say it is a security report.
 
 Please include:
 
@@ -27,6 +27,8 @@ In-scope:
 - The `cloudcaptain.io` website and its source in this repository
 - GitHub Actions workflows in `.github/workflows/`
 - Any first-party scripts or components under `website/src/`
+- Lesson code, smoke scripts and graders under `curriculum/`, and the repository scripts under `scripts/`
+- The tutor skills under `skills/`, which learners install with `npx skills add nomadicmehul/CloudCaptain`
 
 Out-of-scope:
 

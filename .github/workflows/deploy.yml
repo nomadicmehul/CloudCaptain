@@ -1,18 +1,19 @@
 name: Deploy CloudCaptain to GitHub Pages
 
+# Production only. Pull requests are built once, by pr-check.yml, and previewed
+# from that build by pr-preview.yml.
 on:
   push:
     branches: [main]
-  pull_request:
-    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
+# Main deploys queue in the "pages" group and are never cancelled midway.
+# Nothing else uses this group.
 concurrency:
-  group: "pages"
+  group: pages
   cancel-in-progress: false
 
 jobs:
@@ -22,13 +23,13 @@ jobs:
       run:
         working-directory: ./website
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0  # Required for showLastUpdateTime in docs
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: ./website/package-lock.json
 
@@ -41,12 +42,17 @@ jobs:
           NODE_OPTIONS: --max-old-space-size=4096
 
       - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: ./website/build
 
   deploy:
+    # Only this job can publish to Pages; the build above runs with a read-only token.
+    # A manual run from another branch builds but never publishes.
     if: github.ref == 'refs/heads/main'
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -55,4 +61,4 @@ jobs:
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
