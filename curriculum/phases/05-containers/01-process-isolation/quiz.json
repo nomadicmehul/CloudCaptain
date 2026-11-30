@@ -6,69 +6,74 @@
       "id": "pre-1",
       "stage": "pre",
       "prompt": "Which Linux kernel feature decides what a process can see, such as hostnames, process IDs and mount points?",
-      "choices": ["Namespaces", "Control groups (cgroups)", "seccomp", "Capabilities"],
-      "answer": 0,
-      "explanation": "Namespaces partition what a process can observe. cgroups limit how much it can use, seccomp filters system calls, and capabilities split root's privileges."
+      "choices": ["Control groups (cgroups)", "seccomp filters", "Linux capabilities", "Namespaces"],
+      "answer": 3,
+      "explanation": "Namespaces partition what a process can observe. cgroups limit how much it can use, seccomp filters decide which system calls it may make, and capabilities split root's privileges into pieces."
     },
     {
       "id": "check-1",
       "stage": "check",
       "prompt": "After unshare(CLONE_NEWPID) in the parent, why does the command we exec see itself as PID 1?",
       "choices": [
-        "Because unshare renumbers the calling process immediately",
-        "Because a new PID namespace applies to the next child, and the first process in a namespace is its PID 1",
-        "Because /proc was remounted",
-        "Because the shell always reports PID 1"
+        "unshare(2) renumbers the calling process to PID 1 as soon as the call returns",
+        "The new PID namespace applies to the forked child, its first process",
+        "Remounting /proc makes each process in the mount namespace report PID 1",
+        "The kernel gives PID 1 to any process that calls execvp in a new UTS namespace"
       ],
       "answer": 1,
-      "explanation": "The calling process keeps its PID; the new namespace takes effect for children. That is why main.py forks after unshare and execs the command in the child."
+      "explanation": "The calling process keeps its PID; the new namespace takes effect for its children, and the first one becomes PID 1. That is why main.py forks after unshare and execs the command in the child. Remounting /proc only lets ps read the new namespace, and the UTS namespace holds the hostname, not process ids."
     },
     {
       "id": "check-2",
       "stage": "check",
       "prompt": "What actually enforces the 100M limit when you pass --memory 100M to the mini container?",
-      "choices": ["The PID namespace", "ulimit -v", "cgroup v2 memory.max for the group the process is placed in", "The chroot"],
-      "answer": 2,
-      "explanation": "Namespaces never limit resources. The parent writes the byte count to <cgroup>/memory.max and the child's PID to cgroup.procs; the kernel's memory controller does the rest."
+      "choices": [
+        "The cgroup v2 memory.max file of the group the process is in",
+        "The PID namespace, which caps what its processes may allocate",
+        "A `ulimit -v` that the parent sets before it forks the child",
+        "The chroot, which confines the process to the rootfs size"
+      ],
+      "answer": 0,
+      "explanation": "Namespaces never limit resources, and a chroot only changes where / points. main.py does not touch ulimit. The parent writes the byte count to <cgroup>/memory.max and the child's PID to cgroup.procs; the kernel's memory controller does the rest."
     },
     {
       "id": "check-3",
       "stage": "check",
       "prompt": "Why does the child remount / as MS_PRIVATE (recursively) before mounting /proc inside the new mount namespace?",
       "choices": [
-        "To make the filesystem read-only",
-        "To stop the new /proc mount from propagating back to the host's mount table",
-        "To speed up mounting",
-        "It is required by chroot"
+        "To make the root filesystem read-only so the container cannot change host files",
+        "Because chroot refuses to run until every mount in the tree is marked private",
+        "So the new /proc mount does not propagate back to the host's mount table",
+        "To fill the new mount namespace, which starts out with an empty mount table"
       ],
-      "answer": 1,
-      "explanation": "On systemd hosts the root mount is shared, so mounts made in a new mount namespace would propagate to the host. Marking the tree private keeps the container's mounts inside."
+      "answer": 2,
+      "explanation": "On systemd hosts the root mount is shared, so mounts made in a new mount namespace would propagate to the host. Marking the tree private keeps the container's mounts inside. Private is about propagation, not write access; chroot has no such requirement; and a new mount namespace starts as a copy of the parent's mounts, not empty."
     },
     {
       "id": "post-1",
       "stage": "post",
       "prompt": "In the vocabulary of this lesson, what does docker run --pid=host do?",
       "choices": [
-        "Gives the container more CPU",
-        "Removes one lie: the container shares the host's PID namespace and can see every host process",
-        "Mounts the host filesystem",
-        "Disables the cgroup"
+        "The container joins the host's PID namespace and sees every host process",
+        "It runs the container in the host's cgroup, so it has no memory or PID limits",
+        "It bind-mounts the host's /proc but keeps the container's own PID namespace",
+        "It maps root in the container to root on the host through a user namespace"
       ],
-      "answer": 1,
-      "explanation": "Every Docker isolation flag maps to a namespace or cgroup. --pid=host skips CLONE_NEWPID, which is handy for debugging tools and dangerous for anything else."
+      "answer": 0,
+      "explanation": "Every Docker isolation flag maps to a namespace or cgroup. --pid=host removes one lie: it skips CLONE_NEWPID, which is handy for debugging tools and dangerous for anything else. Resource limits still come from the cgroup, and user mapping is a separate namespace with its own setting."
     },
     {
       "id": "post-2",
       "stage": "post",
       "prompt": "A container process reads files from the host's real / directory. Which layer was most likely misconfigured?",
       "choices": [
-        "The UTS namespace",
-        "The memory cgroup",
-        "The root filesystem: a chroot without pivot_root, or a bind mount of the host's /",
-        "The hostname"
+        "The UTS namespace, which was shared with the host instead of being unshared",
+        "The memory cgroup, whose memory.swap.max was left unset next to memory.max",
+        "The network namespace, since `--network host` also shares the host's files",
+        "The root filesystem: a chroot without pivot_root, or a bind mount of /"
       ],
-      "answer": 2,
-      "explanation": "Hostnames and memory limits cannot expose files. Filesystem visibility is decided by the mount namespace and how / was switched; chroot alone is escapable, which is why real runtimes use pivot_root."
+      "answer": 3,
+      "explanation": "Hostnames, memory limits and network interfaces cannot expose files. Filesystem visibility is decided by the mount namespace and how / was switched. chroot alone is escapable, which is why real runtimes use pivot_root, and a bind mount of the host's / hands the files over directly."
     }
   ]
 }

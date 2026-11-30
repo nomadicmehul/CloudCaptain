@@ -7,78 +7,78 @@
       "stage": "pre",
       "prompt": "Resource B has `bucket_arn = aws_s3_bucket.a.arn` and is written above resource A in the file. In what order are they created?",
       "choices": [
-        "B first, because it comes first in the file",
-        "A first: the reference is an edge in the dependency graph, and B cannot be created until A's arn exists",
-        "Alphabetically by resource name",
-        "Both at once, because the default parallelism is 10"
+        "B first, because OpenTofu applies resources in the order they are written in the file",
+        "Both at once, because the default parallelism of 10 starts every resource together",
+        "A first: the reference is an edge in the graph, so B waits until A's arn exists",
+        "B first with an empty arn, then B is updated in place once A exists and the arn is known"
       ],
-      "answer": 1,
-      "explanation": "File order means nothing to the engine. Every reference becomes an edge from the resource that holds it to the resource it names, and apply follows a topological order of that graph. Parallelism only lets independent nodes overlap."
+      "answer": 2,
+      "explanation": "File order means nothing to the engine. Every reference becomes an edge from the resource that holds it to the resource it names, and apply follows a topological order of that graph. Parallelism only lets independent nodes overlap; it never starts B before A. And B is not created with a blank value and patched later: it simply waits for A."
     },
     {
       "id": "check-1",
       "stage": "check",
       "prompt": "A configuration has four independent `time_sleep` resources of one second each. What does `-parallelism=1` change compared with the default?",
       "choices": [
-        "Only how many nodes run at once: the four sleeps now run one after another, so the apply takes about four seconds instead of one, in an order the edges still decide",
-        "It reverses the order in which dependent resources are created",
-        "It makes OpenTofu ignore depends_on so the apply is deterministic",
-        "It writes the state file after every resource instead of at the end"
+        "It reverses the order of dependent resources so that destroys and creates never overlap",
+        "It makes OpenTofu ignore depends_on edges so that every apply runs in one fixed order",
+        "It writes the state file after every resource, which is slower but safe to interrupt",
+        "Only how many nodes run at once: the sleeps run one by one, about 4 s instead of 1 s"
       ],
-      "answer": 0,
-      "explanation": "-parallelism is the size of the worker pool, a semaphore on node execution. Edges alone decide what waits for what; the pool decides how many ready nodes run together, so lowering it costs time roughly equal to the work that would have overlapped."
+      "answer": 3,
+      "explanation": "-parallelism is the size of the worker pool, a semaphore on node execution. Edges alone decide what waits for what; the pool decides how many ready nodes run together, so lowering it costs time roughly equal to the work that would have overlapped. It does not reverse edges, drop depends_on, or change how state is written."
     },
     {
       "id": "check-2",
       "stage": "check",
       "prompt": "On a fresh plan, `local_file.config.content` is `(known after apply)` but `local_file.index.content` is a literal, even though index depends on config. Why?",
       "choices": [
-        "index is created before config",
-        "OpenTofu caches literal values from the previous run",
-        "The local provider computes content lazily",
-        "config's content interpolates `terraform_data.release.output`, which only exists after apply, while index only uses `local_file.config.filename`, an argument already known at plan time"
+        "index is planned before config, so its content is filled in while config is still waiting for apply",
+        "config reads `terraform_data.release.output`, unknown until apply; index reads only config's filename",
+        "OpenTofu caches literal values from the last run's state and reuses them for every dependent resource",
+        "The local provider computes content lazily for files that sit in the middle of a dependency chain"
       ],
-      "answer": 3,
-      "explanation": "Unknowns follow values, not edges. index still waits for config during apply because of the edge, but the attribute it reads is known during plan, so its planned content is a literal."
+      "answer": 1,
+      "explanation": "Unknowns follow values, not edges. index still waits for config during apply because of the edge, but the attribute it reads, `local_file.config.filename`, is an argument known during plan, so its planned content is a literal. Plan runs in topological order, so index is never planned before config, and on a fresh plan there is no earlier state to reuse."
     },
     {
       "id": "check-3",
       "stage": "check",
       "prompt": "A resource with `create_before_destroy = true` must be replaced, and another resource references it. In what order do the steps run?",
       "choices": [
-        "Destroy the old object, create the new one, update the dependent",
-        "Create the new object and leave the old one until the next apply",
-        "Create the new object, update or replace the dependent so it uses the new one, then destroy the old (deposed) object",
-        "Update the dependent first, then replace the resource"
+        "Create the new object, move the dependent to it, then destroy the old (deposed) object",
+        "Destroy the old object, create the new one, then update the dependent to point at its id",
+        "Create the new object and keep the old one in state until the next apply removes it",
+        "Update the dependent first so it lets go of the old object, then replace the resource itself"
       ],
-      "answer": 2,
-      "explanation": "The flag flips the replacement's two nodes and makes the destroy of the deposed object wait for every dependent. That is why it removes downtime, and why it propagates to the resource's own dependencies: otherwise the reversed edges would form a cycle."
+      "answer": 0,
+      "explanation": "The flag flips the replacement's two nodes and makes the destroy of the deposed object wait for every dependent. That is why it removes downtime, and why it propagates to the resource's own dependencies: otherwise the reversed edges would form a cycle. Destroy first is the default without the flag, and the old object is removed in the same apply, not the next one."
     },
     {
       "id": "post-1",
       "stage": "post",
       "prompt": "After a refactor, two security groups' inline ingress rules reference each other's ids and the plan fails with `Error: Cycle: aws_security_group.a, aws_security_group.b`. What fixes it?",
       "choices": [
-        "Add depends_on from a to b",
-        "Move the rules into separate rule resources (for example `aws_vpc_security_group_ingress_rule`) that reference both groups, so the groups no longer depend on each other",
-        "Run the apply with -parallelism=1",
-        "Set create_before_destroy on both groups"
+        "Move the rules into separate `aws_vpc_security_group_ingress_rule` resources that reference both groups",
+        "Add `depends_on` from a to b so the engine knows which of the two security groups it should create first",
+        "Run the apply with -parallelism=1 so the two groups are created one after the other instead of together",
+        "Set create_before_destroy on both groups so the new copies exist before the old rules are removed"
       ],
-      "answer": 1,
-      "explanation": "A cycle means no order exists, and depends_on can only add edges. The fix removes an edge: the groups become independent nodes and the rule resources depend on both, which is a valid DAG."
+      "answer": 0,
+      "explanation": "A cycle means no order exists, and depends_on can only add edges, so it makes the loop worse. The fix removes an edge: the groups become independent nodes and the rule resources depend on both, which is a valid DAG. Parallelism and create_before_destroy change how a valid graph is walked; they cannot walk a graph that has a cycle."
     },
     {
       "id": "post-2",
       "stage": "post",
       "prompt": "An instance's boot script reads from S3 and fails with AccessDenied on the first apply only. The instance references its instance profile but nothing references the policy attachment. What is the right change?",
       "choices": [
-        "Run apply twice in CI",
-        "Raise -parallelism so the attachment finishes sooner",
-        "Add `depends_on = [aws_iam_role_policy_attachment.read]` to the instance, because this is a hidden runtime dependency the graph cannot infer, and make the script retry because IAM is eventually consistent",
-        "Set create_before_destroy on the instance"
+        "Run apply twice in CI, since the second run finds the attachment in state and the instance boots",
+        "Raise -parallelism so the attachment finishes sooner and wins the race against the instance's boot",
+        "Add `depends_on` on the attachment to the instance, and make the boot script retry",
+        "Set create_before_destroy on the instance so a working replacement exists before the old one goes"
       ],
       "answer": 2,
-      "explanation": "Without a reference there is no edge, so the instance and the attachment are independent and run in parallel. depends_on adds the missing edge; a retry in the boot script covers the propagation delay that no ordering can remove."
+      "explanation": "Without a reference there is no edge, so the instance and the attachment are independent and run in parallel. depends_on adds the missing edge, the hidden runtime dependency the graph cannot infer. IAM is eventually consistent, so a retry in the boot script covers the propagation delay that no ordering can remove. A second apply or more parallelism only hides the race, and create_before_destroy is about replacements."
     }
   ]
 }

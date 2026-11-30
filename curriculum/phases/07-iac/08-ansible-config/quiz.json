@@ -7,78 +7,78 @@
       "stage": "pre",
       "prompt": "A deploy script runs `echo PORT=8080 >> /etc/app/app.env` on every deploy. What does the file look like after ten deploys, and what property is the script missing?",
       "choices": [
-        "The second deploy fails because the line exists",
-        "One PORT= line; the shell removes duplicates",
-        "Ten PORT= lines; the step is not idempotent because it writes without first checking whether the line is already there",
-        "One line, because >> overwrites the file"
+        "The second deploy fails, because echo refuses to append a line that already exists in the file",
+        "One PORT= line, because the shell drops a duplicate line when it appends with >> redirection",
+        "One PORT= line, because >> truncates the file and rewrites it before every single write",
+        "Ten PORT= lines; the step is not idempotent, as it writes without checking what is there"
       ],
-      "answer": 2,
-      "explanation": "An append is an action, not a desired state. An idempotent step reads the file, compares it with what should be there and writes only the difference, which is what lineinfile does with regexp: ^PORT= and line: PORT=8080."
+      "answer": 3,
+      "explanation": "An append is an action, not a desired state. `>>` appends and never truncates, and neither echo nor the shell looks for duplicates, so every deploy adds a line. An idempotent step reads the file, compares it with what should be there and writes only the difference, which is what lineinfile does with regexp: ^PORT= and line: PORT=8080."
     },
     {
       "id": "check-1",
       "stage": "check",
       "prompt": "You run the same playbook twice against the same host. The second PLAY RECAP shows `changed=2`. What does that tell you?",
       "choices": [
-        "Two hosts were configured",
-        "Two handlers ran, which is expected on every run",
-        "Ansible caches results between runs, so the number is meaningless",
-        "Two tasks are not idempotent: they either change something the first run already set (content that differs on every render, a timestamp) or always report changed (command or shell with no creates, removes or changed_when)"
+        "Two hosts were configured, since the recap counts one change for every host in the inventory",
+        "Two handlers ran, which is expected on every run because handlers always report a change",
+        "Two tasks are not idempotent: they rewrite something on every run or cannot compare at all",
+        "Ansible caches results between runs, so the second recap repeats the first run's numbers"
       ],
-      "answer": 3,
-      "explanation": "On an unchanged target a correct playbook reports changed=0. Each changed task on the second run is either a real non-convergence or a task that cannot compare, and both need a fix: a module that checks, a guard, or changed_when."
+      "answer": 2,
+      "explanation": "On an unchanged target a correct playbook reports changed=0. Each changed task on the second run is either a real non-convergence (content that differs on every render, a timestamp) or a task that cannot compare (command or shell with no creates, removes or changed_when). Both need a fix: a module that checks, a guard, or changed_when. Handlers only run when notified by a changed task, and the recap is per host."
     },
     {
       "id": "check-2",
       "stage": "check",
       "prompt": "Why can `--check` report exactly what `copy` would change, while a plain `command: ./migrate.sh` is skipped in check mode?",
       "choices": [
-        "Check mode only works over SSH",
-        "copy separates reading from writing: it compares checksums and writes only on a difference, so check mode runs the comparison and skips the write; an arbitrary command has no comparison unless you give it creates or removes",
-        "command needs root and check mode drops privileges",
-        "copy is implemented in the controller and command on the target"
+        "Check mode only works over SSH, and command tasks run through a local connection that it skips",
+        "copy compares checksums and writes only on a difference; a bare command has nothing to compare",
+        "command needs root to run scripts, and check mode drops privileges so the script cannot start",
+        "copy runs entirely on the controller, while command runs on the target that check mode never touches"
       ],
       "answer": 1,
-      "explanation": "Check mode is only as good as each module's comparison step. With creates: or removes: the command module can say whether it would run; without them it reports skipped, and miniansible's module_command does the same."
+      "explanation": "Check mode runs each module's read and comparison and skips the write, so it is only as good as that comparison. copy hashes both sides and can say exactly what would change. With creates: or removes: the command module can say whether it would run; without them it reports skipped, and miniansible's module_command does the same. Connections and privileges have nothing to do with it."
     },
     {
       "id": "check-3",
       "stage": "check",
       "prompt": "A host is in the groups `web` and `canary`, both direct children of `all`. `[web:vars]` sets `color=blue`, `[canary:vars]` sets `color=red`, and the host line sets nothing. What does the host get?",
       "choices": [
-        "blue: groups at the same depth merge by ansible_group_priority, then alphabetically, so web is applied after canary; a priority or a host var would change it",
-        "An error about conflicting variables",
-        "Whichever group the play targets",
-        "red, because canary is declared first in the file"
+        "blue: siblings merge by ansible_group_priority, then by name, so web is applied after canary",
+        "red, because canary is declared first in the inventory file and the first definition wins",
+        "An error about conflicting variables, since two groups at the same depth set the same name",
+        "Whichever group the play targets with `hosts:`, since the play decides which group vars apply"
       ],
       "answer": 0,
-      "explanation": "Inventory group vars are merged sorted by (depth from all, ansible_group_priority, name), later wins. Both groups have depth 1 and the default priority, so name decides. inventory --host --explain shows the winning layer and the one it overrode."
+      "explanation": "Inventory group vars are merged sorted by (depth from all, ansible_group_priority, name), later wins. Both groups have depth 1 and the default priority, so name decides, and web sorts after canary. File order and the play's target do not matter, and a conflict is not an error. A priority or a host var would change the result; inventory --host --explain shows the winning layer and the one it overrode."
     },
     {
       "id": "post-1",
       "stage": "post",
       "prompt": "Two tasks in one play notify `restart nginx` and both report changed. How many times does the handler run, and when?",
       "choices": [
-        "Once per host, after the play's tasks (or at a meta: flush_handlers), in the order handlers are defined",
-        "Twice, immediately after each notifying task",
-        "Once, immediately after the first notifying task",
-        "Never, because handlers only run on the second run"
+        "Twice, immediately after each notifying task, so each change takes effect as soon as it is made",
+        "Once per host, after the play's tasks or at a flush_handlers, in handler definition order",
+        "Once, immediately after the first notifying task, and the second notification is dropped",
+        "Never on the first run, because handlers only run once a second run confirms the change"
       ],
-      "answer": 0,
-      "explanation": "Notifications are collected per host and deduplicated; each notified handler runs once at the flush point. A host that fails before that point does not run its handlers unless --force-handlers is given."
+      "answer": 1,
+      "explanation": "Notifications are collected per host and deduplicated; each notified handler runs once at the flush point, which is the end of the play's tasks or a meta: flush_handlers, in the order handlers are defined. A host that fails before that point does not run its handlers unless --force-handlers is given."
     },
     {
       "id": "post-2",
       "stage": "post",
       "prompt": "Two hundred identical app servers are configured by a playbook on every deploy, and drift keeps appearing between runs. What is the better design?",
       "choices": [
-        "Bake the configuration into an image (a Dockerfile or a Packer template, which may run the playbook once at build time) and replace instances instead of changing them in place; keep configuration management for long-lived hosts",
-        "Run the playbook every five minutes from cron",
-        "Switch every task to shell so it is faster",
-        "Disable check mode so the runs are shorter"
+        "Bake the config into an image, maybe running the playbook at build time, and replace instances",
+        "Run the playbook every five minutes from cron so any drift is reverted before anyone notices it",
+        "Switch every task to shell so each run is faster and finishes before drift has time to appear",
+        "Disable check mode and diff mode so the runs are shorter and can be scheduled more often"
       ],
       "answer": 0,
-      "explanation": "A host that is never modified after boot cannot drift, and rollback is the previous image. Idempotent playbooks are still the right tool for machines you cannot replace cheaply and for building the image itself."
+      "explanation": "A host that is never modified after boot cannot drift, and rollback is the previous image (a Dockerfile, or a Packer template that may run the playbook once). Running more often only narrows the window, and shell tasks make idempotence worse. Idempotent playbooks are still the right tool for long-lived machines you cannot replace cheaply and for building the image itself."
     }
   ]
 }
