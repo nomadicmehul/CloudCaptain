@@ -7,78 +7,78 @@
       "stage": "pre",
       "prompt": "A workflow has a `build` job and a `deploy` job, neither with `needs`. `deploy` uses `dist/app.tar.gz`, which `build` writes. It worked for months on a self-hosted runner and fails on GitHub-hosted runners. Why?",
       "choices": [
-        "GitHub-hosted runners delete files larger than 10 MB at the end of a step",
-        "Hosted runners run jobs in alphabetical order, so `build` now runs after `deploy`",
-        "Every job on a hosted runner starts on a fresh machine with an empty workspace, and without `needs` the two jobs may run at the same time; the file has to travel as an artifact to a job that needs `build`",
-        "Hosted runners mount the workspace read-only for jobs that do not check out the code"
+        "Hosted runners start jobs in alphabetical order, so `deploy` now runs and fails before `build` has written the tarball",
+        "Each job gets a fresh machine with an empty workspace, and without `needs` both may run at once; use an artifact",
+        "Hosted runners delete files larger than 10 MB at the end of each step, so the tarball is gone before `deploy` looks",
+        "Hosted runners mount the workspace read-only for a job that never runs `actions/checkout`, so `deploy` cannot use `dist/`"
       ],
-      "answer": 2,
-      "explanation": "The old runner reused one working directory, so the tarball was left on the floor where deploy happened to find it. A clean room per job removes that accident. Add needs: build to deploy, upload dist/ in build and download it in deploy (or rebuild it there)."
+      "answer": 1,
+      "explanation": "The old runner reused one working directory, so the tarball was left on the floor where deploy happened to find it. A clean room per job removes that accident. Jobs are not ordered by name, nothing deletes large files between steps, and the workspace is not read-only. Add needs: build to deploy, upload dist/ in build and download it in deploy (or rebuild it there)."
     },
     {
       "id": "check-1",
       "stage": "check",
       "prompt": "A deploy job has `if: ${{ github.ref }} == 'refs/heads/main'`. What happens on a push to `feature/x`?",
       "choices": [
-        "The job runs: the braces are interpolated first, the value becomes the non-empty string `refs/heads/feature/x == 'refs/heads/main'`, and a non-empty string is true",
-        "The job is skipped, because the comparison is false",
-        "The workflow fails to load with a syntax error",
-        "The job is skipped, because `github.ref` is not available in a job-level `if`"
+        "The job is skipped, because `github.ref` is `refs/heads/feature/x` and the comparison with main is false",
+        "The workflow fails to load, because a job-level `if` cannot mix `${{ }}` with plain text outside the braces",
+        "The job runs: the braces are filled in first, leaving a non-empty string, and a non-empty string is true",
+        "The job is skipped, because `github.ref` is only available to steps and is empty in a job-level `if`"
       ],
-      "answer": 0,
-      "explanation": "A condition is an expression only when it is a single ${{ }} or has no braces at all. With text outside the braces it is interpolated into a string, which is truthy. Write if: github.ref == 'refs/heads/main'. actionlint reports this as an if: condition that is always evaluated to true, and minici check warns about it."
+      "answer": 2,
+      "explanation": "A condition is an expression only when it is a single ${{ }} or has no braces at all. With text outside the braces it is interpolated into the string refs/heads/feature/x == 'refs/heads/main', which is truthy, so the comparison never happens. The file still loads, and github.ref is available in a job-level if. Write if: github.ref == 'refs/heads/main'. actionlint reports this as an if: condition that is always evaluated to true, and minici check warns about it."
     },
     {
       "id": "check-2",
       "stage": "check",
       "prompt": "A matrix has `os: [linux, macos]`, `py: ['3.12', '3.13']` and two includes: `{py: '3.13', experimental: true}` then `{os: windows, py: '3.13'}`. How many legs run, and which have `experimental: true`?",
       "choices": [
-        "6 legs; only the windows leg has it",
-        "5 legs; linux/3.13 and macos/3.13 have it",
-        "4 legs; none, because include only adds new combinations",
-        "5 legs; every 3.13 leg has it, windows included"
+        "6 legs; each include adds a leg of its own, and only the leg from the first include has it",
+        "5 legs; `experimental: true` is merged into linux/3.13 and macos/3.13 and no other leg",
+        "4 legs; include can only extend existing combinations, so windows is dropped and both 3.13 legs have it",
+        "5 legs; `experimental: true` is set on every 3.13 leg, the new windows leg included"
       ],
       "answer": 1,
-      "explanation": "The product has 4 combinations. The first include contradicts no original value of the two py 3.13 combinations, so it is merged into both. The second contradicts the os of every combination, so it becomes a fifth leg, and includes are never merged into a leg that another include created."
+      "explanation": "The product has 4 combinations. The first include contradicts no original value of the two py 3.13 combinations, so it is merged into both and adds no leg. The second contradicts the os of every combination, so it becomes a fifth leg, and includes are never merged into a leg that another include created, so windows does not get experimental."
     },
     {
       "id": "check-3",
       "stage": "check",
       "prompt": "A step with `id: probe` and `continue-on-error: true` exits 1. What do the later steps of the job see?",
       "choices": [
-        "`steps.probe.outcome` is success and `steps.probe.conclusion` is failure",
-        "The step is retried once before the job continues",
-        "Both are failure, the remaining steps are skipped, and the job fails at the end",
-        "`steps.probe.outcome` is failure and `steps.probe.conclusion` is success; later steps run with the default `success()` and the job can still succeed"
+        "`steps.probe.outcome` is success and `steps.probe.conclusion` is failure, so the job fails at the end",
+        "The step is retried once, and later steps read the result of the second attempt in `steps.probe.outcome`",
+        "Both are failure, the remaining steps are skipped, and the job is marked as failed when it ends",
+        "`steps.probe.outcome` is failure and `conclusion` is success; later steps run and the job can still pass"
       ],
       "answer": 3,
-      "explanation": "The outcome records what happened, the conclusion is what counts for the job. A later step can branch on steps.probe.outcome == 'failure' to report the problem while the job stays green. Job-level continue-on-error splits a job the same way, and the run passes."
+      "explanation": "The outcome records what happened, the conclusion is what counts for the job. Nothing is retried, and the two values are not swapped. A later step can branch on steps.probe.outcome == 'failure' to report the problem while the job stays green. Job-level continue-on-error splits a job the same way, and the run passes."
     },
     {
       "id": "post-1",
       "stage": "post",
       "prompt": "A cache step with `key: deps-${{ runner.os }}-${{ hashFiles('requirements.txt') }}` runs before `actions/checkout`. What happens over the next runs?",
       "choices": [
-        "Every run misses, because the cache needs a checkout to authenticate",
-        "`hashFiles()` raises an error and the job fails at that step",
-        "The key changes on every run, so the cache grows until it is evicted",
-        "`hashFiles()` matches no file and returns an empty string, so the key is always `deps-Linux-`; after the first save every run is an exact hit on that stale entry, and the install step that runs on a miss never runs again"
+        "Every run misses the cache, because `actions/cache` needs the checked-out repository to authenticate",
+        "`hashFiles()` raises an error when no file matches, so the job fails at the cache step on every run",
+        "`hashFiles()` matches nothing and returns '', so the key is always `deps-Linux-` and hits one stale entry",
+        "The key changes on every run because there is nothing to hash, so the cache keeps growing until it is evicted"
       ],
-      "answer": 3,
-      "explanation": "hashFiles() is evaluated when the step runs, against the workspace as it is at that moment, and no match is an empty string rather than an error. Check out first, and build keys only from files that exist. A cache-hit of true on a key without a hash in it is the symptom."
+      "answer": 2,
+      "explanation": "hashFiles() is evaluated when the step runs, against the workspace as it is at that moment, and no match is an empty string rather than an error. After the first save every run is an exact hit on that stale entry, and the install step that runs on a miss never runs again. Check out first, and build keys only from files that exist. A cache-hit of true on a key without a hash in it is the symptom."
     },
     {
       "id": "post-2",
       "stage": "post",
       "prompt": "`lint` is skipped by its own `if`. `gate` needs `lint` and has `if: always()`, and it succeeds. `release` needs `gate` and has no `if`, and it is skipped. Why, and which condition runs `release` unless something upstream failed or was cancelled?",
       "choices": [
-        "`always()` on `gate` is inherited by `release`, which then waits for a manual approval; remove `always()`",
         "The implicit `success()` checks every ancestor, and `lint` was skipped; use `if: ${{ !cancelled() && !failure() }}`",
-        "`needs` only accepts jobs that ran; add `lint` to `release`'s needs",
-        "It is a scheduling bug; re-running the workflow fixes it"
+        "`always()` on `gate` is inherited by `release`, which then waits for a manual approval; remove `always()` from `gate`",
+        "`needs` only accepts jobs that actually ran, so `gate` is ignored; add `lint` to the `needs` list of `release` too",
+        "The implicit `success()` sees the skipped `lint`; set `if: always()` on `release` so it runs once `gate` finishes"
       ],
-      "answer": 1,
-      "explanation": "A condition without a status function becomes success() && condition, and the job-level success() is false when any ancestor did not succeed, including a skipped one. !cancelled() && !failure() is true when nothing failed or was cancelled, which lets skipped optional jobs through. always() would also run it after a failure."
+      "answer": 0,
+      "explanation": "A condition without a status function becomes success() && condition, and the job-level success() is false when any ancestor did not succeed, including a skipped one. !cancelled() && !failure() is true when nothing failed or was cancelled, which lets skipped optional jobs through. always() would also run release after a failure, which the question rules out, and always() is not inherited by later jobs."
     }
   ]
 }

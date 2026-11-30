@@ -7,78 +7,78 @@
       "stage": "pre",
       "prompt": "A scanner reports that an image ships `idna` 3.6, although no requirements file in the repository mentions `idna`. Where did the scanner most likely get that fact?",
       "choices": [
-        "It downloaded every package from PyPI and compared file hashes with the image",
-        "It read `idna-3.6.dist-info/METADATA` from the image's filesystem, the record pip wrote when a dependency pulled `idna` in",
-        "It started a container from the image and ran `pip list` inside it",
-        "It parsed the Dockerfile and resolved `pip install` lines against the index"
+        "It downloaded every package from PyPI and compared their file hashes with the files it found in the image",
+        "It read `idna-3.6.dist-info/METADATA` from the image, the record pip wrote when a dependency pulled it in",
+        "It started a container from the image and ran `pip list` inside it to ask Python directly",
+        "It parsed the Dockerfile and resolved each `pip install` line against the package index"
       ],
       "answer": 1,
-      "explanation": "Scanners read the package managers' own databases: dpkg's status file, apk's installed database, Python's dist-info directories and npm lock files. Nothing is executed and nothing is downloaded. That is also the limit: a file installed without metadata is invisible to a metadata reader."
+      "explanation": "Scanners read the package managers' own databases: dpkg's status file, apk's installed database, Python's dist-info directories and npm lock files. Nothing is executed, nothing is downloaded, and the Dockerfile is not read. That is also the limit: a file installed without metadata is invisible to a metadata reader."
     },
     {
       "id": "check-1",
       "stage": "check",
       "prompt": "A Debian advisory names the package `openssl` with `fixed: 3.0.15-1~deb12u1` for `Debian:12`. Your SBOM lists `libssl3 3.0.11-1~deb12u2` and no package called `openssl`, and your matcher reports nothing. What is wrong?",
       "choices": [
-        "`libssl3` is a fork of OpenSSL and is not affected by OpenSSL advisories",
-        "The advisory only applies to Ubuntu, which also uses dpkg",
-        "Debian files advisories against the source package; `libssl3` is built from source `openssl`, so the matcher must use the dpkg `Source` field (the purl's `upstream` qualifier) and then compare versions with dpkg's order",
-        "The SBOM is invalid without a CPE identifier for each package"
+        "`libssl3` is a separate fork of OpenSSL, so advisories filed against `openssl` never cover it",
+        "The advisory only applies to Ubuntu, which also uses dpkg and shares Debian's package names",
+        "Debian files advisories against the source package; match on the dpkg `Source` field instead",
+        "The SBOM is invalid without a CPE for each package, so the matcher had no identifier to join on"
       ],
       "answer": 2,
-      "explanation": "One source package builds several binary packages (`openssl` builds `libssl3`, `openssl` and `libssl-dev`; `shadow` builds `login` and `passwd`). Distribution trackers and their OSV feeds name the source, so a match has to join on it. Alpine's equivalent is the origin field `o:`."
+      "explanation": "One source package builds several binary packages (`openssl` builds `libssl3`, `openssl` and `libssl-dev`; `shadow` builds `login` and `passwd`). Distribution trackers and their OSV feeds name the source, so a match has to join on it (the purl's `upstream` qualifier) and then compare versions in dpkg's order. `libssl3` is not a fork, the advisory says `Debian:12`, and no CPE is needed. Alpine's equivalent is the origin field `o:`."
     },
     {
       "id": "check-2",
       "stage": "check",
       "prompt": "The installed version is `3.0.11-1~deb12u2` and the advisory says `fixed: 3.0.11-1`. A string comparison says the installed version is newer, because it is longer. What does dpkg say, and so what is the finding?",
       "choices": [
-        "Older: `~` sorts before everything, even the end of the string, so `3.0.11-1~deb12u2` is below `3.0.11-1` and the package is affected",
-        "Equal: everything after `~` is build metadata and is ignored",
-        "Not comparable: backport versions cannot be compared with unstable versions",
-        "Newer: the installed revision has more components, so it is not affected"
+        "Older: `~` sorts before even the end of a string, so the package is below the fix and affected",
+        "Equal: dpkg treats everything after `~` as build metadata and ignores it, so the package is fixed",
+        "Not comparable: a backport version cannot be ordered against a version from unstable",
+        "Newer: the installed revision has more components than the fixed one, so it is not affected"
       ],
       "answer": 0,
-      "explanation": "Debian uses `~` precisely so that backports and release candidates sort below the version they lead up to. Any comparison that is not dpkg's (strings, tuples, SemVer) gets this case wrong in the dangerous direction: it calls a vulnerable package fixed."
+      "explanation": "Debian uses `~` precisely so that backports and release candidates sort below the version they lead up to, so `3.0.11-1~deb12u2` is below `3.0.11-1`. dpkg orders every pair of versions and ignores nothing after `~`. Any comparison that is not dpkg's (strings, tuples, SemVer) gets this case wrong in the dangerous direction: it calls a vulnerable package fixed."
     },
     {
       "id": "check-3",
       "stage": "check",
       "prompt": "A pull request changes `FROM python:3.12-slim-bookworm` to `FROM python:3.12-slim-trixie` and nothing else. What gives the reviewer an honest view of what changed?",
       "choices": [
-        "The Dockerfile diff: one line changed, so one thing changed",
-        "Scan the new image only and approve if it has no critical findings",
-        "Compare the two image sizes; if they are within 10% nothing important changed",
-        "Build both, generate an SBOM for each digest, diff them keyed by type and name, and review the added, removed, upgraded and downgraded packages"
+        "The Dockerfile diff: one line changed, so the base image tag is the only thing left to check",
+        "Build both, generate an SBOM per digest, diff them by type and name, and review every change",
+        "Scan the new image only and approve it if the scanner reports no critical findings",
+        "Compare the two image sizes, and treat a difference under 10% as nothing important"
       ],
-      "answer": 3,
-      "explanation": "A base image change replaces dozens of packages that no line of the pull request mentions. An SBOM diff turns that into a reviewable list with directions, and the matcher then says what the change fixed and what it introduced. Scanning only the new image misses removals and downgrades."
+      "answer": 1,
+      "explanation": "A base image change replaces dozens of packages that no line of the pull request mentions. An SBOM diff turns that into a reviewable list of added, removed, upgraded and downgraded packages, and the matcher then says what the change fixed and what it introduced. Scanning only the new image misses removals and downgrades, and size says nothing about which packages changed."
     },
     {
       "id": "post-1",
       "stage": "post",
       "prompt": "syft lists 112 packages for an image and `minisbom` lists 104. The 8 extra rows have type `binary` and purls such as `pkg:generic/python@3.12.12`. Which explanation is right?",
       "choices": [
-        "minisbom drops packages whose versions contain an epoch",
-        "syft counts packages twice when two layers touch the same file",
-        "syft's binary classifiers recognise executables from their contents; no package database records them, so a reader of package metadata cannot see them",
-        "The extra rows are development dependencies from a lock file"
+        "syft's binary classifiers recognise executables by their contents, which no package database records",
+        "minisbom drops every package whose version has an epoch, such as `1:4.13`, from its inventory",
+        "syft counts a package twice when two image layers both write files that belong to it",
+        "The extra rows are development dependencies that syft read from a lock file in the image"
       ],
-      "answer": 2,
-      "explanation": "The official Python images build the interpreter from source into /usr/local, so dpkg knows nothing about it. syft matches known byte patterns in executables to name and version them. Anything copied in without metadata (a static Go binary, a curl-and-untar install) is either found this way or not at all."
+      "answer": 0,
+      "explanation": "The official Python images build the interpreter from source into /usr/local, so dpkg knows nothing about it, and a reader of package metadata cannot see it. syft matches known byte patterns in executables to name and version them. Anything copied in without metadata (a static Go binary, a curl-and-untar install) is either found this way or not at all."
     },
     {
       "id": "post-2",
       "stage": "post",
       "prompt": "grype flags `idna` 3.6 in a service that only ever passes hostnames from its own configuration to `idna.encode`. The team concludes the finding does not apply today. What should they ship?",
       "choices": [
-        "A global ignore entry for the CVE in the CI scanner configuration",
-        "A Dockerfile step that deletes idna's dist-info directory so scanners stop reporting it",
-        "A VEX statement with status `not_affected`, a justification such as `vulnerable_code_not_in_execute_path`, the image and package purls, an owner and a review date, and a ticket to upgrade to 3.7 anyway",
-        "Nothing; findings that do not apply can be ignored in the dashboard"
+        "A global ignore entry for the CVE in the CI scanner configuration, with a comment explaining why",
+        "A Dockerfile step that deletes idna's dist-info directory so that scanners stop reporting it",
+        "A VEX `not_affected` statement with a justification, owner and review date, and an upgrade ticket",
+        "Nothing, since a finding that does not apply can simply be dismissed by hand in the scanner dashboard"
       ],
       "answer": 2,
-      "explanation": "VEX records an analysis in a machine-readable, auditable form that scanners such as grype apply (`--vex`). Deleting metadata hides the package from every future inventory, and a global ignore suppresses the finding for services where it does apply."
+      "explanation": "VEX records an analysis in a machine-readable, auditable form that scanners such as grype apply (`--vex`): a justification such as `vulnerable_code_not_in_execute_path`, the image and package purls, an owner and a review date, with a ticket to upgrade to 3.7 anyway. Deleting metadata hides the package from every future inventory, a global ignore suppresses the finding for services where it does apply, and a dashboard dismissal leaves no record that travels with the image."
     }
   ]
 }
