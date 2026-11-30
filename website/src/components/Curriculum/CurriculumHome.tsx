@@ -18,7 +18,7 @@ export default function CurriculumHome(): React.JSX.Element {
       <div className={styles.stats}>
         <Stat value={stats.lessons} label={stats.lessons === 1 ? 'lesson' : 'lessons'} />
         <Stat value={`${stats.phasesLive}/${stats.phasesTotal}`} label="phases live" />
-        <Stat value={stats.hours} label="hours of guided work" />
+        <Stat value={Math.round(stats.hours)} label="hours of guided work" />
         <Stat value={stats.tests} label="tests you run" />
         <Stat value={stats.buildLessons} label="from-scratch builds" />
       </div>

@@ -37,8 +37,8 @@ export default function HomeCurriculum(): React.JSX.Element {
 
         <div className={`${styles.stats} reveal`}>
           <Stat value={stats.lessons} label={stats.lessons === 1 ? 'lesson live' : 'lessons live'} />
-          <Stat value={`${stats.phasesLive}/${stats.phasesTotal}`} label="phases started" />
-          <Stat value={stats.hours} label="hours of guided work" />
+          <Stat value={stats.phasesLive} label={stats.phasesLive === 1 ? 'phase' : 'phases'} />
+          <Stat value={Math.round(stats.hours)} label="hours of guided work" />
           <Stat value={stats.tests} label="tests you run" />
           <Stat value={stats.buildLessons} label="from-scratch builds" />
         </div>
@@ -50,9 +50,11 @@ export default function HomeCurriculum(): React.JSX.Element {
                 {p.icon} {p.number} · {p.title} · {p.lessons.length} {p.lessons.length === 1 ? 'lesson' : 'lessons'}
               </Link>
             ))}
-            <a href={`https://github.com/${site.repo}/blob/main/ROADMAP.md`} className={styles.chip}>
-              + {stats.phasesTotal - stats.phasesLive} phases on the roadmap
-            </a>
+            {stats.phasesTotal > stats.phasesLive && (
+              <a href={`https://github.com/${site.repo}/blob/main/ROADMAP.md`} className={styles.chip}>
+                + {stats.phasesTotal - stats.phasesLive} phases on the roadmap
+              </a>
+            )}
           </div>
         )}
 
