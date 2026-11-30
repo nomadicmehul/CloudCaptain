@@ -1,23 +1,20 @@
 name: Deploy CloudCaptain to GitHub Pages
 
+# Production only. Pull requests are built once, by pr-check.yml, and previewed
+# from that build by pr-preview.yml.
 on:
   push:
-    branches: [main]
-  pull_request:
     branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
-# Deploys from main queue in the "pages" group and are never cancelled. PR builds
-# get a group per branch: a queue holds only one pending run, so sharing "pages"
-# let a burst of PR builds (like Dependabot's weekly batch) push pending main deploys out.
+# Main deploys queue in the "pages" group and are never cancelled midway.
+# Nothing else uses this group.
 concurrency:
-  group: ${{ github.event_name == 'pull_request' && format('pages-pr-{0}', github.head_ref) || 'pages' }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: pages
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -50,7 +47,12 @@ jobs:
           path: ./website/build
 
   deploy:
+    # Only this job can publish to Pages; the build above runs with a read-only token.
+    # A manual run from another branch builds but never publishes.
     if: github.ref == 'refs/heads/main'
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

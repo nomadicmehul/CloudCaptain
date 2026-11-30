@@ -17,6 +17,12 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request cancels its previous smoke run; scheduled and
+# manual runs are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   # One job per phase, in parallel, each with its own kind cluster: the whole
   # curriculum no longer fits one runner's time budget, and a failure points at

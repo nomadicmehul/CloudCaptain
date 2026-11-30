@@ -1,8 +1,19 @@
 name: PR Check
 
+# The only workflow that builds the site for a pull request. Its build is uploaded
+# as the "site-preview" artifact, which pr-preview.yml deploys to Surge once this
+# run succeeds, so fork pull requests get a preview too.
 on:
   pull_request:
     branches: [main]
+
+permissions:
+  contents: read
+
+# A new push to the same pull request cancels the run for the previous one.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build-test:
@@ -29,6 +40,25 @@ jobs:
       # so this build fails on any broken internal link.
       - name: Build (fails on broken links)
         run: npm run build
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
+
+      # pr-preview.yml reads this number from the artifact and checks it against
+      # the pull request's head commit before deploying anything.
+      - name: Record the pull request number
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: printf '%s\n' "$PR_NUMBER" > pr-number
+
+      - name: Upload the built site for the preview
+        uses: actions/upload-artifact@v7
+        with:
+          name: site-preview
+          path: |
+            website/build
+            website/pr-number
+          if-no-files-found: error
+          retention-days: 3
 
   curriculum:
     name: Curriculum (validate + lesson tests)
