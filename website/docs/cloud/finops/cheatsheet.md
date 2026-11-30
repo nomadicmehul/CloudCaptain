@@ -30,7 +30,11 @@ aws ce list-cost-allocation-tags --status Inactive --output table
 aws ce update-cost-allocation-tags-status \
   --cost-allocation-tags-status TagKey=cost-center,Status=Active TagKey=owner,Status=Active
 
-# AWS: find untagged resources via Resource Groups Tagging API
+# AWS: find resources missing cost-center (requires AWS Resource Explorer)
+aws resource-explorer-2 search --query-string "-tag.key:cost-center" \
+  --query "Resources[].Arn" --output text
+
+# AWS: partial check via Resource Groups Tagging API (only returns tagged or previously tagged resources)
 aws resourcegroupstaggingapi get-resources \
   --query "ResourceTagMappingList[?!Tags[?Key=='cost-center']].ResourceARN" \
   --output text
@@ -84,9 +88,9 @@ aws ce get-cost-and-usage \
   --metrics "UnblendedCost" \
   --group-by Type=TAG,Key=cost-center
 
-# Forecast next month's unblended spend
+# Forecast unblended spend (Start must be today or later; read next month's bucket from ForecastResultsByTime)
 aws ce get-cost-forecast \
-  --time-period Start=2026-02-01,End=2026-03-01 \
+  --time-period Start=$(date +%F),End=<FIRST_OF_MONTH_AFTER_NEXT> \
   --metric UNBLENDED_COST \
   --granularity MONTHLY
 
@@ -183,7 +187,7 @@ ORDER BY net_cost DESC;
 
 ## FOCUS Columns Reference
 
-The [FinOps Open Cost and Usage Specification (FOCUS)](https://focus.finops.org/) normalizes billing schemas across AWS, Azure, GCP, and SaaS providers.
+The [FinOps Open Cost and Usage Specification (FOCUS)](https://focus.finops.org/) normalizes billing schemas across AWS, Azure, GCP, and SaaS providers. The table and sample query below target **FOCUS 1.0–1.2** (standard in current cloud exports); in **FOCUS 1.4**, `ProviderName` is replaced by `ServiceProviderName`.
 
 | Column | Category | Description |
 |:-------|:---------|:------------|
@@ -196,7 +200,7 @@ The [FinOps Open Cost and Usage Specification (FOCUS)](https://focus.finops.org/
 | `ChargePeriodStart` / `ChargePeriodEnd` | Time | Usage or charge interval boundaries (UTC) |
 | `ChargeCategory` | Classification | `Usage`, `Purchase`, `Tax`, `Credit`, or `Adjustment` |
 | `ChargeFrequency` | Classification | `One-Time`, `Recurring`, or `Usage-Based` |
-| `ProviderName` | Provider | Billing provider (e.g., `AWS`, `Microsoft`, `Google Cloud`) |
+| `ProviderName` | Provider | Cloud/service provider in FOCUS 1.0–1.2 (e.g., `AWS`, `Microsoft`, `Google Cloud`; replaced by `ServiceProviderName` in FOCUS 1.4) |
 | `ServiceName` / `ServiceCategory` | Service | Normalized service name and taxonomy category (e.g., `Compute`, `Storage`) |
 | `SubAccountId` / `SubAccountName` | Account | AWS Account ID, Azure Subscription ID, or GCP Project ID |
 | `ResourceId` / `ResourceName` | Resource | Unique identifier and display name of the billed resource |
@@ -205,12 +209,14 @@ The [FinOps Open Cost and Usage Specification (FOCUS)](https://focus.finops.org/
 | `CommitmentDiscountType` | Commitment | Provider commitment product (e.g., `Compute Savings Plan`, `Spend-based CUD`) |
 | `Tags` | Allocation | Key-value map of user-defined and provider tags/labels |
 
-### Sample FOCUS SQL Query (Effective Cost & ESR by Provider)
+### Sample FOCUS SQL Query (Effective Cost & ESR by Provider, FOCUS 1.0–1.2)
 
 ```sql
+-- Group by BillingCurrency to avoid summing across different currencies
 SELECT
   ProviderName,
   ServiceCategory,
+  BillingCurrency,
   ROUND(SUM(ListCost), 2) AS list_cost,
   ROUND(SUM(EffectiveCost), 2) AS effective_cost,
   ROUND(
@@ -221,7 +227,7 @@ FROM focus_billing_data
 WHERE ChargePeriodStart >= TIMESTAMP('2026-01-01')
   AND ChargePeriodStart < TIMESTAMP('2026-02-01')
   AND ChargeCategory = 'Usage'
-GROUP BY ProviderName, ServiceCategory
+GROUP BY ProviderName, ServiceCategory, BillingCurrency
 ORDER BY effective_cost DESC;
 ```
 
@@ -236,13 +242,13 @@ ORDER BY effective_cost DESC;
 | **Scope Flexibility** | EC2, Fargate, Lambda; any family, region, OS, tenancy | Single EC2 family & region; any size, OS, tenancy | Single family & region (size-flex on Linux) | Exchangeable across families, OS, tenancy | VMs, Dedicated Hosts, Container Instances, Functions, App Service | Single region & VM family (instance size flex) | Eligible service spend across billing account | Single region & machine family |
 | **Payment Options** | All / Partial / No Upfront | All / Partial / No Upfront | All / Partial / No Upfront | All / Partial / No Upfront | Upfront or Monthly | Upfront or Monthly | Monthly | Monthly |
 | **Typical Max Discount** | Up to ~66% | Up to ~72% | Up to ~72% | Up to ~66% | Up to ~65% | Up to ~72% | Up to ~55% | Up to ~57% (up to 70% memory-opt) |
-| **Exchange / Cancel** | No exchange or cancel | No exchange or cancel | Sell on RI Marketplace | Exchange for equal/higher value | No exchange or cancel | Exchange (trade-in) or cancel (with limits) | No cancel | No cancel |
+| **Exchange / Cancel** | Returnable within 7 days (same calendar month, ≤ $100/hr, subject to limits); no exchange | Returnable within 7 days (same calendar month, ≤ $100/hr, subject to limits); no exchange | Sell on RI Marketplace | Exchange for equal/higher value | No exchange or cancel | Exchange (trade-in) or cancel (with limits) | No cancel | No cancel |
 | **Capacity Reservation** | No | No | Zonal RI only | Zonal RI only | No | Prioritized capacity (regional) | No | Optional with reservations |
 
 ### Quick Selection Rule
 
-- **Start with Compute / Spend-Based Savings Plans** for baseline compute that may change instance families, regions, or move to containers/serverless.
-- **Layer Instance Savings Plans or Resource-Based RIs/CUDs** on top for steady, predictable 24/7 workloads (databases, core services) to capture the extra 5–10% discount.
+- **Commit narrowest scopes first (or only for uncovered eligible usage):** On AWS, EC2 RIs and EC2 Instance Savings Plans apply before Compute Savings Plans, so adding them onto already-covered usage can strand an existing Compute Savings Plan. Size EC2 Instance Savings Plans strictly for steady 24/7 EC2 families (they do not cover managed databases like RDS, which require RDS RIs).
+- **Use Compute / Spend-Based Savings Plans for remaining flexible baseline spend** that may shift across instance families, regions, containers, or serverless.
 - **Avoid 100% commitment coverage** — target 70–85% coverage so seasonal dips do not create unused commitment waste.
 
 ---
