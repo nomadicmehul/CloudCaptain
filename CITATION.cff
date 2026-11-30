@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use CloudCaptain in a course or publication, please cite it as below."
+type: software
+title: "CloudCaptain: a from-scratch curriculum for Cloud, DevOps and AIOps"
+authors:
+  - family-names: Patel
+    given-names: Mehul
+    website: "https://nomadicmehul.dev/"
+repository-code: "https://github.com/nomadicmehul/CloudCaptain"
+url: "https://cloudcaptain.io"
+license: MIT
+keywords:
+  - cloud
+  - devops
+  - aiops
+  - kubernetes
+  - curriculum
+  - education

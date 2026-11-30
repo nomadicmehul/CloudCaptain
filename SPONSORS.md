@@ -4,7 +4,7 @@ CloudCaptain is free and stays free: every lesson, test, quiz, skill and referen
 
 ## What your support pays for
 
-- **New lessons.** Each lesson is a production problem, a tool built from scratch with tests, the same job with the real tool, a quiz and an artifact, then a smoke run against real Docker, Kubernetes, OpenTofu and cloud emulators before it is marked verified. The [roadmap](./ROADMAP.md) has nine phases still to write.
+- **New lessons.** Each lesson is a production problem, a tool built from scratch with tests, the same job with the real tool, a quiz and an artifact, then a smoke run against real Docker, Kubernetes, OpenTofu and cloud emulators before it is marked verified. All 17 phases of the [roadmap](./ROADMAP.md) are live with 113 lessons, and every phase has more lessons still to write.
 - **Keeping it true.** Tools move every month. The weekly version refresh, the deprecation scan and the smoke runs catch drift; fixing what they find is ongoing work.
 - **The free tier staying free.** CI minutes, the domain and the preview deployments for every pull request.
 
