@@ -68,6 +68,17 @@ npm run build
 
 Set `"status": "published"` in `lesson.json` when it is ready (`draft` is excluded from the site). Never edit `sidebars.curriculum.ts`; it is generated. See [`AGENTS.md`](./AGENTS.md) for the full repo map.
 
+#### Linting lesson code
+
+The PR Check `lint` job runs ShellCheck (`--severity=warning`) on every `.sh` file and `ruff check --select F,E9` on the Python in `curriculum/`, `scripts/` and `skills/`. Run the same thing from the repo root before you push:
+
+```bash
+brew install shellcheck              # or apt install shellcheck; CI pins v0.11.0
+RUFF="pipx run ruff==0.17.5" scripts/lint-code.sh
+```
+
+Fix what it finds instead of silencing it: lesson code has no comments, so do not add inline `# shellcheck disable` or `# noqa` lines. Deliberately broken examples a lesson teaches with (such as `04-scripting/01-robust-bash/code/fixtures/bad/`) are excluded in `scripts/lint-code.sh` and `ruff.toml`; add new ones there.
+
 ### Homepage Content (JSON Data)
 
 Homepage sections are driven by JSON files in `website/src/data/`. To update content, edit the relevant JSON file — no React code changes needed.

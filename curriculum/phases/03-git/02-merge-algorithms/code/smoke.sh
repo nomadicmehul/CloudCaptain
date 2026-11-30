@@ -315,7 +315,7 @@ done
 [[ "$(wc -l < "$WORK/git-bases.txt" | tr -d ' ')" -ge 1 ]] || fail "the last pair should have a base"
 git -C "$R" merge-base --all x y > "$WORK/xy.txt"
 [[ "$(wc -l < "$WORK/xy.txt" | tr -d ' ')" == "2" ]] || fail "x and y should be a criss-cross with two merge bases: $(cat "$WORK/xy.txt")"
-echo "  ${#PAIRS_TO_CHECK[@]} pairs agree, $MULTI of them with more than one merge base; x and y: $(git -C "$R" name-rev --name-only $(cat "$WORK/xy.txt") | tr '\n' ' ')"
+echo "  ${#PAIRS_TO_CHECK[@]} pairs agree, $MULTI of them with more than one merge base; x and y: $(xargs git -C "$R" name-rev --name-only < "$WORK/xy.txt" | tr '\n' ' ')"
 CODE=0
 git -C "$R" merge-base --all x unrelated > /dev/null || CODE=$?
 [[ "$CODE" == "1" ]] || fail "git merge-base should exit 1 for unrelated histories, got $CODE"

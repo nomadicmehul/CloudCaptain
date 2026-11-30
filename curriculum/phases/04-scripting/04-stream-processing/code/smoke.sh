@@ -168,7 +168,7 @@ case_number=0
 while IFS=$'\t' read -r separator order program; do
   case_number=$((case_number + 1))
   input="$WORK/access.csv"
-  separator_args=(-F ,)
+  separator_args=(-F ',')
   if [[ "$separator" == "-" ]]; then
     input="$WORK/access.log"
     separator_args=()

@@ -96,12 +96,11 @@ docker run -d --name cc-rd-falco --privileged \
   || fail "could not start Falco"
 
 READY=""
-FALCO_BROKEN=""
 for _ in $(seq 1 60); do
   docker logs cc-rd-falco > "$WORK/falco.log" 2>&1 || true
   if grep -qiE "Opening .?syscall.? source|Events detected|Starting .*webserver" "$WORK/falco.log"; then READY=1; break; fi
-  if grep -qiE "runtime error|unable to load|failed to open|cannot open|modern bpf probe.*(error|not supported)|BTF" "$WORK/falco.log"; then FALCO_BROKEN=1; break; fi
-  if [[ "$(docker inspect -f '{{.State.Running}}' cc-rd-falco 2>/dev/null || echo false)" != "true" ]]; then FALCO_BROKEN=1; break; fi
+  if grep -qiE "runtime error|unable to load|failed to open|cannot open|modern bpf probe.*(error|not supported)|BTF" "$WORK/falco.log"; then break; fi
+  if [[ "$(docker inspect -f '{{.State.Running}}' cc-rd-falco 2>/dev/null || echo false)" != "true" ]]; then break; fi
   sleep 1
 done
 

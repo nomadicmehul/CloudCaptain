@@ -51,8 +51,8 @@ PY
   { echo "deploy_id,sha,time_created"; cat "$out/deploys.body"; } > "$out/deploys.csv"
   echo "deploy_id,head,sha" > "$out/change_commits.csv"
   echo "deploy_id,rolled_back" > "$out/rollbacks.csv"
-  local nots=() id sha t prev_id="" prev_sha="" head parent
-  while IFS=, read -r id sha t; do
+  local nots=() id sha prev_id="" prev_sha="" head parent
+  while IFS=, read -r id sha _; do
     git -C "$dir/repo" rev-list --first-parent "$sha" "${nots[@]}" > "$out/heads.txt"
     while read -r head; do
       parent="$(git -C "$dir/repo" rev-parse -q --verify "$head^1" || true)"

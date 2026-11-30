@@ -1268,8 +1268,8 @@ def render_summary(summary: Dict[str, Any]) -> str:
         f"duration ms       p50 {show(summary['duration_ms']['p50'])}  p95 {show(summary['duration_ms']['p95'])}  max {show(summary['duration_ms']['max'])}",
         f"billed ms total   {summary['billed_ms_total']} (init share {summary['init_share_of_billed'] * 100:.1f}%)",
         f"memory MB         max used {show(summary['max_memory_mb'])} of {show(summary['memory_mb'])}",
-        f"statuses          " + (", ".join(f"{k} {v}" for k, v in sorted(summary["statuses"].items())) or "-"),
-        f"init failures     " + (", ".join(f"{k} x{v}" for k, v in sorted(summary["init_failures"].items())) or "-"),
+        "statuses          " + (", ".join(f"{k} {v}" for k, v in sorted(summary["statuses"].items())) or "-"),
+        "init failures     " + (", ".join(f"{k} x{v}" for k, v in sorted(summary["init_failures"].items())) or "-"),
     ]
     return "\n".join(lines)
 
