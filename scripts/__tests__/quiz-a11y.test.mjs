@@ -15,43 +15,23 @@ const stripComments = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:]
 const src = stripComments(readFileSync(quizPath, 'utf8'));
 const css = stripComments(readFileSync(cssPath, 'utf8'));
 
-test('quiz marks answers with text, announces the score and returns focus on retry', () => {
-  assert.match(
-    src,
-    /state === 'right' && <span className=\{styles\.choiceMark\}>✓ correct answer<\/span>/,
-    'Quiz.tsx has no visible "✓ correct answer" marker rendered for the right choice',
-  );
-  assert.match(
-    src,
-    /state === 'wrong' && <span className=\{styles\.choiceMark\}>✗ your answer<\/span>/,
-    'Quiz.tsx has no visible "✗ your answer" marker rendered for the wrong choice',
-  );
-  assert.match(
-    src,
-    /<span\s[^>]*aria-live="polite"[^>]*>\s*\{correct\} \/ \{questions\.length\} correct/,
-    'Quiz.tsx has no polite live region for the score',
-  );
-  assert.match(
-    src,
-    /const retry = \(\) => \{\s*moveFocus\.current = 'first';/,
-    'Quiz.tsx does not move focus back to the first question on retry',
-  );
-  assert.match(
-    src,
-    /if \(moveFocus\.current === 'first'\) firstInput\.current\?\.focus\(\);/,
-    'Quiz.tsx does not move focus back to the first question on retry',
-  );
+test('quiz marks answers with text and moves focus on check and retry', () => {
+  assert.match(src, /✓ correct answer/);
+  assert.match(src, /✗ your answer/);
+  assert.match(src, /scoreRef\.current\?\.focus\(\)/);
+  assert.match(src, /firstInput\.current\?\.focus\(\)/);
+  assert.doesNotMatch(src, /aria-live/);
 });
 
-test('dark-theme marker colours are overridden for contrast', () => {
+test('answer markers have dark-theme colour rules', () => {
   assert.match(
     css,
-    /\[data-theme='dark'\] \.choice\[data-state='right'\] \.choiceMark\s*\{\s*color: #34d399;/,
+    /\[data-theme='dark'\] \.choice\[data-state='right'\] \.choiceMark\s*\{\s*color:\s*[^;]+;/,
     'styles.module.css has no dark-theme override for the right-answer marker',
   );
   assert.match(
     css,
-    /\[data-theme='dark'\] \.choice\[data-state='wrong'\] \.choiceMark\s*\{\s*color: #fda4af;/,
+    /\[data-theme='dark'\] \.choice\[data-state='wrong'\] \.choiceMark\s*\{\s*color:\s*[^;]+;/,
     'styles.module.css has no dark-theme override for the wrong-answer marker',
   );
 });

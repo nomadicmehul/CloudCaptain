@@ -133,7 +133,6 @@ export default function Quiz({stage = 'check', questions: explicit}: Props): Rea
               tabIndex={-1}
               className={styles.score}
               data-state={correct === questions.length ? 'right' : 'wrong'}
-              aria-live="polite"
             >
               {correct} / {questions.length} correct
             </span>
