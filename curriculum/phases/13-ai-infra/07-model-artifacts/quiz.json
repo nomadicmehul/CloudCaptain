@@ -7,78 +7,78 @@
       "stage": "pre",
       "prompt": "A capacity plan says an 8B model quantized to 4 bits needs about 4.5 GB, so it fits a 24 GB GPU five times over. What does that estimate leave out?",
       "choices": [
-        "Nothing; 4-bit weights are the whole memory footprint",
-        "The tokenizer, which is usually larger than the weights",
-        "The KV cache, which grows with context length times concurrent sequences and can be many times the weights",
-        "The safetensors header, which is loaded into GPU memory"
+        "Nothing important: 4-bit weights are the whole footprint, and vLLM sizes everything else to fit",
+        "The KV cache, which grows with context length times concurrent sequences and can dwarf the weights",
+        "The tokenizer and chat template, which GGUF stores beside the weights and which are usually larger",
+        "The safetensors JSON header, which is copied into GPU memory beside every tensor it describes at load"
       ],
-      "answer": 2,
-      "explanation": "Serving memory is weights plus KV cache plus runtime buffers. For Llama 3.1 8B the cache is 128 KiB per token in f16, so 32,768 tokens x 16 sequences asks for 64 GiB, more than ten times the 4-bit weights."
+      "answer": 1,
+      "explanation": "Serving memory is weights plus KV cache plus runtime buffers. For Llama 3.1 8B the cache is 128 KiB per token in f16, so 32,768 tokens x 16 sequences asks for 64 GiB, more than ten times the 4-bit weights. The tokenizer and the header are kilobytes to a few megabytes, and the header is read to find the tensors, not kept beside each one in GPU memory."
     },
     {
       "id": "check-1",
       "stage": "check",
       "prompt": "How can you learn the parameter count and dtypes of a 269 MB model.safetensors on the Hub without downloading it?",
       "choices": [
-        "Divide the file size by 2, because safetensors always stores 16-bit weights",
-        "Read the model card, which is generated from the weights",
-        "Load it with the safetensors library and count the values in each tensor",
-        "Fetch the first 8 bytes and then the JSON header with HTTP Range requests; dtypes and shapes are all in the header"
+        "Divide the file size by 2, because the safetensors format always stores weights as 16-bit floats",
+        "Fetch the first 8 bytes and then the JSON header with HTTP Range requests; dtypes and shapes are there",
+        "Read config.json from the same repository, which lists every tensor's dtype and shape next to the layers",
+        "Load it with the safetensors library and count the values in each tensor as it streams from the Hub"
       ],
-      "answer": 3,
-      "explanation": "safetensors puts a little-endian u64 header length first, then a JSON table of dtype, shape and offsets. modelinspect reads it in one 64 KiB Range request. Dividing by two assumes a dtype, and loading reads far more than needed."
+      "answer": 1,
+      "explanation": "safetensors puts a little-endian u64 header length first, then a JSON table of dtype, shape and offsets. modelinspect reads it in one 64 KiB Range request. Dividing by two assumes a dtype the format does not fix, config.json describes the architecture (layers, heads) but not each tensor, and loading the tensors downloads far more than needed."
     },
     {
       "id": "check-2",
       "stage": "check",
       "prompt": "A Q8_0 block stores 32 weights. Why is Q8_0 8.5 bits per weight rather than 8?",
       "choices": [
-        "GGUF pads every tensor to 32-byte alignment",
         "Each block of 32 signed bytes also carries one 16-bit scale: 34 bytes for 32 weights",
-        "The extra half bit is a sign bit",
-        "Q8_0 keeps one F32 copy of every 16th weight for accuracy"
+        "GGUF pads every tensor to a 32-byte boundary, which adds about half a bit to each weight",
+        "The extra half bit is a sign bit, shared by each pair of weights inside the block",
+        "Q8_0 keeps one F32 copy of every 16th weight so outliers keep their full accuracy"
       ],
-      "answer": 1,
-      "explanation": "Block quantization shares a scale across a group. Q8_0 is fp16 scale + 32 int8 values = 34 bytes, so 34 x 8 / 32 = 8.5 bits. Q4_0 is 18 bytes per 32 (4.5 bits) and Q4_K is 144 bytes per 256 (4.5 bits)."
+      "answer": 0,
+      "explanation": "Block quantization shares a scale across a group. Q8_0 is fp16 scale + 32 int8 values = 34 bytes, so 34 x 8 / 32 = 8.5 bits. The int8 values are already signed, and GGUF alignment pads the data section, not every weight. Q4_0 is 18 bytes per 32 (4.5 bits) and Q4_K is 144 bytes per 256 (4.5 bits)."
     },
     {
       "id": "check-3",
       "stage": "check",
       "prompt": "The Hub reports `x-linked-etag: \"5a1395...\"` for a GGUF file. You push that file unchanged as a raw layer to an OCI registry. What is the layer's digest?",
       "choices": [
-        "sha256:5a1395..., because both the LFS pointer and the registry name the file by the SHA-256 of its bytes",
-        "A new random id chosen by the registry",
-        "The SHA-256 of a gzip of the file, because registries compress layers",
-        "The git commit id of the Hugging Face revision"
+        "sha256:5a1395..., because the LFS pointer and the registry both hash the file's bytes",
+        "A new random id the registry assigns on upload, which you then read back from the response",
+        "The SHA-256 of a gzip of the file, because registries always compress layers before storing",
+        "The git commit id of the Hugging Face revision, since the registry copies it from the Hub"
       ],
       "answer": 0,
-      "explanation": "Content addressing is the same on both sides. An uncompressed layer's digest is sha256 of the file, which is what Git LFS stores. That is why a pinned Hub sha256 can be checked against the registry without downloading again."
+      "explanation": "Content addressing is the same on both sides. An uncompressed layer's digest is sha256 of the file, which is what Git LFS stores. The registry computes the digest from the bytes it receives and refuses a mismatch, it does not compress a raw layer, and the commit id names a revision, not a file. That is why a pinned Hub sha256 can be checked against the registry without downloading again."
     },
     {
       "id": "post-1",
       "stage": "post",
       "prompt": "After `oras push`, a `modelinspect push` of the same files to the same repository uploads 0 blobs, yet the two manifest digests differ. Why?",
       "choices": [
-        "The manifests are different JSON documents (ORAS stamps a created timestamp and annotates layers differently) that reference the same config and layer blobs",
-        "modelinspect skipped the upload, so its manifest points at nothing",
-        "The registry re-encoded one of the uploads",
-        "One of the pushes used compression"
+        "modelinspect skipped the upload, so its manifest points at blobs that the registry does not actually hold",
+        "The registry re-encoded one of the two uploads, so its layers were stored under new digests",
+        "One of the pushes compressed its layers with gzip, which changes the digest of every layer",
+        "The manifests are different JSON documents, since ORAS adds a created annotation, over the same blobs"
       ],
-      "answer": 0,
-      "explanation": "A manifest digest is the hash of the manifest bytes. Any difference in annotations or field order gives a new digest even when every referenced blob is identical. Pin the manifest digest you deploy, and compare layer digests to prove the weights are the same."
+      "answer": 3,
+      "explanation": "A manifest digest is the hash of the manifest bytes. ORAS stamps an org.opencontainers.image.created annotation and annotates layers differently, and any difference in annotations or field order gives a new digest even when every referenced blob is identical. modelinspect skipped the uploads because HEAD found the blobs already present, and the registry refuses a manifest whose blobs are missing. Neither push compressed or re-encoded the layers. Pin the manifest digest you deploy, and compare layer digests to prove the weights are the same."
     },
     {
       "id": "post-2",
       "stage": "post",
       "prompt": "A Q4_K_M GGUF of a model with hidden size 576 averages 6.2 bits per weight, and most tensors are Q5_0. What happened?",
       "choices": [
-        "The file is corrupt; Q4_K_M always averages 4.5 bits",
-        "The tokenizer is stored as Q5_0",
-        "imatrix calibration raised the precision of every tensor",
-        "K-quants need rows that are a multiple of 256; 576 is not, so llama.cpp fell back to 32-wide formats such as Q5_0 and Q8_0 for those tensors"
+        "The file is corrupt, since a Q4_K_M file always averages exactly 4.5 bits per weight",
+        "The tokenizer is stored inside the GGUF as Q5_0 tensors, which pushes the average up",
+        "imatrix calibration raised the precision of every tensor to protect the weights that matter most to quality",
+        "K-quants need rows that are a multiple of 256; 576 is not, so llama.cpp fell back to Q5_0 and Q8_0"
       ],
       "answer": 3,
-      "explanation": "Q4_K_M is a recipe that picks a type per tensor. When a tensor's row length is not divisible by the 256-weight super-block, llama-quantize substitutes a compatible type. Inspect the per-dtype table before trusting the name."
+      "explanation": "Q4_K_M is a recipe that picks a type per tensor, not a single 4.5-bit type. When a tensor's row length is not divisible by the 256-weight super-block, llama-quantize substitutes a compatible 32-wide type such as Q5_0 or Q8_0. The tokenizer lives in the metadata, not in quantized tensors, and calibration does not change which types fit a row length. Inspect the per-dtype table before trusting the name."
     }
   ]
 }
