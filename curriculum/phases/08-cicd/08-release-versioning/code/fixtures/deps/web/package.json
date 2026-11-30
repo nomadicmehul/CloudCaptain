@@ -3,7 +3,7 @@
   "private": true,
   "dependencies": {
     "express": "^4.18.2",
-    "lodash": "4.17.20",
+    "lodash": "4.18.1",
     "zod": "~3.22.4",
     "tiny-lib": "^0.4.1",
     "chalk": "4.x",
