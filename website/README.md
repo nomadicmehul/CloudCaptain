@@ -1,6 +1,6 @@
 # CloudCaptain website
 
-Docusaurus 3 site for [cloudcaptain.io](https://cloudcaptain.io). The repo uses **npm** (see `package-lock.json`).
+Docusaurus 3 site for [cloudcaptain.io](https://cloudcaptain.io). The repo uses **npm** (see `package-lock.json`) and Node.js 22 or newer (see [`.nvmrc`](../.nvmrc)).
 
 ```bash
 npm ci            # install dependencies

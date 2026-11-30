@@ -15,7 +15,7 @@ The website is Docusaurus 3 in `website/`. The curriculum is read by a second do
 
 ## Commands
 
-Run these from `website/` unless noted.
+Run these from `website/` unless noted. Node.js 22 or newer (`.nvmrc`).
 
 ```bash
 npm ci                          # install

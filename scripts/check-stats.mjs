@@ -16,7 +16,7 @@
  * - ROADMAP.md: the phase table must be what `--roadmap` would write.
  *
  * Exits 1 and names the file, line and number to change on any mismatch.
- * Zero dependencies. Node >= 20.
+ * Zero dependencies. Node >= 22.
  */
 import fs from 'node:fs';
 import path from 'node:path';

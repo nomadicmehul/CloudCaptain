@@ -15,6 +15,8 @@ Thank you for your interest in contributing to CloudCaptain! Every contribution 
 
 ## Quick Start
 
+You need Node.js 22 or newer (the version in [`.nvmrc`](./.nvmrc)) and npm.
+
 ```bash
 # 1. Fork and clone
 git clone https://github.com/<your-username>/CloudCaptain.git
