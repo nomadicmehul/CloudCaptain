@@ -7,78 +7,78 @@
       "stage": "pre",
       "prompt": "Pull request A renames `prices.total()` to `prices.sum_prices()` and updates every caller. Pull request B adds a new module that calls `prices.total()`. Both are green on their branches, Git merges both without a conflict, and main fails. What went wrong?",
       "choices": [
-        "Git's merge algorithm is wrong for Python files",
-        "CI was flaky the first time it ran",
-        "B should have been rebased with `--update-refs`",
-        "Each CI run tested its branch against the old main, never the combination that main became; only checks on main + A + B can catch this"
+        "Git's merge is wrong for Python files and should have flagged the renamed function as a conflict",
+        "CI was flaky the first time it ran, so a rerun of either branch would have caught the break",
+        "Each CI run tested its branch on the old main, never the main + A + B tree that main became",
+        "B should have been rebased with `--update-refs`, which moves every stacked branch onto A"
       ],
-      "answer": 3,
-      "explanation": "This is a semantic conflict: the two changes merge cleanly as text and break together. A three-way merge compares lines and cannot see it; only running the checks on the combined tree can, which is exactly what a merge queue does before it moves main."
+      "answer": 2,
+      "explanation": "This is a semantic conflict: the two changes merge cleanly as text and break together. A three-way merge compares lines and cannot see it, a rerun of B alone still lacks A, and `--update-refs` only moves stacked branches. Only running the checks on the combined tree can catch it, which is exactly what a merge queue does before it moves main."
     },
     {
       "id": "check-1",
       "stage": "check",
       "prompt": "CODEOWNERS has `/app/billing/ @acme/payments` on line 6 and `*.sql @acme/dba` on line 7. With code owner review required, whose approval does a change to `app/billing/migrations/0042_refunds.sql` need?",
       "choices": [
-        "Both teams, because both lines match",
-        "@acme/payments, because its pattern is more specific",
-        "Only @acme/dba, because the last matching line decides; move the `*.sql` line above the billing line or add `/app/billing/**/*.sql @acme/payments @acme/dba` after it",
-        "Nobody, because two lines conflict and GitHub ignores both"
+        "Both teams, because both lines match the path and code owner rules add up across lines",
+        "Only @acme/dba, because the last matching line decides, however specific earlier ones are",
+        "Only @acme/payments, because its directory pattern is more specific than a bare `*.sql`",
+        "Nobody, because the two matching lines conflict and GitHub then ignores both lines entirely"
       ],
-      "answer": 2,
-      "explanation": "CODEOWNERS is evaluated top to bottom and the last matching line wins, however specific the earlier one is. A later broad pattern silently takes ownership away, which is how the billing migration in The Problem merged without payments."
+      "answer": 1,
+      "explanation": "CODEOWNERS is evaluated top to bottom and the last matching line wins; owners from earlier lines are not added, and specificity does not count. A later broad pattern silently takes ownership away, which is how the billing migration in The Problem merged without payments. Move the `*.sql` line above the billing line, or add `/app/billing/**/*.sql @acme/payments @acme/dba` after it."
     },
     {
       "id": "check-2",
       "stage": "check",
       "prompt": "A queue with concurrency 3 holds A, B and C. Candidates main+A, main+A+B and main+A+B+C are tested at once: the first and third pass, the second fails. What does the queue do?",
       "choices": [
-        "Lands A, ejects B, and rebuilds C on main + A to test it again, because C's passing result included B",
-        "Lands A and C, ejects B",
-        "Lands all three, because the last candidate passed",
-        "Ejects all three and starts over"
+        "Lands A, ejects B, and rebuilds C on main + A, because C's passing result included B",
+        "Lands A and C and ejects B, because only the candidate that holds B on top failed",
+        "Lands all three, because the last candidate passed and it already contains A and B",
+        "Ejects all three and starts over, because one failure makes the whole round untrusted"
       ],
       "answer": 0,
-      "explanation": "Results are read in order. A's candidate passed, so A lands. B's candidate failed while everything ahead passed, so B is the cause and is ejected. C's candidate contained B, so its result says nothing about main + A + C; it is rebuilt and tested again."
+      "explanation": "Results are read in order. A's candidate passed, so A lands. B's candidate failed while everything ahead passed, so B is the cause and is ejected. C's candidate contained B, so its result says nothing about main + A + C: landing it would land B too, so C is rebuilt and tested again. A's pass still counts, so there is no reason to start over."
     },
     {
       "id": "check-3",
       "stage": "check",
       "prompt": "Line 16 of CODEOWNERS is `/tools/* @acme/tooling` and line 2 is `* @acme/maintainers`. Who owns `tools/lint.sh` and `tools/ci/run.sh`, and what would the same pattern do in `.gitignore`?",
       "choices": [
-        "@acme/tooling owns both; `.gitignore` ignores both",
-        "@acme/tooling owns `tools/lint.sh` and @acme/maintainers owns `tools/ci/run.sh`, because `dir/*` covers only direct children in CODEOWNERS; in `.gitignore` it ignores both, because an ignored directory hides everything below it",
-        "@acme/maintainers owns both, because line 2 matches every file",
-        "Neither has an owner, because `*` patterns are not allowed in CODEOWNERS"
+        "@acme/tooling owns both files, and in `.gitignore` the same pattern ignores both of them",
+        "@acme/maintainers owns both, because line 2 matches every single file in the whole repository",
+        "Neither file has an owner, because `*` patterns are not allowed in CODEOWNERS files",
+        "@acme/tooling owns `lint.sh`, @acme/maintainers owns `ci/run.sh`; `.gitignore` ignores both"
       ],
-      "answer": 1,
-      "explanation": "GitHub documents that `docs/*` matches `docs/getting-started.md` but not `docs/build-app/troubleshooting.md`. In `.gitignore` the same pattern matches the directory `tools/ci`, and Git never looks inside an excluded directory, so every file below it is ignored."
+      "answer": 3,
+      "explanation": "In CODEOWNERS `dir/*` covers only direct children: GitHub documents that `docs/*` matches `docs/getting-started.md` but not `docs/build-app/troubleshooting.md`. So line 16 wins for `tools/lint.sh`, and only line 2 matches `tools/ci/run.sh`. In `.gitignore` the same pattern matches the directory `tools/ci`, and Git never looks inside an excluded directory, so every file below it is ignored."
     },
     {
       "id": "post-1",
       "stage": "post",
       "prompt": "Thirty developers each open a pull request every four working hours, CI takes 20 minutes, and the queue tests one candidate at a time. What happens over a week?",
       "choices": [
-        "Each pull request waits about 20 minutes",
-        "The queue keeps up, because short branches rarely fail",
-        "Nothing changes compared with long-lived branches",
-        "The queue receives 7.5 entries per hour and can finish 3, so its load is 2.5 and the wait grows every hour; test 3 or more candidates at once or batch entries"
+        "Each pull request waits about 20 minutes, one CI run, because the branches are short",
+        "Load is 2.5: 7.5 entries arrive per hour and only 3 finish, so the wait grows every hour",
+        "The queue keeps up, because short four-hour branches rarely fail and rarely need a rerun",
+        "Nothing changes compared with long-lived branches, since CI time per change is the same"
       ],
-      "answer": 3,
-      "explanation": "Load is arrivals times service time divided by capacity: 30 / 4 entries per hour times one third of an hour, divided by 1 candidate, is 2.5. Above 1 a queue grows without bound. The simulator shows the same team waiting about 20 minutes with four candidates at once."
+      "answer": 1,
+      "explanation": "Load is arrivals times service time divided by capacity: 30 / 4 entries per hour times one third of an hour, divided by 1 candidate, is 2.5. Above 1 a queue grows without bound, however rarely entries fail. Test 3 or more candidates at once or batch entries: the simulator shows the same team waiting about 20 minutes with four candidates at once."
     },
     {
       "id": "post-2",
       "stage": "post",
       "prompt": "A repository enables the GitHub merge queue with `test` as a required check. The workflow that defines `test` has only `on: pull_request`. What happens to queued pull requests?",
       "choices": [
-        "Nothing reports `test` for the `gh-readonly-queue/...` branch, so each entry waits until the check timeout and is removed from the queue; add `merge_group` to the workflow's triggers",
-        "GitHub reruns the `pull_request` workflow on the queue branch",
-        "They merge after their pull request checks, which already passed",
-        "The queue is disabled until the workflow is fixed"
+        "No run reports `test` on the queue branch, so entries time out; add a `merge_group` trigger",
+        "GitHub reruns the `pull_request` workflow on the queue branch, so `test` reports as usual",
+        "They merge on the strength of their pull request checks, which have already passed",
+        "The queue stays disabled until every required check has a workflow that is able to report it"
       ],
       "answer": 0,
-      "explanation": "The queue tests its own candidate branch and fires the `merge_group` event for it. A workflow without that trigger never runs there, the required check stays expected, and `check_response_timeout_minutes` ejects the entry."
+      "explanation": "The queue tests its own candidate branch, `gh-readonly-queue/...`, and fires the `merge_group` event for it, not `pull_request`. A workflow without that trigger never runs there, the required check stays expected, and `check_response_timeout_minutes` ejects the entry. Earlier pull request results do not count for the candidate."
     }
   ]
 }
