@@ -30,8 +30,8 @@ aws ce list-cost-allocation-tags --status Inactive --output table
 aws ce update-cost-allocation-tags-status \
   --cost-allocation-tags-status TagKey=cost-center,Status=Active TagKey=owner,Status=Active
 
-# AWS: find resources missing cost-center (requires AWS Resource Explorer)
-aws resource-explorer-2 search --query-string "-tag.key:cost-center" \
+# AWS: find resources missing cost-center (requires an AWS Resource Explorer view that includes tags)
+aws resource-explorer-2 search --query-string='-tag.key:cost-center' \
   --query "Resources[].Arn" --output text
 
 # AWS: partial check via Resource Groups Tagging API (only returns tagged or previously tagged resources)
@@ -88,7 +88,7 @@ aws ce get-cost-and-usage \
   --metrics "UnblendedCost" \
   --group-by Type=TAG,Key=cost-center
 
-# Forecast unblended spend (Start must be today or later; read next month's bucket from ForecastResultsByTime)
+# Forecast unblended spend (Start must be today or earlier; read next month's bucket from ForecastResultsByTime)
 aws ce get-cost-forecast \
   --time-period Start=$(date +%F),End=<FIRST_OF_MONTH_AFTER_NEXT> \
   --metric UNBLENDED_COST \
@@ -187,7 +187,7 @@ ORDER BY net_cost DESC;
 
 ## FOCUS Columns Reference
 
-The [FinOps Open Cost and Usage Specification (FOCUS)](https://focus.finops.org/) normalizes billing schemas across AWS, Azure, GCP, and SaaS providers. The table and sample query below target **FOCUS 1.0–1.2** (standard in current cloud exports); in **FOCUS 1.4**, `ProviderName` is replaced by `ServiceProviderName`.
+The [FinOps Open Cost and Usage Specification (FOCUS)](https://focus.finops.org/) normalizes billing schemas across AWS, Azure, GCP, and SaaS providers. The table and sample query below target **FOCUS 1.0–1.2** (standard in current cloud exports); in **FOCUS 1.3 and later**, `ProviderName` is replaced by `ServiceProviderName`.
 
 | Column | Category | Description |
 |:-------|:---------|:------------|
@@ -200,7 +200,7 @@ The [FinOps Open Cost and Usage Specification (FOCUS)](https://focus.finops.org/
 | `ChargePeriodStart` / `ChargePeriodEnd` | Time | Usage or charge interval boundaries (UTC) |
 | `ChargeCategory` | Classification | `Usage`, `Purchase`, `Tax`, `Credit`, or `Adjustment` |
 | `ChargeFrequency` | Classification | `One-Time`, `Recurring`, or `Usage-Based` |
-| `ProviderName` | Provider | Cloud/service provider in FOCUS 1.0–1.2 (e.g., `AWS`, `Microsoft`, `Google Cloud`; replaced by `ServiceProviderName` in FOCUS 1.4) |
+| `ProviderName` | Provider | Cloud/service provider in FOCUS 1.0–1.2 (e.g., `AWS`, `Microsoft`, `Google Cloud`; replaced by `ServiceProviderName` in FOCUS 1.3+) |
 | `ServiceName` / `ServiceCategory` | Service | Normalized service name and taxonomy category (e.g., `Compute`, `Storage`) |
 | `SubAccountId` / `SubAccountName` | Account | AWS Account ID, Azure Subscription ID, or GCP Project ID |
 | `ResourceId` / `ResourceName` | Resource | Unique identifier and display name of the billed resource |
@@ -247,7 +247,7 @@ ORDER BY effective_cost DESC;
 
 ### Quick Selection Rule
 
-- **Commit narrowest scopes first (or only for uncovered eligible usage):** On AWS, EC2 RIs and EC2 Instance Savings Plans apply before Compute Savings Plans, so adding them onto already-covered usage can strand an existing Compute Savings Plan. Size EC2 Instance Savings Plans strictly for steady 24/7 EC2 families (they do not cover managed databases like RDS, which require RDS RIs).
+- **Commit narrowest scopes first (or only for uncovered eligible usage):** On AWS, EC2 RIs and EC2 Instance Savings Plans apply before Compute Savings Plans, so adding them onto already-covered usage can strand an existing Compute Savings Plan. Size EC2 Instance Savings Plans strictly for steady 24/7 EC2 families (they do not cover managed databases like RDS, which use RDS RIs or Database Savings Plans).
 - **Use Compute / Spend-Based Savings Plans for remaining flexible baseline spend** that may shift across instance families, regions, containers, or serverless.
 - **Avoid 100% commitment coverage** — target 70–85% coverage so seasonal dips do not create unused commitment waste.
 
