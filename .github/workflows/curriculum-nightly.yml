@@ -51,6 +51,14 @@ jobs:
       # 202 Accepted is a success status (some hosts send it to bots while a page warms up).
       - run: mkdir -p lychee
 
+      # Cache lychee results so unchanged, healthy URLs are not fetched again every night.
+      - name: Restore the lychee cache
+        uses: actions/cache@v4
+        with:
+          path: .lycheecache
+          key: lychee-${{ github.run_id }}
+          restore-keys: lychee-
+
       # First pass never fails the job: it records failures as JSON for the recheck.
       - name: Check links
         id: lychee
@@ -58,6 +66,8 @@ jobs:
         with:
           args: >-
             --no-progress
+            --cache
+            --max-cache-age 1d
             --accept 200,201,202,204,206,301,302,307,308,429,502,503,504
             --max-concurrency 8
             --timeout 30
@@ -83,19 +93,29 @@ jobs:
         run: |
           python3 - <<'PY'
           import json, os
+          from urllib.parse import urlparse
           report = json.load(open("lychee/first.json"))
-          web, local = set(), set()
+          # Hosts that are often slow or refuse CI for minutes. They get a longer
+          # timeout in their own recheck, and a failure there is a warning only.
+          SLOW_HOSTS = ("www.gnu.org", "gnu.org", "coredns.io")
+          web, slow, local = set(), set(), set()
           for name in ("error_map", "timeout_map"):
               for source, entries in report.get(name, {}).items():
                   for entry in entries:
                       url = entry["url"]
                       print(f"first pass: {url} ({entry['status']['text']}) in {source}")
-                      (web if url.startswith(("http://", "https://")) else local).add(url)
-          with open("lychee/recheck.txt", "w") as f:
-              f.write("".join(u + "\n" for u in sorted(web)))
+                      if not url.startswith(("http://", "https://")):
+                          local.add(url)
+                      elif urlparse(url).hostname in SLOW_HOSTS:
+                          slow.add(url)
+                      else:
+                          web.add(url)
+          for name, urls in (("recheck.txt", web), ("recheck-slow.txt", slow)):
+              with open("lychee/" + name, "w") as f:
+                  f.write("".join(u + "\n" for u in sorted(urls)))
           with open(os.environ["GITHUB_OUTPUT"], "a") as out:
-              out.write(f"web={len(web)}\nlocal={len(local)}\n")
-          print(f"{len(web)} web link(s) to recheck, {len(local)} broken local link(s)")
+              out.write(f"web={len(web)}\nslow={len(slow)}\nlocal={len(local)}\n")
+          print(f"{len(web)} web link(s) and {len(slow)} slow-host link(s) to recheck, {len(local)} broken local link(s)")
           PY
 
       - name: Fail on broken local links
@@ -105,8 +125,29 @@ jobs:
           exit 1
 
       - name: Wait before the recheck
-        if: steps.collect.outputs.web != '' && steps.collect.outputs.web != '0'
+        if: (steps.collect.outputs.web != '' && steps.collect.outputs.web != '0') || (steps.collect.outputs.slow != '' && steps.collect.outputs.slow != '0')
         run: sleep 600
+
+      # Known-slow hosts: long timeout, and a failure is only a warning.
+      - name: Recheck slow hosts (warning only)
+        if: steps.collect.outputs.slow != '' && steps.collect.outputs.slow != '0'
+        id: slow
+        continue-on-error: true
+        uses: lycheeverse/lychee-action@v2
+        with:
+          args: >-
+            --no-progress
+            --accept 200,201,202,204,206,301,302,307,308,429,502,503,504
+            --timeout 120
+            --max-retries 3
+            --retry-wait-time 20
+            lychee/recheck-slow.txt
+          output: lychee/recheck-slow.md
+          fail: true
+
+      - name: Warn about slow hosts that still failed
+        if: steps.slow.outcome == 'failure'
+        run: echo "::warning::Some slow-host links (gnu.org, coredns.io) still failed after a long timeout; see lychee/recheck-slow.md. Not failing the job."
 
       - name: Recheck failed links
         if: steps.collect.outputs.web != '' && steps.collect.outputs.web != '0'
@@ -127,6 +168,10 @@ jobs:
         uses: actions/github-script@v9
         with:
           script: |
+            const fs = require('fs');
+            // lychee/recheck.md only exists when the recheck ran; broken local links fail earlier.
+            let table = '';
+            try { table = fs.readFileSync('lychee/recheck.md', 'utf8').trim().slice(0, 50000); } catch (e) { /* no recheck table */ }
             const title = 'Nightly link check found dead links';
             const {data: open} = await github.rest.issues.listForRepo({
               owner: context.repo.owner, repo: context.repo.repo, state: 'open', labels: 'outdated',
@@ -134,6 +179,7 @@ jobs:
             const existing = open.find((i) => i.title === title);
             const body = `The nightly link check failed on ${new Date().toISOString().slice(0, 10)}.\n\n` +
               `See the run: ${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}\n\n` +
+              (table ? `Links that still failed after the recheck (URL, status, source file):\n\n${table}\n\n` : '') +
               `Fix the links or add a pattern to \`.lycheeignore\` if the target is legitimately unreachable from CI.`;
             if (existing) {
               await github.rest.issues.createComment({owner: context.repo.owner, repo: context.repo.repo, issue_number: existing.number, body});
