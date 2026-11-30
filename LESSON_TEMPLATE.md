@@ -21,6 +21,8 @@ npm run curriculum:scaffold -- 05-containers image-layers --type Learn --langs p
 
 Entry files per language: `main.py` (python), `main.sh` (bash), `main.go` (go), `index.ts` (typescript). Tests count anything matching `def test_`, `@test`, `test(`, `it(` or `func Test` under `code/tests/`.
 
+`quiz.json` must not be passable by guessing. Each question has `choices` and the `answer` index of the correct one. `--check` warns (it never fails) when the correct choice is the strictly longest in more than 60% of the questions (4 or more of 6, 2 or more of a capstone's 3), when every answer uses the same index, or when one index is the answer in more than half the questions. Write distractors that are real misconceptions at a similar length, and spread the answers across positions.
+
 ## `docs/en.md` section order (required)
 
 ```markdown
