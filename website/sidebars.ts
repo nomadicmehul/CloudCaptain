@@ -423,6 +423,7 @@ const sidebars: SidebarsConfig = {
           link: { type: 'doc', id: 'cloud/finops/index' },
           items: [
             'cloud/finops/fundamentals',
+            'cloud/finops/cheatsheet',
             'cloud/finops/interview-questions',
           ],
         },
