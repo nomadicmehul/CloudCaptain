@@ -284,12 +284,17 @@ export default function BridgeLayout({children}: Props): JSX.Element {
           goToDoc('prev');
           e.preventDefault();
           break;
-        case '/':
-          document
-            .querySelector<HTMLInputElement>('input.DocSearch-Input, input[type="search"]')
-            ?.focus();
-          e.preventDefault();
+        case '/': {
+          // Only take over the key when the search box exists, so the browser's own "/" still works otherwise.
+          const searchInput = document.querySelector<HTMLInputElement>(
+            'input.navbar__search-input, input.DocSearch-Input',
+          );
+          if (searchInput) {
+            searchInput.focus();
+            e.preventDefault();
+          }
           break;
+        }
       }
     };
     window.addEventListener('keydown', handler);
