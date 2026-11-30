@@ -11,7 +11,18 @@ Thank you for your interest in contributing to CloudCaptain! Every contribution 
 - **Create Exercises** — Design hands-on labs, projects, or challenges.
 - **Update Homepage Content** — Edit JSON data files to update what appears on the site.
 - **Improve Design** — Enhance styling, animations, or responsiveness.
-- **Translate** — Help make content accessible in other languages.
+- **Translate** — Translate the README into your language (see [Translations](#translations)).
+
+## Prerequisites
+
+| Tool | Version | Needed for |
+|:-----|:--------|:-----------|
+| Node.js and npm | Node 22+ | Everything: the site, the validator, `npm run build` |
+| Python 3 | 3.9+ | Lesson code and tests written in Python |
+| Bash | any | Lesson code and tests written in Bash |
+| Linux, Docker, [kind](https://kind.sigs.k8s.io/), [OpenTofu](https://opentofu.org/) | current releases | Only `code/smoke.sh`, which runs real tools. Use Linux or WSL2. If you don't have these, CI runs the smoke script on your PR. |
+
+Docs and homepage data need only Node. Lesson work also needs Python or Bash, depending on the lesson.
 
 ## Quick Start
 
@@ -23,12 +34,14 @@ cd CloudCaptain/website
 # 2. Install dependencies
 npm install
 
-# 3. Start dev server
+# 3. Start dev server (runs the curriculum generator first)
 npm start         # Opens at localhost:3000
 
 # 4. Build for production (always do this before submitting a PR)
 npm run build
 ```
+
+The repo map and the full command list are in [`AGENTS.md`](./AGENTS.md).
 
 ## How to Submit a Contribution
 
@@ -36,7 +49,7 @@ npm run build
 2. **Clone** your fork locally
 3. **Create a branch**: `git checkout -b add/my-resource`
 4. **Make your changes** following the guidelines below
-5. **Test locally**: Run `npm run build` to verify no errors
+5. **Test locally**: Run `npm run build` and `npm run typecheck` to verify no errors
 6. **Commit** with a clear message: `git commit -m "Add: Kubernetes autoscaling guide"`
 7. **Push** to your fork: `git push origin add/my-resource`
 8. **Open a Pull Request** against the `main` branch
@@ -57,16 +70,49 @@ npm run build
 
 Lessons live in `curriculum/phases/NN-phase/NN-lesson/` and follow [`LESSON_TEMPLATE.md`](./LESSON_TEMPLATE.md): The Problem → The Concept (Mermaid) → Build It (standard library, with tests) → Use It (the real tool) → Ship It (a prompt, skill or agent in `outputs/`) → Exercises → Key Terms → Further Reading, plus a six-question `quiz.json`.
 
+Looking for a place to start? Pick a [`good first issue`](https://github.com/nomadicmehul/CloudCaptain/labels/good%20first%20issue) and comment "I'd like to work on this" so nobody duplicates the work.
+
+#### Your first lesson
+
 ```bash
 cd website
+# 1. Scaffold. --type is Learn, Build or Capstone; --langs is python, bash or both
 npm run curriculum:scaffold -- 05-containers registries --type Learn --langs python --title "Registries and Content Addressing"
-# fill docs/en.md, code/, quiz.json, outputs/ … then:
+
+# 2. Fill docs/en.md, code/, at least five tests, quiz.json and outputs/
+
+# 3. Validate and run the lesson's tests
 npm run curriculum:validate
 npm run curriculum:test -- containers/registries
+
+# 4. Run the smoke script (Linux + Docker; real tools)
+npm run curriculum:test -- containers/registries --smoke
+
+# 5. Build the site and typecheck
 npm run build
+npm run typecheck
 ```
 
-Set `"status": "published"` in `lesson.json` when it is ready (`draft` is excluded from the site). Never edit `sidebars.curriculum.ts`; it is generated. See [`AGENTS.md`](./AGENTS.md) for the full repo map.
+- **Smoke:** put the Linux-only Build It steps and the Use It commands in `code/smoke.sh` and list it as `"smoke": "bash code/smoke.sh"` in `lesson.json`. `lesson-smoke.yml` runs it on Ubuntu with Docker, kind and OpenTofu on PRs that touch `curriculum/` or `scripts/`, and it can take up to ~15 minutes. Capstones (`--type Capstone`, phase 16) use `starter/`, `solution/` and `grader/` instead of `code/`; see `LESSON_TEMPLATE.md`.
+- **A whole phase:** `npm run curriculum:test -- --all --smoke --phase=<phase-slug>` runs every smoke script in one phase. `npm run curriculum:test -- --all` runs every lesson's tests.
+- **Generator tests:** `npm run curriculum:unit` runs the unit tests for the scripts in `scripts/`. Run it if you change them.
+- Set `"status": "published"` in `lesson.json` when the lesson is ready (`draft` is excluded from production builds). Add its id to a learning path in `curriculum/manifest.json` if it belongs to one. Never edit `sidebars.curriculum.ts`; it is generated.
+
+#### Code conventions for lessons
+
+These come from [`AGENTS.md`](./AGENTS.md):
+
+- Standard library only in *Build It*.
+- No comments in code. Names and structure carry the meaning; tests are the specification.
+- Linux-only syscalls (namespaces, cgroups, mounts) go behind a guard, so the pure logic and tests still pass on macOS and in CI.
+- Links to the Reference layer are absolute (`https://cloudcaptain.io/docs/...`). The build rewrites them and fails if the target is missing.
+- Don't add "coming soon" pages. Planned phases go in `ROADMAP.md`.
+
+#### Keeping lessons fresh
+
+- `last_verified` in `lesson.json` is the date the commands last ran against current tool versions. Set it only after `smoke.sh` has passed.
+- Tracked tool versions live in `curriculum/versions.json` (refreshed weekly by `versions-weekly.yml`). Use `<ToolVersion name="kubernetes" />` in a lesson instead of typing a version number.
+- Retired, removed or relicensed tech is listed in `curriculum/deprecations.json` with a replacement. The validator warns when a lesson or Reference doc mentions one without a note. Check with `node ../scripts/build-curriculum.mjs --deprecations` from `website/`.
 
 ### Homepage Content (JSON Data)
 
@@ -120,8 +166,17 @@ Use imperative mood:
 ## Project Structure
 
 ```
+curriculum/
+  manifest.json             # Phases, learning paths, certifications
+  versions.json             # Tracked tool versions (<ToolVersion/>)
+  deprecations.json         # Retired tech and replacements
+  schema/                   # JSON Schemas for manifest, lesson and quiz
+  phases/NN-slug/NN-lesson/ # Lessons: docs/, code/, quiz.json, outputs/
+scripts/                    # Curriculum validator, test runner, stats check, unit tests
+skills/                     # Tutor skills (captain-start, captain-learn, ...)
+i18n/                       # Translated READMEs
 website/
-  docs/                     # All documentation content (Markdown)
+  docs/                     # Reference layer (Markdown) served at /docs
     learning-paths/         # Structured learning roadmaps
     interview-prep/         # Interview preparation guides
     tools/                  # Tool-specific docs (Docker, K8s, Terraform, etc.)
@@ -134,14 +189,27 @@ website/
   static/img/               # Images and assets
   docusaurus.config.ts      # Site configuration
   sidebars.ts               # Sidebar navigation structure
+LESSON_TEMPLATE.md          # The lesson contract the validator enforces
+AGENTS.md                   # Full repo map and commands
 ```
+
+## Translations
+
+Translations currently cover the README. The translated files are in [`i18n/`](./i18n) (`README.<code>.md`) and are linked from the top of `README.md`.
+
+- To add a language, copy `README.md` to `i18n/README.<code>.md`, translate it, and add a link to it in the language list at the top of `README.md`.
+- To fix an existing translation, edit the file in `i18n/` directly.
+- Keep commands, code, file names and URLs untranslated. The numbers on the stats line are kept in sync by `node scripts/check-stats.mjs --fix`, so don't change them by hand.
+- Lessons and Reference docs are English only for now. If you want to translate those, open a [Discussion](https://github.com/nomadicmehul/CloudCaptain/discussions) first so we can agree on a layout.
 
 ## Pull Requests
 
 - Use imperative mood in PR titles (e.g. "Add" not "Added")
 - Include what you changed and why in the description
 - One logical change per PR
-- Make sure `npm run build` passes before submitting
+- Make sure `npm run build` and `npm run typecheck` pass before submitting
+- If you touched `curriculum/` or `scripts/`, also run `npm run curriculum:validate`, the lesson's tests and its `smoke.sh` (or check the Lesson Smoke run on the PR)
+- Fill in the PR template checklist
 
 ## After Your PR Is Merged: Get Your Crew Card 🎫
 
@@ -156,9 +224,11 @@ Sharing your card is the best way to help more people find the project, so pleas
 
 ## Issues
 
-- Discussion, questions, and bug reports only
-- Check spelling and grammar
-- If you're sure your contribution meets guidelines, go ahead and create a PR
+Blank issues are turned off. Pick the template that fits: bug report, feature request, new lesson, new resource, or outdated content.
+
+- **Questions, ideas and general discussion** go to [GitHub Discussions](https://github.com/nomadicmehul/CloudCaptain/discussions), not to issues.
+- Check existing issues first, and check spelling and grammar.
+- If you're sure your contribution meets the guidelines, go ahead and create a PR.
 
 ## Code of Conduct
 
@@ -166,7 +236,7 @@ We are committed to providing a welcoming and inclusive experience for everyone.
 
 ## Questions?
 
-Open an [issue](https://github.com/nomadicmehul/CloudCaptain/issues) or reach out to [Mehul](https://nomadicmehul.dev/).
+Ask in [Discussions](https://github.com/nomadicmehul/CloudCaptain/discussions) or reach out to [Mehul](https://nomadicmehul.dev/).
 
 ---
 
