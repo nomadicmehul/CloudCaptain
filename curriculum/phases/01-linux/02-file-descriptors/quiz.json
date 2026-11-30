@@ -7,12 +7,12 @@
       "stage": "pre",
       "prompt": "A service dies with `OSError: [Errno 24] Too many open files`. Someone raises `ulimit -n` from 1024 to 65536 and restarts it. What have they changed?",
       "choices": [
-        "They fixed the bug",
-        "Only when it happens next: the table is still filling at the same rate, so the failure moves from hours to days",
-        "Nothing, ulimit has no effect on a running service",
-        "The machine-wide fs.file-max"
+        "Only when it fails next: the table keeps filling at the same rate, so the failure moves from minutes to hours",
+        "Nothing at all: the kernel reads the limit once at boot, so the restarted service still gets 1024",
+        "They fixed the leak, because a higher limit lets the service release descriptors it could not close before",
+        "The machine-wide fs.file-max, which now allows every process on the host to open 65536 files"
       ],
-      "answer": 1,
+      "answer": 0,
       "explanation": "The limit decides when a leaking process falls over, not whether. A table that gains sixty descriptors a minute reaches 65536 in about eighteen hours instead of seventeen minutes; the open() calls without a matching close() are the bug."
     },
     {
@@ -20,12 +20,12 @@
       "stage": "check",
       "prompt": "What does each entry under /proc/PID/fd point to?",
       "choices": [
-        "The file's content",
-        "A symlink whose target names the open object: a path, `socket:[inode]`, `pipe:[inode]` or `anon_inode:[eventpoll]`",
-        "The process's memory map",
-        "Only an inode number"
+        "A snapshot of the file content taken when it was opened, which later writes do not change",
+        "A pointer into the process's memory map, showing where the file is mapped in the address space",
+        "A symlink to the open object, such as a path, `socket:[inode]` or `pipe:[inode]`",
+        "Only the inode number: you must search the filesystem to find which file it names"
       ],
-      "answer": 1,
+      "answer": 2,
       "explanation": "The fd directory renders the descriptor table as symlinks: the name is the descriptor number and the target identifies what it refers to. readlink gives the classification, stat through the link gives size and type, fdinfo gives offset and flags."
     },
     {
@@ -33,10 +33,10 @@
       "stage": "check",
       "prompt": "Which limit does open() check, and who can change it?",
       "choices": [
-        "The hard limit; only root",
-        "The soft limit; the process may raise it up to the hard limit itself, root may raise the hard limit, and prlimit changes both on a running process",
-        "fs.file-max; the kernel",
-        "fs.nr_open; systemd"
+        "The hard limit; only root can change it, and the process itself can never raise or lower the value",
+        "The soft limit; the process can raise it up to the hard limit, and prlimit changes both on a live process",
+        "fs.nr_open, which systemd sets for each service, and no running process can change anything about it at all",
+        "fs.file-max; the kernel enforces it per process, and only a reboot with new boot options changes it"
       ],
       "answer": 1,
       "explanation": "RLIMIT_NOFILE is a soft and hard pair per process. EMFILE fires at the soft value. Go and the JVM raise soft to hard at start, which is why the same leak shows up at different numbers in different runtimes."
@@ -46,12 +46,12 @@
       "stage": "check",
       "prompt": "`df` says / is 100% full; `du -sh /` finds 40 GB less. What does `fdwatch --deleted` look for, and why does it explain the gap?",
       "choices": [
-        "Hidden dotfiles",
-        "Files whose name was unlinked while a process still holds a descriptor: the inode's blocks stay allocated until the last descriptor closes, so df counts them and du cannot see them",
-        "Filesystem corruption",
-        "Blocks reserved for root"
+        "Hidden dotfiles that du skips by default, although they still count toward the space that df reports as used",
+        "Filesystem corruption: damaged inodes make df and du disagree until fsck repairs the volume",
+        "Blocks reserved for root, which df counts as used but du leaves out of its total for normal users",
+        "Unlinked files still held open by a process, whose blocks df counts and du cannot see"
       ],
-      "answer": 1,
+      "answer": 3,
       "explanation": "unlink() removes a name, not the data. While any descriptor refers to the inode the blocks stay allocated. The symlink target in /proc/PID/fd ends in \"(deleted)\", and truncating through that link frees the space without a restart."
     },
     {
@@ -59,10 +59,10 @@
       "stage": "post",
       "prompt": "A web server is restarted and fails with `bind: address already in use`, yet `ss -ltnp` shows the port held by a log-shipping helper the old server had spawned. Which flag was missing?",
       "choices": [
-        "O_NONBLOCK",
-        "O_CLOEXEC on the listening socket: without it every child the server execs inherits the descriptor and keeps the port open",
-        "SO_REUSEADDR",
-        "O_APPEND"
+        "O_NONBLOCK on the listening socket: a blocking accept() keeps the port busy after the server stops",
+        "O_CLOEXEC on the listening socket: without it, children the server execs inherit it and keep the port",
+        "SO_REUSEADDR on the listening socket, since without it a restarted server cannot bind while old connections linger",
+        "O_APPEND on the log file, since the helper appends to it and holds the file and the port together"
       ],
       "answer": 1,
       "explanation": "exec() keeps every descriptor not marked close-on-exec. The helper inherited the listening socket and is still holding it, so the new server cannot bind. fdwatch's without-O_CLOEXEC list shows exactly which descriptors would leak this way."
@@ -72,12 +72,12 @@
       "stage": "post",
       "prompt": "fdwatch reports 950 of 1024 descriptors, growing 60 per minute, and `ss` shows 900 sockets in CLOSE_WAIT. Where is the fix?",
       "choices": [
-        "Raise the soft limit to 65536",
-        "In the application: it is not calling close() on connections the peer already closed; the limit only decides when it falls over",
-        "On the load balancer",
-        "In the kernel's TCP settings"
+        "Raise the soft limit to 65536: this gives the application room until the connections are cleaned up",
+        "On the load balancer, which should close idle connections sooner so the backend does not keep so many sockets",
+        "In the kernel's TCP settings, where a shorter CLOSE_WAIT timeout would release the sockets by itself",
+        "In the application, which never calls close() on connections the peer closed, so the limit only sets when it fails"
       ],
-      "answer": 1,
+      "answer": 3,
       "explanation": "CLOSE_WAIT means the remote side finished and the local program never closed its end. Each one is a descriptor. Raising the limit or restarting is a stop-gap measured in minutes at that rate; the missing close() is the bug."
     }
   ]
