@@ -8,7 +8,7 @@
       "prompt": "A service dies with `OSError: [Errno 24] Too many open files`. Someone raises `ulimit -n` from 1024 to 65536 and restarts it. What have they changed?",
       "choices": [
         "Only when it fails next: the table keeps filling at the same rate, so the failure moves from minutes to hours",
-        "Nothing at all: ulimit only applies to new logins, so a restarted service keeps the old limit of 1024",
+        "Nothing at all: the kernel reads the limit once at boot, so the restarted service still gets 1024",
         "They fixed the leak, because a higher limit lets the service release descriptors it could not close before",
         "The machine-wide fs.file-max, which now allows every process on the host to open 65536 files"
       ],
@@ -20,7 +20,7 @@
       "stage": "check",
       "prompt": "What does each entry under /proc/PID/fd point to?",
       "choices": [
-        "A copy of the file's current content, which cat can read without opening the original path again",
+        "A snapshot of the file content taken when it was opened, which later writes do not change",
         "A pointer into the process's memory map, showing where the file is mapped in the address space",
         "A symlink to the open object, such as a path, `socket:[inode]` or `pipe:[inode]`",
         "Only the inode number: you must search the filesystem to find which file it names"

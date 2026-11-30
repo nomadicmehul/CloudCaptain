@@ -48,7 +48,7 @@
       "choices": [
         "HTTPS does not actually encrypt the traffic, so the client has to verify each blob on its own instead",
         "To measure download speed, which the client uses to decide whether to retry the pull through a mirror",
-        "Digests make content self-verifying, so a mirror, cache, compromised registry or bit flip cannot alter a layer",
+        "Digests make content self-verifying: no mirror, cache, compromised registry or bit flip can alter a layer unseen",
         "Because Docker Hub requires it, and the daemon refuses to pull from any registry that does not enforce the check"
       ],
       "answer": 2,
@@ -61,11 +61,11 @@
       "choices": [
         "The registry is down, so the node cannot reach it, although the manifest exists in the repository",
         "The node has no free disk space, so it cannot store the manifest it just downloaded for the tag",
-        "Kubernetes caches the manifest of the first image it pulled and reuses it for every later tag",
-        "You pushed only an arm64 image and the node is amd64, or the tag is in another repository"
+        "You pushed only an arm64 image and the node is amd64, so the registry hides that tag from amd64 nodes",
+        "The tag was never pushed to the repository the pod names, for example it went to another registry or org"
       ],
       "answer": 3,
-      "explanation": "`manifest unknown` means the tag or the platform entry does not exist in that repository. Check with `crane manifest` or `skopeo inspect --raw` and build multi-platform (`docker buildx build --platform linux/amd64,linux/arm64`)."
+      "explanation": "`manifest unknown` is the registry's 404 for a tag or digest that does not exist in that repository; check with `crane ls`. A missing platform fails differently: `no match for platform in manifest` at pull, or `exec format error` at run."
     },
     {
       "id": "post-2",
@@ -74,8 +74,8 @@
       "choices": [
         "Extract it, because the registry is trusted and its layers are already verified by digest",
         "Refuse the entry, ideally the whole layer: paths must stay inside the rootfs, or an image can overwrite host files",
-        "Rename the entry to a safe name inside the rootfs and extract it anyway, so the whole layer still unpacks",
-        "Ignore the problem: tar already strips parent directory references when it extracts a file"
+        "Extract it to a temporary directory first, then move it to the path it names once the layer is verified",
+        "Extract it, then delete whatever it wrote outside the rootfs once the whole layer has been unpacked"
       ],
       "answer": 1,
       "explanation": "Path traversal in archives is a classic container-runtime CVE class. Normalise names, reject anything that resolves outside the target directory, and never extract device nodes."
