@@ -73,3 +73,38 @@ jobs:
 
       - name: Run the smoke scripts of phase ${{ matrix.phase }}
         run: node scripts/run-lesson-tests.mjs --all --smoke --phase=${{ matrix.phase }}
+
+  # A weekly (or manually dispatched) failure on main would otherwise only turn
+  # the README badge red. Open or update an issue naming the failing phases.
+  report:
+    name: report failures
+    needs: smoke
+    if: ${{ always() && needs.smoke.result == 'failure' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/github-script@v9
+        with:
+          script: |
+            const {owner, repo} = context.repo;
+            const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRun, {
+              owner, repo, run_id: context.runId, per_page: 100,
+            });
+            const failed = jobs.filter((j) => j.conclusion === 'failure' && j.name.startsWith('smoke ('));
+            const runUrl = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
+            const title = 'Weekly lesson smoke failed';
+            const list = failed.length
+              ? failed.map((j) => `- [${j.name}](${j.html_url})`).join('\n')
+              : '- (no failed phase job found; see the run)';
+            const body = `Lesson Smoke failed on main on ${new Date().toISOString().slice(0, 10)}.\n\n` +
+              `Failing phase jobs:\n\n${list}\n\nRun: ${runUrl}`;
+            const {data: open} = await github.rest.issues.listForRepo({owner, repo, state: 'open', labels: 'outdated'});
+            const existing = open.find((i) => i.title === title);
+            if (existing) {
+              await github.rest.issues.createComment({owner, repo, issue_number: existing.number, body});
+            } else {
+              await github.rest.issues.create({owner, repo, title, body, labels: ['outdated']});
+            }
