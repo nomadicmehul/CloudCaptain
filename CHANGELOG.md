@@ -62,6 +62,7 @@ All notable changes to CloudCaptain. The format follows [Keep a Changelog](https
 - 15 stub and pointer pages (Puppet, Vagrant, Packer, CloudFormation, DigitalOcean, CircleCI, the Docker/Terraform `commands`/`notes`/`exercises` placeholders and five interview-prep pointer pages). Every old URL redirects to the page that has the content; CircleCI is summarised on the CI/CD landing page; the Interview Prep sidebar now links straight to the question sets.
 
 ### Changed
+- Interview Prep: the sidebar lists all 19 interview-question pages grouped into Fundamentals, Tools and Cloud (Git, Bash, Python, Ansible, Jenkins, CI/CD, DevSecOps, Networking, Cloud Computing, Cloud Security, Multi-Cloud and FinOps were missing), and the DevOps Interview Prep intro links every one of them (#155).
 - `curriculum/versions.json` also tracks Argo Rollouts, cosign, Syft and CoreDNS, which the new lessons pin.
 - Homepage: the hero leads with the curriculum (live lesson and test counts), the outdated stats strip is gone, and How It Works describes the lesson flow (tutor, Build It, Use It, Ship It).
 - Orchestration lessons use `nginx:1.30-alpine`, the current stable branch: the `1.29-alpine` tag stopped receiving updates at 1.29.8 in April 2026 and misses later fixes. The Operator lesson's smoke pulls it on kind; the Scheduler fixture and the kubelet examples follow.
