@@ -23,15 +23,11 @@ test('quiz marks answers with text and moves focus on check and retry', () => {
   assert.doesNotMatch(src, /aria-live/);
 });
 
-test('answer markers have dark-theme colour rules', () => {
-  assert.match(
-    css,
-    /\[data-theme='dark'\] \.choice\[data-state='right'\] \.choiceMark\s*\{\s*color:\s*[^;]+;/,
-    'styles.module.css has no dark-theme override for the right-answer marker',
-  );
-  assert.match(
-    css,
-    /\[data-theme='dark'\] \.choice\[data-state='wrong'\] \.choiceMark\s*\{\s*color:\s*[^;]+;/,
-    'styles.module.css has no dark-theme override for the wrong-answer marker',
-  );
+test('answer markers have their own style and dark-theme colour rules', () => {
+  assert.match(css, /\.choiceMark\s*\{/, 'styles.module.css has no .choiceMark rule');
+  // Match any rule that is scoped to the dark theme, the state and the marker, and sets a colour.
+  const darkRule = (state) =>
+    new RegExp(`\\[data-theme=['"]dark['"]\\][^{}]*data-state=['"]${state}['"][^{}]*\\.choiceMark[^{}]*\\{[^}]*\\bcolor\\s*:`);
+  assert.match(css, darkRule('right'), 'styles.module.css has no dark-theme override for the right-answer marker');
+  assert.match(css, darkRule('wrong'), 'styles.module.css has no dark-theme override for the wrong-answer marker');
 });
