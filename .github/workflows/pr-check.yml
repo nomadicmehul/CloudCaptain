@@ -60,3 +60,37 @@ jobs:
       # `node scripts/check-stats.mjs --fix` updates them.
       - name: Check README and ROADMAP numbers
         run: node scripts/check-stats.mjs
+
+  lint:
+    name: Lint (shellcheck + ruff)
+    runs-on: ubuntu-latest
+    env:
+      # Same ShellCheck release and checksum as the robust-bash lesson's smoke test.
+      SHELLCHECK_VERSION: v0.11.0
+      SHELLCHECK_SHA256: b7af85e41cc99489dcc21d66c6d5f3685138f06d34651e6d34b42ec6d54fe6f6
+      RUFF_VERSION: 0.17.5
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Install ShellCheck ${{ env.SHELLCHECK_VERSION }}
+        run: |
+          tarball="$RUNNER_TEMP/shellcheck.tar.gz"
+          curl -fsSL --retry 3 -o "$tarball" "https://github.com/koalaman/shellcheck/releases/download/$SHELLCHECK_VERSION/shellcheck-$SHELLCHECK_VERSION.linux.x86_64.tar.gz"
+          echo "$SHELLCHECK_SHA256  $tarball" | sha256sum -c -
+          tar -xzf "$tarball" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/shellcheck-$SHELLCHECK_VERSION" >> "$GITHUB_PATH"
+
+      - name: Install ruff ${{ env.RUFF_VERSION }}
+        run: python -m pip install "ruff==$RUFF_VERSION"
+
+      # shellcheck --severity=warning on every tracked .sh, then ruff check --select F,E9.
+      # Deliberately broken lesson fixtures are excluded in the script and in ruff.toml.
+      - name: Lint shell and Python
+        run: |
+          shellcheck --version
+          ruff --version
+          scripts/lint-code.sh

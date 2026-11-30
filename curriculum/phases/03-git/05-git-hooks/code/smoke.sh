@@ -110,7 +110,7 @@ both_same() {
   done
 }
 
-FIXED_APP=$'def total(items):\n    return sum(items, 0)\n\n\n\n\n\n\n\ndef count(items):\n    return len(items)\n'
+export FIXED_APP=$'def total(items):\n    return sum(items, 0)\n\n\n\n\n\n\n\ndef count(items):\n    return len(items)\n'
 echo "▸ a fixer on a staged file while other edits stay unstaged: both block the commit and keep the unstaged edits"
 both "printf 'def total(items):   \n    return sum(items, 0)\n\n\n\n\n\n\n\ndef count(items):\n    return len(items)\n' > app.py && git add app.py"
 both "printf 'def total(items):   \n    return sum(items, 0)\n\n\n\n\n\n\n\ndef count(items):\n    return len(items)  # unstaged\n' > app.py"

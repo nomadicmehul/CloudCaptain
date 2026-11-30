@@ -1066,7 +1066,7 @@ def render_rank(reports: Sequence[Report], active: Sequence[Assessment], suppres
     if len(shown) < len(active):
         lines.append(f"  ... {len(active) - len(shown)} more")
     if shown:
-        lines.append(f"why #1: " + "; ".join(shown[0].reasons))
+        lines.append("why #1: " + "; ".join(shown[0].reasons))
     if suppressed:
         lines.append(f"suppressed by VEX ({len(suppressed)}):")
         for a in suppressed:

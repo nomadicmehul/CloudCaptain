@@ -1,0 +1,12 @@
+# Lint for curriculum/, scripts/ and skills/: pyflakes (F) and syntax errors (E9).
+# scripts/lint-code.sh runs it (locally and in the PR Check lint job).
+target-version = "py39"
+force-exclude = true
+extend-exclude = [
+  # Deliberately broken examples that lessons teach with.
+  "curriculum/phases/04-scripting/01-robust-bash/code/fixtures/bad",
+  "curriculum/phases/09-cloud/04-lambda-runtime/code/fixtures/function/broken.py",
+]
+
+[lint]
+select = ["F", "E9"]
