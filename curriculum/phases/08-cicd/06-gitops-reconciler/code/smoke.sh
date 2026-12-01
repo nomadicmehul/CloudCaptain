@@ -388,18 +388,13 @@ for doc in re.split(r"(?m)^---[ \t]*$", open(sys.argv[1], encoding="utf-8").read
 open(sys.argv[2], "w", encoding="utf-8").write("\n---\n".join(kept) + "\n")
 print("  %d objects applied; left out %s" % (len(kept), ", ".join(dropped)))
 PY
-# Pre-pull the manifest's images into the kind node so the cluster never
-# fetches them itself. The kind node's anonymous ECR Public pull is
-# throttled on shared runners and left argocd-redis in ImagePullBackOff
-# until the 300s rollout wait gave up; see #264. Names come from the
-# manifest about to be applied, so they stay right when ARGOCD_VERSION
-# is bumped; imagePullPolicy is IfNotPresent, so the loaded images are used.
 echo "Pre-pull Argo CD images into the kind node"
 mapfile -t ARGO_IMAGES < <(grep -oE 'image:[[:space:]]+[^[:space:]]+' "$WORK/argocd-core.yaml" | awk '{print $2}' | sort -u)
 [[ ${#ARGO_IMAGES[@]} -gt 0 ]] || fail "no images found in $WORK/argocd-core.yaml"
+NODE="${CTX#kind-}-control-plane"
 for image in "${ARGO_IMAGES[@]}"; do
-  for attempt in 1 2 3; do docker pull -q "$image" >/dev/null && break; sleep $((attempt * 10)); done
-  kind load docker-image "$image" --name "${CTX#kind-}" >/dev/null || fail "kind load $image"
+    for attempt in 1 2 3; do docker exec "$NODE" crictl pull "$image" >/dev/null && break; sleep $((attempt * 10)); done
+      docker exec "$NODE" crictl inspecti "$image" >/dev/null || fail "pull $image"
 done
 ARGO_APPLIED=1
 k create namespace argocd >/dev/null || fail "create namespace argocd"
