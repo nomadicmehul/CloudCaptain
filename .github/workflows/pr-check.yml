@@ -109,7 +109,7 @@ jobs:
       - name: Install ShellCheck ${{ env.SHELLCHECK_VERSION }}
         run: |
           tarball="$RUNNER_TEMP/shellcheck.tar.gz"
-          curl -fsSL --retry 3 -o "$tarball" "https://github.com/koalaman/shellcheck/releases/download/$SHELLCHECK_VERSION/shellcheck-$SHELLCHECK_VERSION.linux.x86_64.tar.gz"
+          curl -fsSL --retry 4 --retry-all-errors --connect-timeout 20 -o "$tarball" "https://github.com/koalaman/shellcheck/releases/download/$SHELLCHECK_VERSION/shellcheck-$SHELLCHECK_VERSION.linux.x86_64.tar.gz"
           echo "$SHELLCHECK_SHA256  $tarball" | sha256sum -c -
           tar -xzf "$tarball" -C "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/shellcheck-$SHELLCHECK_VERSION" >> "$GITHUB_PATH"

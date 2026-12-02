@@ -49,7 +49,7 @@ retry_once() {
 }
 fetch_verified() {
   local url="$1" out="$2" sums="$3" name="$4" want got
-  curl -fsSL --retry 3 -o "$out" "$url" || fail "download $url"
+  curl -fsSL --retry 4 --retry-all-errors --connect-timeout 20 -o "$out" "$url" || fail "download $url"
   want="$(awk -v f="$name" '$2 == f || $2 == "*"f {print $1}' "$sums")"
   got="$(sha256_of "$out")"
   [[ -n "$want" && "$want" == "$got" ]] || fail "checksum of $name: want '$want' got '$got'"
@@ -285,8 +285,8 @@ grep -q "not_affected needs a justification" "$WORK/fx-badvex.txt.err" || fail "
 
 echo "▸ CVSS: every published base vector in Red Hat's cvss test data (commit ${CVSS_DATA_COMMIT:0:12}), sha256 pinned from our own download"
 BASE="https://raw.githubusercontent.com/RedHatProductSecurity/cvss/$CVSS_DATA_COMMIT/tests"
-curl -fsSL --retry 3 -o "$WORK/data/vectors_simple31" "$BASE/vectors_simple31" || fail "download vectors_simple31"
-curl -fsSL --retry 3 -o "$WORK/data/vectors_base4" "$BASE/vectors_base4" || fail "download vectors_base4"
+curl -fsSL --retry 4 --retry-all-errors --connect-timeout 20 -o "$WORK/data/vectors_simple31" "$BASE/vectors_simple31" || fail "download vectors_simple31"
+curl -fsSL --retry 4 --retry-all-errors --connect-timeout 20 -o "$WORK/data/vectors_base4" "$BASE/vectors_base4" || fail "download vectors_base4"
 [[ "$(sha256_of "$WORK/data/vectors_simple31")" == "$CVSS_SIMPLE31_SHA256" ]] || fail "vectors_simple31 sha256 is $(sha256_of "$WORK/data/vectors_simple31")"
 [[ "$(sha256_of "$WORK/data/vectors_base4")" == "$CVSS_BASE4_SHA256" ]] || fail "vectors_base4 sha256 is $(sha256_of "$WORK/data/vectors_base4")"
 run_expect 0 "$WORK/simple31.json" "${MINIVULN[@]}" cvss --file "$WORK/data/vectors_simple31" --json
@@ -308,13 +308,13 @@ esac
 
 echo "▸ download trivy v$TRIVY_VERSION, grype v$GRYPE_VERSION and vexctl v$VEXCTL_VERSION, verified against each release's checksum file"
 TB="https://github.com/aquasecurity/trivy/releases/download/v$TRIVY_VERSION"
-curl -fsSL --retry 3 -o "$WORK/dl/trivy-sums.txt" "$TB/trivy_${TRIVY_VERSION}_checksums.txt" || fail "download trivy checksums"
+curl -fsSL --retry 4 --retry-all-errors --connect-timeout 20 -o "$WORK/dl/trivy-sums.txt" "$TB/trivy_${TRIVY_VERSION}_checksums.txt" || fail "download trivy checksums"
 fetch_verified "$TB/trivy_${TRIVY_VERSION}_${T_ARCH}.tar.gz" "$WORK/dl/trivy.tgz" "$WORK/dl/trivy-sums.txt" "trivy_${TRIVY_VERSION}_${T_ARCH}.tar.gz"
 GB="https://github.com/anchore/grype/releases/download/v$GRYPE_VERSION"
-curl -fsSL --retry 3 -o "$WORK/dl/grype-sums.txt" "$GB/grype_${GRYPE_VERSION}_checksums.txt" || fail "download grype checksums"
+curl -fsSL --retry 4 --retry-all-errors --connect-timeout 20 -o "$WORK/dl/grype-sums.txt" "$GB/grype_${GRYPE_VERSION}_checksums.txt" || fail "download grype checksums"
 fetch_verified "$GB/grype_${GRYPE_VERSION}_${G_ARCH}.tar.gz" "$WORK/dl/grype.tgz" "$WORK/dl/grype-sums.txt" "grype_${GRYPE_VERSION}_${G_ARCH}.tar.gz"
 VB="https://github.com/openvex/vexctl/releases/download/v$VEXCTL_VERSION"
-curl -fsSL --retry 3 -o "$WORK/dl/vexctl-sums.txt" "$VB/vexctl_checksums.txt" || fail "download vexctl checksums"
+curl -fsSL --retry 4 --retry-all-errors --connect-timeout 20 -o "$WORK/dl/vexctl-sums.txt" "$VB/vexctl_checksums.txt" || fail "download vexctl checksums"
 fetch_verified "$VB/vexctl-${V_ARCH}" "$WORK/dl/vexctl" "$WORK/dl/vexctl-sums.txt" "vexctl-${V_ARCH}"
 mkdir -p "$WORK/x-trivy" "$WORK/x-grype"
 tar -xzf "$WORK/dl/trivy.tgz" -C "$WORK/x-trivy" || fail "unpack trivy"

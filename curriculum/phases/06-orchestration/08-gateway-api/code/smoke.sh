@@ -161,7 +161,7 @@ echo "▸ Gateway API $GATEWAY_API_VERSION standard channel CRDs, server-side ap
 if k get crd gateways.gateway.networking.k8s.io >/dev/null 2>&1; then
   echo "  (Gateway API CRDs already installed; using and keeping them)"
 else
-  curl -fsSL -o "$WORK/standard-install.yaml" "https://github.com/kubernetes-sigs/gateway-api/releases/download/$GATEWAY_API_VERSION/standard-install.yaml" || fail "download standard-install.yaml"
+  curl -fsSL --retry 4 --retry-all-errors --connect-timeout 20 -o "$WORK/standard-install.yaml" "https://github.com/kubernetes-sigs/gateway-api/releases/download/$GATEWAY_API_VERSION/standard-install.yaml" || fail "download standard-install.yaml"
   GW_CRDS_APPLIED=1
   k apply --server-side -f "$WORK/standard-install.yaml" > "$WORK/crds.txt" 2>&1 || fail "apply Gateway API CRDs: $(cat "$WORK/crds.txt")"
   k wait --for=condition=Established --timeout=60s crd/gatewayclasses.gateway.networking.k8s.io crd/gateways.gateway.networking.k8s.io crd/httproutes.gateway.networking.k8s.io crd/referencegrants.gateway.networking.k8s.io >/dev/null || fail "Gateway API CRDs not established"
@@ -175,8 +175,8 @@ else
   case "$(uname -m)" in x86_64) ARCH=amd64 ;; aarch64|arm64) ARCH=arm64 ;; *) fail "unsupported architecture $(uname -m)" ;; esac
   mkdir -p "$WORK/bin" "$WORK/dl"
   TARBALL="helm-$HELM_VERSION-linux-$ARCH.tar.gz"
-  curl -fsSL -o "$WORK/dl/$TARBALL" "https://get.helm.sh/$TARBALL" || fail "download $TARBALL"
-  curl -fsSL -o "$WORK/dl/$TARBALL.sha256sum" "https://get.helm.sh/$TARBALL.sha256sum" || fail "download $TARBALL.sha256sum"
+  curl -fsSL --retry 4 --retry-all-errors --connect-timeout 20 -o "$WORK/dl/$TARBALL" "https://get.helm.sh/$TARBALL" || fail "download $TARBALL"
+  curl -fsSL --retry 4 --retry-all-errors --connect-timeout 20 -o "$WORK/dl/$TARBALL.sha256sum" "https://get.helm.sh/$TARBALL.sha256sum" || fail "download $TARBALL.sha256sum"
   WANT="$(awk '{print $1}' "$WORK/dl/$TARBALL.sha256sum")"
   GOT="$(sha256sum "$WORK/dl/$TARBALL" | awk '{print $1}')"
   [[ -n "$WANT" && "$WANT" == "$GOT" ]] || fail "helm checksum mismatch: want $WANT got $GOT"

@@ -27,7 +27,7 @@ echo "▸ bashlint: the checks and the ShellCheck codes they mirror"
 
 echo "▸ download ShellCheck $SC_VERSION ($SC_ARCH) and verify its sha256"
 TARBALL="$WORK/shellcheck-$SC_VERSION.linux.$SC_ARCH.tar.gz"
-curl -fsSL --retry 3 -o "$TARBALL" "https://github.com/koalaman/shellcheck/releases/download/$SC_VERSION/shellcheck-$SC_VERSION.linux.$SC_ARCH.tar.gz"
+curl -fsSL --retry 4 --retry-all-errors --connect-timeout 20 -o "$TARBALL" "https://github.com/koalaman/shellcheck/releases/download/$SC_VERSION/shellcheck-$SC_VERSION.linux.$SC_ARCH.tar.gz"
 echo "$SC_SHA256  $TARBALL" > "$WORK/sha256.txt"
 sha256sum -c "$WORK/sha256.txt" > "$WORK/sha256.out" 2>&1 || fail "checksum mismatch: $(cat "$WORK/sha256.out")"
 mkdir -p "$WORK/bin"

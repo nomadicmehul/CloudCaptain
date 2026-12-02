@@ -244,8 +244,8 @@ PIDS=()
 
 echo "▸ Argo Rollouts $ROLLOUTS_VERSION: CRDs from install.yaml, the namespaced controller from namespace-install.yaml, both checked against pinned sha256"
 BASE="https://github.com/argoproj/argo-rollouts/releases/download/$ROLLOUTS_VERSION"
-curl -fsSL --retry 3 -o "$WORK/install.yaml" "$BASE/install.yaml" || fail "download $BASE/install.yaml"
-curl -fsSL --retry 3 -o "$WORK/namespace-install.yaml" "$BASE/namespace-install.yaml" || fail "download $BASE/namespace-install.yaml"
+curl -fsSL --retry 4 --retry-all-errors --connect-timeout 20 -o "$WORK/install.yaml" "$BASE/install.yaml" || fail "download $BASE/install.yaml"
+curl -fsSL --retry 4 --retry-all-errors --connect-timeout 20 -o "$WORK/namespace-install.yaml" "$BASE/namespace-install.yaml" || fail "download $BASE/namespace-install.yaml"
 GOT="$(sha256_of "$WORK/install.yaml")"
 [[ "$GOT" == "$ROLLOUTS_INSTALL_SHA256" ]] || fail "install.yaml checksum mismatch: want $ROLLOUTS_INSTALL_SHA256 got $GOT"
 GOT="$(sha256_of "$WORK/namespace-install.yaml")"

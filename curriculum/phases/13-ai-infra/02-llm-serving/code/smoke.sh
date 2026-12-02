@@ -84,7 +84,7 @@ fi
 echo "▸ download $MODEL_REPO@$MODEL_REVISION/$MODEL_FILE and check its sha256"
 mkdir -p "$MODEL_DIR"
 if [[ ! -f "$MODEL_DIR/$MODEL_FILE" || "$(sha256_of "$MODEL_DIR/$MODEL_FILE")" != "$MODEL_SHA256" ]]; then
-  curl -fsSL --retry 3 -o "$MODEL_DIR/$MODEL_FILE.part" "https://huggingface.co/$MODEL_REPO/resolve/$MODEL_REVISION/$MODEL_FILE" || fail "model download failed"
+  curl -fsSL --retry 4 --retry-all-errors --connect-timeout 20 -o "$MODEL_DIR/$MODEL_FILE.part" "https://huggingface.co/$MODEL_REPO/resolve/$MODEL_REVISION/$MODEL_FILE" || fail "model download failed"
   mv "$MODEL_DIR/$MODEL_FILE.part" "$MODEL_DIR/$MODEL_FILE"
 fi
 GOT="$(sha256_of "$MODEL_DIR/$MODEL_FILE")"

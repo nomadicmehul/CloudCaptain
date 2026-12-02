@@ -172,8 +172,8 @@ case "$(uname -m)" in
 esac
 ASSET="cosign-$OS-$ARCH"
 BASE="https://github.com/sigstore/cosign/releases/download/v$COSIGN_VERSION"
-curl -fsSL --retry 3 -o "$WORK/dl/$ASSET" "$BASE/$ASSET" || fail "download $BASE/$ASSET"
-curl -fsSL --retry 3 -o "$WORK/dl/cosign_checksums.txt" "$BASE/cosign_checksums.txt" || fail "download $BASE/cosign_checksums.txt"
+curl -fsSL --retry 4 --retry-all-errors --connect-timeout 20 -o "$WORK/dl/$ASSET" "$BASE/$ASSET" || fail "download $BASE/$ASSET"
+curl -fsSL --retry 4 --retry-all-errors --connect-timeout 20 -o "$WORK/dl/cosign_checksums.txt" "$BASE/cosign_checksums.txt" || fail "download $BASE/cosign_checksums.txt"
 WANT="$(awk -v f="$ASSET" '$2 == f {print $1}' "$WORK/dl/cosign_checksums.txt")"
 GOT="$(sha256_of "$WORK/dl/$ASSET")"
 [[ -n "$WANT" && "$WANT" == "$GOT" ]] || fail "cosign checksum mismatch: want '$WANT' got '$GOT'"

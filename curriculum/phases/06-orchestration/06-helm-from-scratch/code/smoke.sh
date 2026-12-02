@@ -53,8 +53,8 @@ case "$(uname -m)" in
   *) fail "no helm build for $(uname -m)" ;;
 esac
 TARBALL="helm-${HELM_VERSION}-linux-${ARCH}.tar.gz"
-curl -fsSL --retry 3 -o "$WORK/$TARBALL" "https://get.helm.sh/$TARBALL" || fail "download $TARBALL"
-curl -fsSL --retry 3 -o "$WORK/$TARBALL.sha256sum" "https://get.helm.sh/$TARBALL.sha256sum" || fail "download $TARBALL.sha256sum"
+curl -fsSL --retry 4 --retry-all-errors --connect-timeout 20 -o "$WORK/$TARBALL" "https://get.helm.sh/$TARBALL" || fail "download $TARBALL"
+curl -fsSL --retry 4 --retry-all-errors --connect-timeout 20 -o "$WORK/$TARBALL.sha256sum" "https://get.helm.sh/$TARBALL.sha256sum" || fail "download $TARBALL.sha256sum"
 (cd "$WORK" && sha256sum -c "$TARBALL.sha256sum" > "$WORK/sha.txt" 2>&1) || fail "checksum mismatch: $(cat "$WORK/sha.txt")"
 mkdir -p "$WORK/bin"
 tar -xzf "$WORK/$TARBALL" -C "$WORK"

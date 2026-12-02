@@ -109,8 +109,8 @@ esac
 mkdir -p "$WORK/dl" "$WORK/bin" "$WORK/score"
 TARBALL="score-k8s_${SCORE_K8S_VERSION}_linux_${ARCH}.tar.gz"
 BASE="https://github.com/score-spec/score-k8s/releases/download/$SCORE_K8S_VERSION"
-curl -fsSL --retry 3 -o "$WORK/dl/$TARBALL" "$BASE/$TARBALL" || fail "download $TARBALL"
-curl -fsSL --retry 3 -o "$WORK/dl/checksums.txt" "$BASE/checksums.txt" || fail "download checksums.txt"
+curl -fsSL --retry 4 --retry-all-errors --connect-timeout 20 -o "$WORK/dl/$TARBALL" "$BASE/$TARBALL" || fail "download $TARBALL"
+curl -fsSL --retry 4 --retry-all-errors --connect-timeout 20 -o "$WORK/dl/checksums.txt" "$BASE/checksums.txt" || fail "download checksums.txt"
 LISTED="$(awk -v f="$TARBALL" '$2 == f {print $1}' "$WORK/dl/checksums.txt")"
 GOT="$(sha256sum "$WORK/dl/$TARBALL" | awk '{print $1}')"
 [[ "$GOT" == "$WANT" && "$LISTED" == "$WANT" ]] || fail "score-k8s checksum: pinned $WANT, checksums.txt $LISTED, downloaded $GOT"
@@ -248,7 +248,7 @@ echo "▸ Gateway API $GATEWAY_API_VERSION standard channel CRDs (installed only
 if k get crd httproutes.gateway.networking.k8s.io >/dev/null 2>&1; then
   echo "  (Gateway API CRDs already installed; using and keeping them)"
 else
-  curl -fsSL --retry 3 -o "$WORK/standard-install.yaml" "https://github.com/kubernetes-sigs/gateway-api/releases/download/$GATEWAY_API_VERSION/standard-install.yaml" || fail "download standard-install.yaml"
+  curl -fsSL --retry 4 --retry-all-errors --connect-timeout 20 -o "$WORK/standard-install.yaml" "https://github.com/kubernetes-sigs/gateway-api/releases/download/$GATEWAY_API_VERSION/standard-install.yaml" || fail "download standard-install.yaml"
   GW_CRDS_APPLIED=1
   k apply --server-side -f "$WORK/standard-install.yaml" > "$WORK/gw-crds.txt" 2>&1 || fail "apply Gateway API CRDs: $(cat "$WORK/gw-crds.txt")"
   k label -f "$WORK/standard-install.yaml" "$LABEL" --overwrite > "$WORK/gw-label.txt" 2>&1 || fail "label Gateway API objects: $(cat "$WORK/gw-label.txt")"
