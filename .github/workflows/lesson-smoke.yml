@@ -27,20 +27,39 @@ jobs:
   # One job per phase, in parallel, each with its own kind cluster: the whole
   # curriculum no longer fits one runner's time budget, and a failure points at
   # its phase directly.
+  #
+  # On a pull request only the phases it changes run (curriculum/phases/NN-x/
+  # selects phase x). A change to scripts/, this workflow, the manifest or the
+  # schemas, the weekly schedule and workflow_dispatch run every phase. See
+  # scripts/lib/changed-phases.mjs for why lesson prereqs don't add phases.
   plan:
     runs-on: ubuntu-latest
     outputs:
       phases: ${{ steps.list.outputs.phases }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          # git diff <base>...HEAD needs the base commit and the merge base
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
       - id: list
-        run: echo "phases=$(node scripts/run-lesson-tests.mjs --list-phases --smoke)" >> "$GITHUB_OUTPUT"
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            phases=$(node scripts/run-lesson-tests.mjs --list-phases --smoke --changed-since="$BASE_SHA")
+          else
+            phases=$(node scripts/run-lesson-tests.mjs --list-phases --smoke)
+          fi
+          echo "phases: $phases"
+          echo "phases=$phases" >> "$GITHUB_OUTPUT"
 
   smoke:
     needs: plan
+    # An empty matrix is an error, so skip the job when no phase changed.
+    if: needs.plan.outputs.phases != '[]'
     name: smoke (${{ matrix.phase }})
     runs-on: ubuntu-latest
     # Capstones grade three whole projects (reference solution and starter) in one job.
@@ -114,3 +133,18 @@ jobs:
             } else {
               await github.rest.issues.create({owner, repo, title, body, labels: ['ci']});
             }
+
+  # One stable check for branch protection: green when every phase passed or
+  # when no phase needed to run, red when the plan or any phase failed.
+  smoke-result:
+    name: smoke result
+    needs: [plan, smoke]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          PLAN: ${{ needs.plan.result }}
+          SMOKE: ${{ needs.smoke.result }}
+        run: |
+          echo "plan: $PLAN, smoke: $SMOKE"
+          [ "$PLAN" = success ] && { [ "$SMOKE" = success ] || [ "$SMOKE" = skipped ]; }
