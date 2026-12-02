@@ -274,8 +274,8 @@ if have_gitleaks; then
   esac
   ASSET="gitleaks_${GITLEAKS_VERSION}_${ARCH}.tar.gz"
   BASE="https://github.com/gitleaks/gitleaks/releases/download/v$GITLEAKS_VERSION"
-  curl -fsSL --retry 3 -o "$WORK/dl/$ASSET" "$BASE/$ASSET" || fail "download $BASE/$ASSET"
-  curl -fsSL --retry 3 -o "$WORK/dl/checksums.txt" "$BASE/gitleaks_${GITLEAKS_VERSION}_checksums.txt" || fail "download the checksum file"
+  curl -fsSL --retry 4 --retry-all-errors --connect-timeout 20 -o "$WORK/dl/$ASSET" "$BASE/$ASSET" || fail "download $BASE/$ASSET"
+  curl -fsSL --retry 4 --retry-all-errors --connect-timeout 20 -o "$WORK/dl/checksums.txt" "$BASE/gitleaks_${GITLEAKS_VERSION}_checksums.txt" || fail "download the checksum file"
   WANT="$(awk -v f="$ASSET" '$2 == f {print $1}' "$WORK/dl/checksums.txt")"
   GOT="$(sha256_of "$WORK/dl/$ASSET")"
   [[ -n "$WANT" && "$WANT" == "$GOT" && "$GOT" == "$PINNED" ]] || fail "gitleaks checksum mismatch: checksum file '$WANT', pinned '$PINNED', downloaded '$GOT'"

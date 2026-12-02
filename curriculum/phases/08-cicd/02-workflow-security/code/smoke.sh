@@ -185,8 +185,8 @@ case "$(uname -m)" in
 esac
 AL_ASSET="actionlint_${ACTIONLINT_VERSION}_${AL_OS}_${AL_ARCH}.tar.gz"
 AL_BASE="https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}"
-curl -fsSL --retry 3 -o "$WORK/dl/$AL_ASSET" "$AL_BASE/$AL_ASSET" || fail "download $AL_BASE/$AL_ASSET"
-curl -fsSL --retry 3 -o "$WORK/dl/actionlint-checksums.txt" "$AL_BASE/actionlint_${ACTIONLINT_VERSION}_checksums.txt" || fail "download the actionlint checksums"
+curl -fsSL --retry 4 --retry-all-errors --connect-timeout 20 -o "$WORK/dl/$AL_ASSET" "$AL_BASE/$AL_ASSET" || fail "download $AL_BASE/$AL_ASSET"
+curl -fsSL --retry 4 --retry-all-errors --connect-timeout 20 -o "$WORK/dl/actionlint-checksums.txt" "$AL_BASE/actionlint_${ACTIONLINT_VERSION}_checksums.txt" || fail "download the actionlint checksums"
 WANT="$(awk -v f="$AL_ASSET" '$2 == f {print $1}' "$WORK/dl/actionlint-checksums.txt")"
 GOT="$(sha256_of "$WORK/dl/$AL_ASSET")"
 [[ -n "$WANT" && "$WANT" == "$GOT" ]] || fail "actionlint checksum mismatch: want '$WANT' got '$GOT'"

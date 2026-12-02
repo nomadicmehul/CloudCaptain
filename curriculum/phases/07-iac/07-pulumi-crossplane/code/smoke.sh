@@ -229,7 +229,7 @@ check empty "$WORK/mini-export-empty.json" || fail "minipulumi destroy left reso
 
 echo "▸ install the Pulumi CLI $PULUMI_VERSION (checksum) and the Python SDK in a venv"
 PULUMI_TGZ="pulumi-${PULUMI_VERSION}-linux-${PULUMI_ARCH}.tar.gz"
-curl -fsSL --retry 3 -o "$WORK/$PULUMI_TGZ" "https://github.com/pulumi/pulumi/releases/download/${PULUMI_VERSION}/${PULUMI_TGZ}" || fail "download $PULUMI_TGZ"
+curl -fsSL --retry 4 --retry-all-errors --connect-timeout 20 -o "$WORK/$PULUMI_TGZ" "https://github.com/pulumi/pulumi/releases/download/${PULUMI_VERSION}/${PULUMI_TGZ}" || fail "download $PULUMI_TGZ"
 echo "${PULUMI_SHA256}  $WORK/$PULUMI_TGZ" | sha256sum -c - >/dev/null || fail "$PULUMI_TGZ checksum mismatch"
 tar -xzf "$WORK/$PULUMI_TGZ" -C "$WORK/bin"
 export PATH="$WORK/bin/pulumi:$WORK/bin:$PATH"
@@ -319,7 +319,7 @@ check observed-render "$WORK/xp/mini-observed.json" "$CLUSTER_IP" || fail "statu
 XP=""
 if ! command -v docker >/dev/null || ! docker info >/dev/null 2>&1; then
   echo "  (docker not available; crossplane composition render comparison skipped)"
-elif curl -fsSL --retry 3 -o "$WORK/bin/crossplane" "https://cli.crossplane.io/stable/${XP_CLI_VERSION}/bin/${XP_ARCH}/crossplane"; then
+elif curl -fsSL --retry 4 --retry-all-errors --connect-timeout 20 -o "$WORK/bin/crossplane" "https://cli.crossplane.io/stable/${XP_CLI_VERSION}/bin/${XP_ARCH}/crossplane"; then
   echo "${XP_SHA256}  $WORK/bin/crossplane" | sha256sum -c - >/dev/null || fail "crossplane CLI checksum mismatch"
   chmod +x "$WORK/bin/crossplane"
   XP="$WORK/bin/crossplane"

@@ -169,8 +169,8 @@ case "$(uname -m)" in
 esac
 ORAS_TGZ="oras_${ORAS_VERSION}_linux_${ORAS_ARCH}.tar.gz"
 mkdir -p "$WORK/bin"
-curl -sSfL -o "$WORK/$ORAS_TGZ" "https://github.com/oras-project/oras/releases/download/v$ORAS_VERSION/$ORAS_TGZ" || fail "download $ORAS_TGZ"
-curl -sSfL -o "$WORK/oras-checksums.txt" "https://github.com/oras-project/oras/releases/download/v$ORAS_VERSION/oras_${ORAS_VERSION}_checksums.txt" || fail "download oras checksums"
+curl -sSfL --retry 4 --retry-all-errors --connect-timeout 20 -o "$WORK/$ORAS_TGZ" "https://github.com/oras-project/oras/releases/download/v$ORAS_VERSION/$ORAS_TGZ" || fail "download $ORAS_TGZ"
+curl -sSfL --retry 4 --retry-all-errors --connect-timeout 20 -o "$WORK/oras-checksums.txt" "https://github.com/oras-project/oras/releases/download/v$ORAS_VERSION/oras_${ORAS_VERSION}_checksums.txt" || fail "download oras checksums"
 echo "$ORAS_SHA  $WORK/$ORAS_TGZ" | sha256sum -c - > /dev/null || fail "$ORAS_TGZ does not match the pinned sha256"
 grep -q "^$ORAS_SHA  $ORAS_TGZ$" "$WORK/oras-checksums.txt" || fail "published checksum differs from the pinned one: $(grep "$ORAS_TGZ" "$WORK/oras-checksums.txt")"
 tar -xzf "$WORK/$ORAS_TGZ" -C "$WORK/bin" oras

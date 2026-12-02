@@ -367,7 +367,7 @@ k delete pod cc-git-probe -n "$ARGO_NS" --wait=false >/dev/null
 echo "  $URL answers git clients on the runner and inside the cluster"
 
 echo "▸ Argo CD $ARGOCD_VERSION core install (manifest pinned by sha256, ApplicationSet controller left out)"
-curl -fsSL --retry 3 -o "$WORK/core-install.yaml" "https://raw.githubusercontent.com/argoproj/argo-cd/$ARGOCD_VERSION/manifests/core-install.yaml" || fail "download core-install.yaml"
+curl -fsSL --retry 4 --retry-all-errors --connect-timeout 20 -o "$WORK/core-install.yaml" "https://raw.githubusercontent.com/argoproj/argo-cd/$ARGOCD_VERSION/manifests/core-install.yaml" || fail "download core-install.yaml"
 GOT="$(sha256sum "$WORK/core-install.yaml" | awk '{print $1}')"
 [[ "$GOT" == "$ARGOCD_MANIFEST_SHA256" ]] || fail "core-install.yaml sha256 is $GOT, expected $ARGOCD_MANIFEST_SHA256"
 python3 - "$WORK/core-install.yaml" "$WORK/argocd-core.yaml" <<'PY' || fail "filter the Argo CD manifest"

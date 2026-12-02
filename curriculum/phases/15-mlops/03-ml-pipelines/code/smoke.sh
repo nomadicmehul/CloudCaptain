@@ -212,14 +212,14 @@ fi
 CLUSTER=1
 
 echo "▸ Argo Workflows $ARGO_VERSION: namespace-install.yaml and the repository's minimal CRDs, each checked against a sha256 pinned here (the release checksums cover only the CLI)"
-curl -fsSL --retry 3 -o "$WORK/namespace-install.yaml" "https://github.com/argoproj/argo-workflows/releases/download/$ARGO_VERSION/namespace-install.yaml" || fail "download namespace-install.yaml"
+curl -fsSL --retry 4 --retry-all-errors --connect-timeout 20 -o "$WORK/namespace-install.yaml" "https://github.com/argoproj/argo-workflows/releases/download/$ARGO_VERSION/namespace-install.yaml" || fail "download namespace-install.yaml"
 GOT="$(sha256_of "$WORK/namespace-install.yaml")"
 [[ "$GOT" == "$ARGO_MANIFEST_SHA256" ]] || fail "namespace-install.yaml checksum mismatch: want $ARGO_MANIFEST_SHA256 got $GOT"
 mkdir -p "$WORK/crds"
 while read -r want crd; do
   [[ -n "$crd" ]] || continue
   file="$WORK/crds/$crd.yaml"
-  curl -fsSL --retry 3 -o "$file" "https://raw.githubusercontent.com/argoproj/argo-workflows/$ARGO_VERSION/manifests/base/crds/minimal/argoproj.io_$crd.yaml" || fail "download the minimal CRD $crd"
+  curl -fsSL --retry 4 --retry-all-errors --connect-timeout 20 -o "$file" "https://raw.githubusercontent.com/argoproj/argo-workflows/$ARGO_VERSION/manifests/base/crds/minimal/argoproj.io_$crd.yaml" || fail "download the minimal CRD $crd"
   GOT="$(sha256_of "$file")"
   [[ "$GOT" == "$want" ]] || fail "minimal CRD $crd checksum mismatch: want $want got $GOT"
 done <<< "$ARGO_MINIMAL_CRDS"

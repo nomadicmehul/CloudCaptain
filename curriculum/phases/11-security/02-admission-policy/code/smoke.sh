@@ -271,8 +271,8 @@ case "$(uname -s)/$(uname -m)" in
   *) fail "no Kyverno CLI build for $(uname -s)/$(uname -m)" ;;
 esac
 BASE="https://github.com/kyverno/kyverno/releases/download/v$KYVERNO_VERSION"
-curl -fsSL --retry 3 -o "$WORK/dl/$KY_ASSET" "$BASE/$KY_ASSET" || fail "download $BASE/$KY_ASSET"
-curl -fsSL --retry 3 -o "$WORK/dl/checksums.txt" "$BASE/checksums.txt" || fail "download $BASE/checksums.txt"
+curl -fsSL --retry 4 --retry-all-errors --connect-timeout 20 -o "$WORK/dl/$KY_ASSET" "$BASE/$KY_ASSET" || fail "download $BASE/$KY_ASSET"
+curl -fsSL --retry 4 --retry-all-errors --connect-timeout 20 -o "$WORK/dl/checksums.txt" "$BASE/checksums.txt" || fail "download $BASE/checksums.txt"
 WANT="$(awk -v f="$KY_ASSET" '$2 == f {print $1}' "$WORK/dl/checksums.txt")"
 GOT="$(sha256_of "$WORK/dl/$KY_ASSET")"
 [[ -n "$WANT" && "$WANT" == "$GOT" ]] || fail "kyverno checksum mismatch for $KY_ASSET: checksums.txt says '$WANT', the download is '$GOT'"

@@ -272,9 +272,9 @@ echo "▸ Argo Rollouts $ROLLOUTS_VERSION: install.yaml checked against its pinn
 BASE="https://github.com/argoproj/argo-rollouts/releases/download/$ROLLOUTS_VERSION"
 case "$(uname -m)" in x86_64|amd64) ARCH=amd64 ;; aarch64|arm64) ARCH=arm64 ;; *) fail "unsupported architecture $(uname -m)" ;; esac
 PLUGIN="kubectl-argo-rollouts-linux-$ARCH"
-curl -fsSL --retry 3 -o "$WORK/dl/checksums.txt" "$BASE/argo-rollouts-checksums.txt" || fail "download $BASE/argo-rollouts-checksums.txt"
-curl -fsSL --retry 3 -o "$WORK/install.yaml" "$BASE/install.yaml" || fail "download $BASE/install.yaml"
-curl -fsSL --retry 3 -o "$WORK/bin/kubectl-argo-rollouts" "$BASE/$PLUGIN" || fail "download $BASE/$PLUGIN"
+curl -fsSL --retry 4 --retry-all-errors --connect-timeout 20 -o "$WORK/dl/checksums.txt" "$BASE/argo-rollouts-checksums.txt" || fail "download $BASE/argo-rollouts-checksums.txt"
+curl -fsSL --retry 4 --retry-all-errors --connect-timeout 20 -o "$WORK/install.yaml" "$BASE/install.yaml" || fail "download $BASE/install.yaml"
+curl -fsSL --retry 4 --retry-all-errors --connect-timeout 20 -o "$WORK/bin/kubectl-argo-rollouts" "$BASE/$PLUGIN" || fail "download $BASE/$PLUGIN"
 GOT="$(sha256_of "$WORK/install.yaml")"
 [[ "$GOT" == "$ROLLOUTS_INSTALL_SHA256" ]] || fail "install.yaml checksum mismatch: want '$ROLLOUTS_INSTALL_SHA256' got '$GOT'"
 WANT="$(awk -v f="$PLUGIN" '$2 == f {print $1}' "$WORK/dl/checksums.txt")"

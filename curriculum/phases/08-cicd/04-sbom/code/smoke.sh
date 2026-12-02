@@ -266,8 +266,8 @@ case "$(uname -m)" in
 esac
 ASSET="syft_${SYFT_VERSION}_${OS}_${ARCH}.tar.gz"
 BASE="https://github.com/anchore/syft/releases/download/v${SYFT_VERSION}"
-curl -fsSL --retry 3 -o "$WORK/dl/$ASSET" "$BASE/$ASSET" || fail "download $BASE/$ASSET"
-curl -fsSL --retry 3 -o "$WORK/dl/checksums.txt" "$BASE/syft_${SYFT_VERSION}_checksums.txt" || fail "download the syft checksums"
+curl -fsSL --retry 4 --retry-all-errors --connect-timeout 20 -o "$WORK/dl/$ASSET" "$BASE/$ASSET" || fail "download $BASE/$ASSET"
+curl -fsSL --retry 4 --retry-all-errors --connect-timeout 20 -o "$WORK/dl/checksums.txt" "$BASE/syft_${SYFT_VERSION}_checksums.txt" || fail "download the syft checksums"
 WANT="$(awk -v f="$ASSET" '$2 == f {print $1}' "$WORK/dl/checksums.txt")"
 GOT="$(sha256_of "$WORK/dl/$ASSET")"
 [[ -n "$WANT" && "$WANT" == "$GOT" ]] || fail "syft checksum mismatch: want '$WANT' got '$GOT'"

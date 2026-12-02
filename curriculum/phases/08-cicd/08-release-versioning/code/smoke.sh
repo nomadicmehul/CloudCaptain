@@ -155,8 +155,8 @@ case "$(uname -s)-$(uname -m)" in
 esac
 ASSET="git-cliff-${GIT_CLIFF_VERSION}-${TARGET}.tar.gz"
 BASE="https://github.com/orhun/git-cliff/releases/download/v${GIT_CLIFF_VERSION}"
-curl -fsSL --retry 3 -o "$WORK/dl/$ASSET" "$BASE/$ASSET" || fail "download $BASE/$ASSET"
-curl -fsSL --retry 3 -o "$WORK/dl/$ASSET.sha512" "$BASE/$ASSET.sha512" || fail "download $BASE/$ASSET.sha512"
+curl -fsSL --retry 4 --retry-all-errors --connect-timeout 20 -o "$WORK/dl/$ASSET" "$BASE/$ASSET" || fail "download $BASE/$ASSET"
+curl -fsSL --retry 4 --retry-all-errors --connect-timeout 20 -o "$WORK/dl/$ASSET.sha512" "$BASE/$ASSET.sha512" || fail "download $BASE/$ASSET.sha512"
 WANT="$(awk '{print $1; exit}' "$WORK/dl/$ASSET.sha512")"
 GOT="$(sha_of 512 "$WORK/dl/$ASSET")"
 [[ -n "$WANT" && "$WANT" == "$GOT" ]] || fail "git-cliff checksum mismatch: want '$WANT' got '$GOT'"
@@ -310,7 +310,7 @@ PY
 if command -v node >/dev/null; then
   echo "▸ npm ranges and ordering against node-semver $SEMVER_JS_VERSION"
   TARBALL="https://registry.npmjs.org/semver/-/semver-${SEMVER_JS_VERSION}.tgz"
-  curl -fsSL --retry 3 -o "$WORK/dl/semver.tgz" "$TARBALL" || fail "download $TARBALL"
+  curl -fsSL --retry 4 --retry-all-errors --connect-timeout 20 -o "$WORK/dl/semver.tgz" "$TARBALL" || fail "download $TARBALL"
   GOT="sha512-$(openssl dgst -sha512 -binary "$WORK/dl/semver.tgz" | openssl base64 -A)"
   [[ "$GOT" == "$SEMVER_JS_INTEGRITY" ]] || fail "semver tarball integrity mismatch: want $SEMVER_JS_INTEGRITY got $GOT"
   mkdir -p "$WORK/semver"

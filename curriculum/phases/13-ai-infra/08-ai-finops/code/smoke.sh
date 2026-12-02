@@ -119,7 +119,7 @@ if command -v docker >/dev/null; then
   echo "▸ Use It: download the pinned model ($MODEL_REPO@${MODEL_REVISION:0:8}) and check its digest"
   mkdir -p "$MODELS"
   if ! echo "$MODEL_SHA256  $MODELS/$MODEL_FILE" | sha256sum -c - >/dev/null 2>&1; then
-    curl -fsSL --retry 3 -o "$MODELS/$MODEL_FILE" "https://huggingface.co/$MODEL_REPO/resolve/$MODEL_REVISION/$MODEL_FILE" || fail "model download failed"
+    curl -fsSL --retry 4 --retry-all-errors --connect-timeout 20 -o "$MODELS/$MODEL_FILE" "https://huggingface.co/$MODEL_REPO/resolve/$MODEL_REVISION/$MODEL_FILE" || fail "model download failed"
     echo "$MODEL_SHA256  $MODELS/$MODEL_FILE" | sha256sum -c - > "$WORK/sha.txt" 2>&1 || fail "model digest mismatch: $(cat "$WORK/sha.txt")"
   fi
   echo "  $(du -h "$MODELS/$MODEL_FILE" | cut -f1) $MODEL_FILE, sha256 ok"

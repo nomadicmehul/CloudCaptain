@@ -226,7 +226,7 @@ echo "▸ Gateway API Inference Extension $GIE_VERSION CRDs (InferencePool), ser
 if k get crd inferencepools.inference.networking.k8s.io > /dev/null 2>&1; then
   echo "  (InferencePool CRD already installed; using and keeping it)"
 else
-  curl -fsSL -o "$WORK/gie-manifests.yaml" "https://github.com/kubernetes-sigs/gateway-api-inference-extension/releases/download/$GIE_VERSION/manifests.yaml" || fail "download $GIE_VERSION manifests.yaml"
+  curl -fsSL --retry 4 --retry-all-errors --connect-timeout 20 -o "$WORK/gie-manifests.yaml" "https://github.com/kubernetes-sigs/gateway-api-inference-extension/releases/download/$GIE_VERSION/manifests.yaml" || fail "download $GIE_VERSION manifests.yaml"
   CRDS_APPLIED=1
   k apply --server-side -f "$WORK/gie-manifests.yaml" > "$WORK/crds.txt" 2>&1 || fail "apply CRDs: $(cat "$WORK/crds.txt")"
   k wait --for=condition=Established --timeout=60s crd/inferencepools.inference.networking.k8s.io > /dev/null || fail "InferencePool CRD not established"

@@ -71,7 +71,7 @@ if [[ -n "$HAVE_DOCKER" ]]; then
   PIDS+=("$PULL_PID")
   mkdir -p "$MODEL_DIR"
   ( set +e; if [[ ! -f "$MODEL_DIR/$MODEL_FILE" || "$(sha256_of "$MODEL_DIR/$MODEL_FILE")" != "$MODEL_SHA256" ]]; then
-      curl -fsSL --retry 3 -o "$MODEL_DIR/$MODEL_FILE.part" "https://huggingface.co/$MODEL_REPO/resolve/$MODEL_REVISION/$MODEL_FILE" && mv "$MODEL_DIR/$MODEL_FILE.part" "$MODEL_DIR/$MODEL_FILE"
+      curl -fsSL --retry 4 --retry-all-errors --connect-timeout 20 -o "$MODEL_DIR/$MODEL_FILE.part" "https://huggingface.co/$MODEL_REPO/resolve/$MODEL_REVISION/$MODEL_FILE" && mv "$MODEL_DIR/$MODEL_FILE.part" "$MODEL_DIR/$MODEL_FILE"
     fi; echo "$?" > "$WORK/model.exit" ) > "$WORK/model.log" 2>&1 &
   MODEL_PID="$!"
   PIDS+=("$MODEL_PID")
