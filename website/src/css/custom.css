@@ -48,11 +48,13 @@ html { scroll-behavior: smooth; }
 body { font-feature-settings: 'liga' 1, 'calt' 1; }
 
 /* ═══ SCROLL REVEAL ANIMATIONS ═══ */
-.reveal {
-  opacity: 0;
-  transform: translateY(40px);
-  transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1),
-              transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+@media (scripting: enabled) {
+  .reveal {
+    opacity: 0;
+    transform: translateY(40px);
+    transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1),
+                transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+  }
 }
 .reveal.revealed {
   opacity: 1;
@@ -449,7 +451,9 @@ img.category-card__icon { width: 2.2rem; height: 2.2rem; object-fit: contain; }
 .category-card__description { font-size: 0.85rem; color: #64748B; line-height: 1.55; }
 
 /* Stagger animation */
-.category-card.reveal { transform: translateY(30px); }
+@media (scripting: enabled) {
+  .category-card.reveal { transform: translateY(30px); }
+}
 .category-card.revealed { transform: translateY(0); }
 .category-card:nth-child(1) { transition-delay: 0.0s; }
 .category-card:nth-child(2) { transition-delay: 0.05s; }
