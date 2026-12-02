@@ -2,7 +2,7 @@
 title: "FinOps Interview Questions"
 sidebar_label: "Interview Questions"
 description: "20+ FinOps interview questions and answers covering optimization, cost allocation, and case studies"
-sidebar_position: 2
+sidebar_position: 3
 ---
 
 # FinOps Interview Questions and Answers

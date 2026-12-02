@@ -12,6 +12,7 @@ Manage and optimize cloud spending with FinOps practices and financial accountab
 | Topic | Description |
 |:------|:------------|
 | [Fundamentals](fundamentals.md) | FinOps principles, cost optimization, reserved instances, cost allocation, FinOps lifecycle |
+| [Cheat Sheet](cheatsheet.md) | Cost-allocation tags, CLI cost queries, FOCUS columns, and Savings Plans vs Reservations |
 | [Interview Questions](interview-questions.md) | 20+ Q&A covering strategy, optimization, and real-world scenarios |
 
 ## Key Concepts
