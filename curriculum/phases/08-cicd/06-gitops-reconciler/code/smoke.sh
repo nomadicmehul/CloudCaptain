@@ -388,6 +388,14 @@ for doc in re.split(r"(?m)^---[ \t]*$", open(sys.argv[1], encoding="utf-8").read
 open(sys.argv[2], "w", encoding="utf-8").write("\n---\n".join(kept) + "\n")
 print("  %d objects applied; left out %s" % (len(kept), ", ".join(dropped)))
 PY
+echo "Pre-pull Argo CD images into the kind node"
+mapfile -t ARGO_IMAGES < <(grep -oE 'image:[[:space:]]+[^[:space:]]+' "$WORK/argocd-core.yaml" | awk '{print $2}' | sort -u)
+[[ ${#ARGO_IMAGES[@]} -gt 0 ]] || fail "no images found in $WORK/argocd-core.yaml"
+NODE="${CTX#kind-}-control-plane"
+for image in "${ARGO_IMAGES[@]}"; do
+    for attempt in 1 2 3; do docker exec "$NODE" crictl pull "$image" >/dev/null && break; sleep $((attempt * 10)); done
+      docker exec "$NODE" crictl inspecti "$image" >/dev/null || fail "pull $image"
+done
 ARGO_APPLIED=1
 k create namespace argocd >/dev/null || fail "create namespace argocd"
 k -n argocd apply --server-side --force-conflicts -f "$WORK/argocd-core.yaml" > "$WORK/argocd-apply.txt" 2>&1 || fail "apply Argo CD: $(tail -20 "$WORK/argocd-apply.txt")"

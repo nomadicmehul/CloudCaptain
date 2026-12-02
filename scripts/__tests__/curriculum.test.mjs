@@ -8,7 +8,7 @@ import {spawnSync} from 'node:child_process';
 import {run, scaffold} from '../build-curriculum.mjs';
 import {parseMarkdown} from '../lib/markdown.mjs';
 import {discover, loadManifest, countTests} from '../lib/discover.mjs';
-import {validateLesson, validateGlobal} from '../lib/validate.mjs';
+import {validateLesson, validateGlobal, quizGuessWarnings} from '../lib/validate.mjs';
 import {buildModel, tutorIndex} from '../lib/emit.mjs';
 
 const here = path.dirname(url.fileURLToPath(import.meta.url));
@@ -78,6 +78,63 @@ test('wrong quiz stage counts are rejected', () => {
   fs.writeFileSync(quizFile, JSON.stringify(quiz));
   const {errors} = validateAll(dir);
   assert.ok(errors.some((e) => e.includes('expected 1 "pre"')), errors.join('\n'));
+});
+
+// Rewrites the first sample lesson's quiz: equal-length choices, the given answer
+// sequence, and the correct choice made strictly longest in the first `longest` questions.
+function guessableQuiz(dir, answers, longest = 0) {
+  const lesson = firstLessonDir(dir);
+  const quizFile = path.join(lesson, 'quiz.json');
+  const quiz = JSON.parse(fs.readFileSync(quizFile, 'utf8'));
+  assert.equal(quiz.questions.length, answers.length);
+  quiz.questions.forEach((q, i) => {
+    q.choices = ['first choice', 'other choice', 'third choice', 'final choice'];
+    q.answer = answers[i];
+    if (i < longest) q.choices[q.answer] += ' with more words';
+  });
+  fs.writeFileSync(quizFile, JSON.stringify(quiz));
+  const {phases, errors} = validateAll(dir);
+  const warnings = phases.flatMap((p) => p.lessons).find((l) => l.dir === lesson).warnings.filter((w) => w.startsWith('quiz.json'));
+  return {errors, warnings};
+}
+
+test('a quiz whose answers are spread and similar in length gets no guess warning', () => {
+  const {warnings} = guessableQuiz(tmpCurriculum(), [2, 0, 3, 1, 1, 0], 3);
+  assert.deepEqual(warnings, []);
+});
+
+test('a quiz where the correct choice is the longest in more than 60% of questions is warned about', () => {
+  const {errors, warnings} = guessableQuiz(tmpCurriculum(), [2, 0, 3, 1, 1, 0], 4);
+  assert.equal(warnings.length, 1, warnings.join('\n'));
+  assert.match(warnings[0], /strictly longest in 4 of 6 questions, .*\(warns above 60% of questions\)/);
+  assert.ok(!errors.some((e) => e.includes('strictly longest')), 'it is a warning, not an error');
+});
+
+test('the longest-answer rule scales with the question count', () => {
+  const q = (answer, longest) => ({choices: ['aaaa', 'bbbb', 'cccc'].map((c, i) => (longest && i === answer ? `${c}-longer` : c)), answer});
+  assert.match(quizGuessWarnings([q(0, true), q(1, true), q(2, false)]).join('\n'), /strictly longest in 2 of 3 questions/);
+  assert.deepEqual(quizGuessWarnings([q(0, true), q(1, false), q(2, false)]), []);
+});
+
+test('a quiz whose answers all use the same index is warned about once', () => {
+  const {warnings} = guessableQuiz(tmpCurriculum(), [2, 2, 2, 2, 2, 2]);
+  assert.deepEqual(warnings, ['quiz.json: every answer is index 2; spread the correct choices across positions']);
+});
+
+test('a quiz where one index answers more than half the questions is warned about', () => {
+  const {warnings} = guessableQuiz(tmpCurriculum(), [0, 1, 0, 3, 0, 0]);
+  assert.equal(warnings.length, 1, warnings.join('\n'));
+  assert.match(warnings[0], /index 0 is the answer in 4 of 6 questions \(warns when one index is used for more than half\)/);
+  assert.deepEqual(guessableQuiz(tmpCurriculum(), [0, 1, 0, 3, 0, 2]).warnings, [], 'half is not more than half');
+});
+
+test('quiz guess warnings are reported but do not fail --check', () => {
+  const dir = tmpCurriculum();
+  guessableQuiz(dir, [1, 1, 1, 1, 1, 1], 6);
+  const result = run({curriculum: dir, check: true, quiet: true});
+  assert.equal(result.ok, true, JSON.stringify(result.report, null, 2));
+  assert.match(result.report.text, /⚠ quiz\.json: every answer is index 1/);
+  assert.match(result.report.text, /⚠ quiz\.json: the correct choice is the strictly longest in 6 of 6 questions/);
 });
 
 test('too few tests and a dangling prerequisite are rejected', () => {

@@ -7,65 +7,65 @@
       "stage": "pre",
       "prompt": "`jq 'select(.status >= 500) | .path' access.jsonl` runs fine on a 20 GB file, but `jq -s 'map(select(.status >= 500))' access.jsonl` exhausts memory. Why?",
       "choices": [
-        "map() is implemented recursively and overflows the stack on long arrays",
-        "-s makes jq read the input as one string and parse it twice",
-        "Without -s jq handles one input value at a time and drops it; -s collects every value into one array before the filter runs, so memory grows with the file",
-        "select() buffers its outputs until the end of the input"
+        "map() is implemented recursively, so it overflows the C stack on an array of millions of records",
+        "-s makes jq read the whole input as one raw string and then parse that string a second time",
+        "Without -s jq drops each value after the filter; -s first collects every value into one array",
+        "select() inside map() buffers every output until it has seen the end of the input"
       ],
       "answer": 2,
-      "explanation": "jq's reader decodes one JSON value, runs the filter, prints the outputs and moves on. Slurp builds an array of all values first, which costs memory proportional to the input (several times its size). Use streaming filters, or reduce inputs, when you only need one pass."
+      "explanation": "jq's reader decodes one JSON value, runs the filter, prints the outputs and moves on. Slurp builds an array of all values first, which costs memory proportional to the input (several times its size). The problem is that array, not map() or select(), and -s parses JSON values, not one raw string. Use streaming filters, or reduce inputs, when you only need one pass."
     },
     {
       "id": "check-1",
       "stage": "check",
       "prompt": "In ministream and in jq, what does `.items[] | select(.n > 1) | .n` do with an input whose items are n = 1, 2, 3?",
       "choices": [
-        "Produces two outputs, 2 and 3: `.items[]` yields each element, select yields its input only when the condition is true, and the pipe feeds every output into the next stage",
-        "Produces one array [2, 3]",
-        "Produces true, false, false and then the numbers",
-        "Fails, because select needs an array as input"
+        "It produces a single array, [2, 3], because select filters the array it is given",
+        "It produces two outputs, 2 and 3, one per element that passes the select",
+        "It produces the booleans false, true, true, followed by the numbers that passed",
+        "It fails, because select expects a whole array as input, not one element at a time"
       ],
-      "answer": 0,
-      "explanation": "Every jq expression is a generator. `.items[]` produces three outputs, select produces its input or nothing, and the pipe is the loop. Wrap the whole expression in [ ] to collect the outputs into one array."
+      "answer": 1,
+      "explanation": "Every jq expression is a generator. `.items[]` produces three outputs, select produces its input when the condition is true and nothing otherwise, and the pipe feeds every output into the next stage. select never outputs the boolean itself and works on any value. Wrap the whole expression in [ ] to collect the outputs into one array."
     },
     {
       "id": "check-2",
       "stage": "check",
       "prompt": "A CSV row has `10` in field 1 and `9` in field 2. Which awk comparison is false?",
       "choices": [
+        "`$1 > \"9\"`",
         "`$1 > $2`",
-        "`$1 > 9`",
         "`$1 + 0 > \"9\" + 0`",
-        "`$1 > \"9\"`"
+        "`$1 > 9`"
       ],
-      "answer": 3,
-      "explanation": "Field values are numeric strings: compared with another numeric string or with a number they compare numerically, so the first three are true. A string constant on either side makes it a string comparison, and \"10\" sorts before \"9\" because \"1\" < \"9\". Add 0 to a value to force a number."
+      "answer": 0,
+      "explanation": "Field values are numeric strings: compared with another numeric string or with a number they compare numerically, and adding 0 forces a number, so the other three are true. A string constant on either side makes it a string comparison, and \"10\" sorts before \"9\" because \"1\" < \"9\"."
     },
     {
       "id": "check-3",
       "stage": "check",
       "prompt": "`awk -F, '{ $5 = int($5 / 1024) \"k\"; print }' access.csv` prints lines whose fields are separated by spaces instead of commas. Why?",
       "choices": [
-        "int() converts the whole record to numbers",
-        "Assigning a field rebuilds $0 by joining all fields with OFS, which defaults to a single space; set OFS = \",\" in BEGIN to keep commas",
-        "-F only applies to the first line",
-        "print always separates fields with spaces"
+        "int() converts the whole record to numbers, which drops the commas between the fields",
+        "Assigning a field rebuilds $0 by joining all fields with OFS, which defaults to a space",
+        "-F only applies to the first line, so every later line is split and rejoined on whitespace",
+        "print always separates fields with spaces, whatever FS or OFS is set to in BEGIN"
       ],
       "answer": 1,
-      "explanation": "set_field() in ministream does what every awk does: replace the field, then join the field list with OFS. The `$1 = $1` idiom uses this deliberately to convert separators."
+      "explanation": "set_field() in ministream does what every awk does: replace the field, then join the field list with OFS. Set OFS = \",\" in BEGIN to keep commas; print honours it, and -F applies to every line. The `$1 = $1` idiom uses this rebuild deliberately to convert separators."
     },
     {
       "id": "post-1",
       "stage": "post",
       "prompt": "A job runs `jq -c 'if .ok then .id else error(\"bad record\") end' events.jsonl > ids.txt` and checks `$?`. Record 15 is bad, the last record is good. What happens?",
       "choices": [
-        "jq stops at record 15 and exits 5",
-        "jq skips the bad record silently and exits 0",
-        "jq prints an error for record 15 on stderr, keeps going, and exits 0 because its exit status reflects only the last input; the job believes everything succeeded",
-        "jq refuses to start because error() is not allowed in if"
+        "jq stops at record 15, writes nothing more to ids.txt, and exits with status 5, so the job notices",
+        "jq refuses to start, because error() is not allowed inside an if-then-else branch",
+        "jq skips the bad record silently, with no message on stderr, and exits 0 at the end",
+        "It prints an error for record 15 on stderr, keeps going, and exits 0 from the last input"
       ],
-      "answer": 2,
-      "explanation": "jq reports runtime errors per input and continues; the exit status is set from the last input processed (verified with jq 1.8.1 in the smoke). ministream exits 1 if any record failed. In scripts, count stderr lines, use -e with a final check, or validate in a separate pass."
+      "answer": 3,
+      "explanation": "jq reports runtime errors per input on stderr and continues; the exit status is set from the last input processed (verified with jq 1.8.1 in the smoke), so the job believes everything succeeded. ministream exits 1 if any record failed. In scripts, count stderr lines, use -e with a final check, or validate in a separate pass."
     },
     {
       "id": "post-2",
@@ -73,12 +73,12 @@
       "prompt": "You need the ten most requested paths from 50 GB of access logs on a box with 2 GB of RAM. Which pipeline is safe?",
       "choices": [
         "`jq -s 'group_by(.path) | map({path: .[0].path, n: length}) | sort_by(-.n) | .[:10]'`",
-        "Load the file into a pandas DataFrame and call value_counts()",
-        "`jq -r .path | sort | uniq -c | sort -rn | head` only if the file fits in memory",
-        "`jq -r .path access.jsonl | sort | uniq -c | sort -rn | head`, or `awk '{ n[$1]++ } END { for (p in n) print n[p], p }'` on the paths: jq streams, sort spills to temporary files, and awk keeps one entry per distinct path"
+        "Load the whole file into a pandas DataFrame, then call `value_counts()` on the path column",
+        "`jq -r .path access.jsonl | sort | uniq -c | sort -rn | head`, since sort spills to disk",
+        "The same `jq -r .path | sort | uniq -c` pipeline, but only if the file fits in memory"
       ],
-      "answer": 3,
-      "explanation": "Streaming jq holds one record, sort does an external merge sort with temporary files, and uniq -c holds one line. An awk array holds one entry per distinct key, which for paths is small. Slurping 50 GB, or loading it into a DataFrame, needs many times the file size in memory."
+      "answer": 2,
+      "explanation": "Streaming jq holds one record, sort does an external merge sort with temporary files, and uniq -c holds one line, so the pipeline works whatever the file size. An awk array (`n[$1]++`) on the paths also works, because it holds one entry per distinct path. Slurping 50 GB, or loading it into a DataFrame, needs many times the file size in memory."
     }
   ]
 }

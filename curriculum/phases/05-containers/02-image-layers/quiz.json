@@ -6,59 +6,79 @@
       "id": "pre-1",
       "stage": "pre",
       "prompt": "You COPY a secret into an image in one Dockerfile line and `rm` it in the next line. Is the secret still in the image?",
-      "choices": ["No, rm removes it from the image", "Yes, it is still in the earlier layer; the later layer only hides it", "Only if the image is pushed to a registry", "Only on Windows"],
+      "choices": [
+        "No: the rm deletes the file from every layer while the image is built",
+        "Yes: the earlier layer keeps it; the later layer only hides it",
+        "Only once the image is pushed, since registries keep every past layer",
+        "No: BuildKit merges the adjacent COPY and RUN layers and drops the file"
+      ],
       "answer": 1,
-      "explanation": "Each instruction adds a layer. A later layer records a whiteout that hides the file in the merged view, but the bytes stay in the earlier layer and ship with the image."
+      "explanation": "Each instruction adds a layer. A later layer records a whiteout that hides the file in the merged view, but the bytes stay in the earlier layer and ship with the image, local or pushed. BuildKit does not merge the two layers."
     },
     {
       "id": "check-1",
       "stage": "check",
       "prompt": "What identifies a layer inside an image?",
-      "choices": ["Its position in the Dockerfile", "The SHA-256 digest of its content", "A random UUID assigned by the daemon", "The image tag"],
-      "answer": 1,
-      "explanation": "Layers are content-addressed. Two images built from the same base share the same layer digests, which is why pulls and pushes skip layers that already exist."
+      "choices": [
+        "Its position in the Dockerfile, counted from the FROM line",
+        "A random UUID that the daemon assigns when it builds the layer",
+        "The image tag plus the index of the layer in the manifest",
+        "The SHA-256 digest of the layer's content"
+      ],
+      "answer": 3,
+      "explanation": "Layers are content-addressed. Two images built from the same base share the same layer digests, which is why pulls and pushes skip layers that already exist. Positions, random ids and tags would not let two images share a layer."
     },
     {
       "id": "check-2",
       "stage": "check",
       "prompt": "You change one line in your application code. Why does `RUN pip install -r requirements.txt` rerun if COPY . . comes before it?",
       "choices": [
-        "pip always reruns",
-        "The cache is invalidated top-down: once a layer's input changes, every later instruction is rebuilt",
-        "Docker compares timestamps, not content",
-        "Because requirements.txt changed"
+        "pip install always reruns, because Docker never caches RUN steps",
+        "Docker compares file timestamps, and the COPY gave each file a new mtime",
+        "Cache is a prefix match: once one layer changes, every later step reruns",
+        "Docker hashes the whole build context once and redoes every step if it changed"
       ],
-      "answer": 1,
-      "explanation": "Build cache is a prefix match on the layer chain. Copy dependency manifests first, install, then copy the rest of the source so code edits do not bust the install layer."
+      "answer": 2,
+      "explanation": "Build cache is a prefix match on the layer chain: the COPY . . layer changed, so every instruction after it is rebuilt. RUN steps are cached normally, and the cache works on content, not timestamps. Copy dependency manifests first, install, then copy the rest of the source so code edits do not bust the install layer."
     },
     {
       "id": "check-3",
       "stage": "check",
       "prompt": "In the audit tool, what does a `.wh.` entry inside a layer tarball mean?",
-      "choices": ["A hard link", "A file that must be made writable", "A whiteout: the path with that name from lower layers is hidden", "A compressed file"],
-      "answer": 2,
-      "explanation": "OverlayFS-style whiteouts are how a read-only layer stack expresses deletion. `.wh..wh..opq` hides an entire directory from lower layers."
+      "choices": [
+        "A whiteout: it hides that path from the layers below it",
+        "A hard link to a file of the same name in a lower layer",
+        "A file the runtime must copy up into the writable layer",
+        "A compressed file that overlayfs unpacks on its first read"
+      ],
+      "answer": 0,
+      "explanation": "OverlayFS-style whiteouts are how a read-only layer stack expresses deletion. `.wh.name` hides one path and `.wh..wh..opq` hides an entire directory from lower layers. Hard links and regular files are stored as normal tar members."
     },
     {
       "id": "post-1",
       "stage": "post",
       "prompt": "Which change removes a secret from an image for good?",
       "choices": [
-        "Adding RUN rm after the COPY",
-        "Rebuilding so the secret is never written to a layer (build secrets or a multi-stage build), then re-pushing under a new digest",
-        "Running docker image prune",
-        "Changing the tag"
+        "Add `RUN rm` after the COPY, then push the image again under the same tag",
+        "Run `docker image prune -a` on the build host and on every node that pulled it",
+        "Rebuild so no layer ever holds it (secret mount or multi-stage), then re-push",
+        "Retag the image so that no tag points at the old digest any more, then push"
       ],
-      "answer": 1,
-      "explanation": "Only layers that never contained the secret are safe. Rotate the secret too: anyone who pulled the old digest has it."
+      "answer": 2,
+      "explanation": "Only layers that never contained the secret are safe. A later rm only adds a whiteout, prune only cleans local disks, and a retag leaves the old digest pullable by anyone who knows it. Rotate the secret too: anyone who pulled the old digest has it."
     },
     {
       "id": "post-2",
       "stage": "post",
       "prompt": "A container writes 2 GB of logs to /var/log inside itself. Where do those bytes live?",
-      "choices": ["In the image's top layer", "In the container's thin writable layer, which is discarded when the container is removed", "In the registry", "In the Dockerfile"],
+      "choices": [
+        "In the image's top layer, which grows as the container writes to it",
+        "In the container's writable layer, discarded when it is removed",
+        "In the host's journald, because Docker redirects writes to /var/log",
+        "In the lowest layer that already has /var/log, changed in place"
+      ],
       "answer": 1,
-      "explanation": "Images are read-only. Each container gets a writable layer on top; `docker commit` would freeze it into a new image layer, which is how accidental multi-GB images are born."
+      "explanation": "Image layers are read-only and are never changed in place. Each container gets a thin writable layer on top, and that is where its writes land. Docker's logging driver captures stdout and stderr, not files. `docker commit` would freeze the writable layer into a new image layer, which is how accidental multi-GB images are born."
     }
   ]
 }

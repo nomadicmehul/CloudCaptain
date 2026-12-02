@@ -7,78 +7,78 @@
       "stage": "pre",
       "prompt": "An origin sends `Cache-Control: no-cache` on its HTML pages. What does a cache that follows RFC 9111 do with them?",
       "choices": [
-        "It never stores them",
-        "It stores them, but sends a conditional request to the origin before every reuse and serves the stored body on a 304",
-        "It stores them and reuses them for a default lifetime",
-        "Only browsers may store them; shared caches must not"
+        "It never stores them anywhere, so every request for the page becomes a full download from the origin",
+        "It stores them and reuses them for a heuristic default lifetime before asking the origin again",
+        "Only browsers may store them; shared caches such as CDNs and proxies must pass them through without storing",
+        "It stores them, but revalidates with the origin before every reuse and serves the stored body on a 304"
       ],
-      "answer": 1,
-      "explanation": "no-cache means store but revalidate before each use; with an ETag that costs one 304 per request instead of a full download. Keeping a response out of every cache is no-store. nginx is the exception you will meet: it treats no-cache as do-not-store."
+      "answer": 3,
+      "explanation": "no-cache means store but revalidate before each use; with an ETag that costs one 304 per request instead of a full download. It applies to every cache, shared or private, and it rules out reuse without asking. Keeping a response out of every cache is no-store, and keeping it out of shared caches is private. nginx is the exception you will meet: it treats no-cache as do-not-store."
     },
     {
       "id": "check-1",
       "stage": "check",
       "prompt": "minicache answers a request with `X-Cache-Status: REVALIDATED` and `Cache-Status: minicache; fwd=stale; fwd-status=304; ttl=60`. What happened?",
       "choices": [
-        "The origin was down and stale-if-error allowed the old copy",
-        "The origin sent a new 200 that replaced the stored copy",
-        "The copy was fresh and served without contacting the origin",
-        "The stored copy was stale; minicache sent If-None-Match with its ETag, the origin answered 304, the 304's headers were merged into the copy and the stored body was served with a fresh 60-second lifetime"
+        "The origin was down, and stale-if-error allowed minicache to serve the old copy for another 60 seconds",
+        "The origin sent a new 200 that replaced the stored copy, and the new copy is fresh for 60 seconds",
+        "The copy was stale; If-None-Match got a 304, so the stored body was served with a fresh 60 s lifetime",
+        "The copy was still fresh and was served without contacting the origin; 60 seconds of it remain"
       ],
-      "answer": 3,
-      "explanation": "fwd=stale says why the request went to the origin, fwd-status=304 what came back. A new 200 would be EXPIRED with stored, a fresh copy HIT with no fwd, and stale-if-error STALE with detail=\"stale-if-error\"."
+      "answer": 2,
+      "explanation": "fwd=stale says why the request went to the origin, fwd-status=304 what came back. minicache sent If-None-Match with its ETag, merged the 304's headers into the stored copy and served the stored body. A new 200 would be EXPIRED with stored, a fresh copy HIT with no fwd, and stale-if-error STALE with detail=\"stale-if-error\"."
     },
     {
       "id": "check-2",
       "stage": "check",
       "prompt": "Product pages carry `Cache-Control: public, max-age=300` and `Vary: Accept-Encoding, User-Agent`. The CDN's hit ratio for them is 3%. Why?",
       "choices": [
-        "Every distinct User-Agent string is its own variant, so almost every request is a vary-miss even though the page is the same for all of them",
-        "public is ignored when Vary is present",
-        "Accept-Encoding cannot be used in Vary",
-        "Vary disables caching in CDNs"
+        "`public` is ignored when Vary is present, so the CDN treats the pages as private to one user",
+        "Every distinct User-Agent string is its own variant, so nearly every request is a vary-miss",
+        "Accept-Encoding cannot appear in Vary, so the CDN rejects the header and stores nothing at all",
+        "CDNs refuse to cache any response that carries Vary, so the 3% are only revalidation hits"
       ],
-      "answer": 0,
-      "explanation": "The secondary key stores the request's User-Agent value with each copy, and there are thousands of distinct values. Drop User-Agent from Vary, or vary on a small normalised header (such as a device class) that the edge computes."
+      "answer": 1,
+      "explanation": "The secondary key stores the request's User-Agent value with each copy, and there are thousands of distinct values, even though the page is the same for all of them. Vary on Accept-Encoding is normal and cheap, and Vary does not cancel `public` or turn caching off. Drop User-Agent from Vary, or vary on a small normalised header (such as a device class) that the edge computes."
     },
     {
       "id": "check-3",
       "stage": "check",
       "prompt": "A response with `max-age=60`, `Date: 09:59:30` and no `Age` header reaches a cache at 10:00:00 (the request took no measurable time). At 10:00:40 another request asks for it. What does the cache do?",
       "choices": [
-        "Serves it as a hit with Age: 40",
-        "Serves it as a hit with Age: 70, because Age matters only to browsers",
-        "Treats it as stale: its current age is 70 seconds because the 30 seconds between Date and arrival count as apparent age, so it revalidates",
-        "Refuses to store such a response, because Date must equal the arrival time"
+        "Revalidates: the 30 s between Date and arrival count as apparent age, so its age is 70 s, over 60",
+        "Serves it as a hit with Age: 40, because the cache counts age from the moment the response arrived",
+        "Serves it as a hit with Age: 70, because Age only matters to browsers and not to shared caches",
+        "Refuses to store such a response at all, because Date must equal the cache's own arrival time"
       ],
-      "answer": 2,
-      "explanation": "RFC 9111 computes apparent_age = response_time - Date = 30, then adds the 40 seconds of resident time. A skewed origin clock therefore makes responses look older, never younger: the formula prefers revalidating early to serving something too old."
+      "answer": 0,
+      "explanation": "RFC 9111 computes apparent_age = response_time - Date = 30, then adds the 40 seconds of resident time, so the current age is 70 and the copy is stale. A skewed origin clock therefore makes responses look older, never younger: the formula prefers revalidating early to serving something too old. Date and arrival time rarely match, and that is no reason to refuse storage."
     },
     {
       "id": "post-1",
       "stage": "post",
       "prompt": "nginx caches a page sent with `Cache-Control: max-age=60, stale-if-error=600`. It has expired and the single upstream now answers 503. `proxy_cache_use_stale` is not set. What does the client get?",
       "choices": [
-        "The stale copy, because stale-if-error=600 allows it",
-        "A 504 that nginx generates itself",
-        "The origin's 503: nginx applies the header's stale-if-error to connection errors and timeouts only, and serving stale on a 503 needs proxy_cache_use_stale http_503",
-        "An empty 200"
+        "The stale copy, because the response's own stale-if-error=600 allows it for ten minutes past expiry",
+        "A 504 that nginx generates itself, because the upstream's 503 counts as a failed upstream",
+        "The origin's 503: nginx honours the header's stale-if-error only for connection errors and timeouts",
+        "An empty 200, since nginx drops the expired copy's body but keeps its status line and headers"
       ],
       "answer": 2,
-      "explanation": "In ngx_http_upstream.c the header's error window is checked in the path for failed connections, while upstream status codes go through a check of proxy_cache_use_stale alone. minicache, following RFC 5861, serves the stale copy in both cases; the smoke test shows the difference on a running nginx."
+      "explanation": "In ngx_http_upstream.c the header's error window is checked in the path for failed connections, while upstream status codes go through a check of proxy_cache_use_stale alone, so serving stale on a 503 needs proxy_cache_use_stale http_503. nginx passes the origin's 503 through rather than inventing a status. minicache, following RFC 5861, serves the stale copy in both cases; the smoke test shows the difference on a running nginx."
     },
     {
       "id": "post-2",
       "stage": "post",
       "prompt": "Thousands of clients request the home page in the second its cached copy expires, and the origin falls over. Which change at the cache keeps the origin at one request?",
       "choices": [
-        "Vary: Cookie, so each client gets its own copy",
-        "A longer max-age alone",
-        "Cache-Control: no-cache on the home page",
-        "stale-while-revalidate on the response, so one background refresh runs while everyone gets the stale copy, plus request collapsing (proxy_cache_lock) for true misses"
+        "Vary: Cookie on the home page, so each client gets its own copy and expiries spread out over time",
+        "stale-while-revalidate for one background refresh while all get the stale copy, plus proxy_cache_lock",
+        "A longer max-age alone, so the copy expires less often and the origin sees far fewer requests",
+        "Cache-Control: no-cache on the home page, so clients revalidate a little at a time instead of at once"
       ],
-      "answer": 3,
-      "explanation": "A longer max-age only moves the stampede; no-cache and Vary: Cookie send even more traffic to the origin. Serving stale while one refresh runs removes the expiry stampede, and collapsing removes the cold-miss one, as long as the response is storable."
+      "answer": 1,
+      "explanation": "A longer max-age only moves the stampede; no-cache and Vary: Cookie send even more traffic to the origin. Serving stale while one refresh runs removes the expiry stampede, and request collapsing (proxy_cache_lock) removes the cold-miss one, as long as the response is storable."
     }
   ]
 }

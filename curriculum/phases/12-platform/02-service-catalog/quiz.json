@@ -7,78 +7,78 @@
       "stage": "pre",
       "prompt": "payments-api's catalog-info.yaml says dependsOn: [resource:payments-db]. The payments-db descriptor says nothing about payments-api. Can the catalog answer \"what depends on payments-db\"?",
       "choices": [
-        "No: only the side that declares the dependency knows about it",
-        "Only if payments-db also lists dependencyOf: [component:payments-api]",
-        "Yes: the catalog stores the relation in both directions, dependsOn on payments-api and dependencyOf on payments-db",
-        "Only through a full-text search for the string payments-db"
+        "No: only the side that declares the dependency in its YAML can be queried for it",
+        "Only if payments-db also lists dependencyOf: [component:payments-api] in its spec",
+        "Only through a full-text search for payments-db across every catalog-info.yaml",
+        "Yes: the catalog stores each relation both ways, so payments-db gets dependencyOf"
       ],
-      "answer": 2,
-      "explanation": "The catalog derives a pair of relations from each reference: the declaring entity gets dependsOn and the target gets dependencyOf. Only one side writes YAML; both sides can be queried."
+      "answer": 3,
+      "explanation": "The catalog derives a pair of relations from each reference: the declaring entity gets dependsOn and the target gets dependencyOf. Only one side writes YAML; both sides can be queried, so payments-db needs no extra field and no text search is involved."
     },
     {
       "id": "check-1",
       "stage": "check",
       "prompt": "A Component in metadata.namespace: payments has spec.owner: payments-team. The team is defined as a Group named payments-team with no namespace. What does the catalog do?",
       "choices": [
-        "It resolves the owner to group:payments/payments-team, which does not exist, so the component is accepted with an owner that points nowhere",
-        "It rejects the component because the owner does not exist",
-        "It resolves the owner to group:default/payments-team, because references default to the default namespace",
-        "It searches every namespace for a group called payments-team"
+        "Rejects the component at validation, because the owner group cannot be found",
+        "Resolves it to group:default/payments-team, since references default to default",
+        "Searches every namespace for a group named payments-team and uses the first match",
+        "Resolves it to group:payments/payments-team, which does not exist, and accepts it"
       ],
-      "answer": 0,
-      "explanation": "A reference without a namespace inherits the referring entity's namespace. Existence is not checked at validation time, so the entity is accepted and the ownership edge is broken; only a broken-reference check finds it. Write owner: group:default/payments-team."
+      "answer": 3,
+      "explanation": "A reference without a namespace inherits the referring entity's namespace, not `default`, and the catalog does not search other namespaces. Existence is not checked at validation time, so the entity is accepted and the ownership edge points nowhere; only a broken-reference check finds it. Write owner: group:default/payments-team."
     },
     {
       "id": "check-2",
       "stage": "check",
-      "prompt": "fx-rates declares spec.owner: system:payments. It passes validation. What does the catalog show as its owner?",
+      "prompt": "fx-rates declares spec.owner: system:payments. It passes validation. What does the Backstage catalog record as its owner?",
       "choices": [
-        "The payments System, which counts as owner",
-        "The owner of the payments System, inherited automatically",
-        "An error, because owner must be a Group",
-        "Nothing: ownedBy only accepts a Group or User, so the relation is dropped and the owner field is empty"
+        "The payments System itself, since any entity kind in the catalog can be an owner",
+        "The owner of the payments System, which Backstage copies onto the component",
+        "No owner: ownedBy only accepts a Group or User, so the relation is dropped",
+        "A broken-reference error on the entity page, because owner must name a Group"
       ],
-      "answer": 3,
-      "explanation": "The owner field's allowed kinds are Group and User. The reference parses, so the entity is valid, but the model-driven processor emits no ownedBy relation for a System. minicatalog reports it as a dropped relation so it does not go unnoticed."
+      "answer": 2,
+      "explanation": "The owner field's allowed kinds are Group and User. The reference parses, so the entity is valid, but the model-driven processor emits no ownedBy relation for a System and the owner field stays empty. Backstage does not copy the System's owner and shows no error. minicatalog reports it as a dropped relation so it does not go unnoticed."
     },
     {
       "id": "check-3",
       "stage": "check",
       "prompt": "A scorecard has bronze (owner, system), silver (runbook, on-call) and gold (SLO, docs, current template). A service passes owner, system, on-call, SLO, docs and the template rule, but has no runbook link. What level does it reach?",
       "choices": [
-        "Gold, because six of seven rules pass",
-        "Bronze, because a level needs every rule of that level and of all levels below it",
-        "Silver, because on-call passes",
-        "None, because one rule failed"
+        "Gold, because six of its seven rules pass and the score is above 85%",
+        "Silver, because on-call passes and a level needs most of its own rules",
+        "Bronze: a level needs every rule of that level and of all levels below it",
+        "None, because a single failed rule anywhere drops the service out of every level"
       ],
-      "answer": 1,
-      "explanation": "Levels are cumulative gates. The missing runbook fails silver, so the service stays at bronze whatever its score. That is why a CI gate should check the level, not the percentage."
+      "answer": 2,
+      "explanation": "Levels are cumulative gates. The missing runbook fails silver, so the service stays at bronze whatever its score; passing on-call is not enough, and the bronze rules still pass. That is why a CI gate should check the level, not the percentage."
     },
     {
       "id": "post-1",
       "stage": "post",
       "prompt": "Yesterday's export had component:default/legacy-billing from payments-api/catalog-info.yaml. Today that file is still registered but no longer contains the entity. What is legacy-billing now?",
       "choices": [
-        "Deleted automatically with the next refresh, in every configuration",
-        "A conflict, because two files defined it",
-        "A broken reference",
-        "An orphan: its source no longer produces it, so Backstage marks it backstage.io/orphan and keeps it unless orphans are configured to be deleted"
+        "An orphan: marked backstage.io/orphan and kept unless orphans are set to be deleted",
+        "Deleted at the next refresh, because the catalog mirrors exactly what its files say",
+        "A conflict, because the entity was defined in one file yesterday and in none today",
+        "A broken reference, because other entities may still point at legacy-billing"
       ],
-      "answer": 3,
-      "explanation": "An orphan is an entity whose parent no longer emits it. Backstage keeps orphans by default so that a bad commit does not delete half the catalog, and flags them so someone can unregister them or restore the descriptor."
+      "answer": 0,
+      "explanation": "An orphan is an entity whose parent no longer emits it. Backstage keeps orphans by default so that a bad commit does not delete half the catalog, and flags them so someone can unregister them or restore the descriptor. A conflict is a second definition of the same entity, and a broken reference names an entity that does not exist, while an orphan is still in the catalog."
     },
     {
       "id": "post-2",
       "stage": "post",
       "prompt": "payments-db goes down. payments-api depends on it and provides the payments-api API, which checkout-web consumes. Which walk finds checkout-web?",
       "choices": [
-        "ownedBy from payments-db to its team, then ownerOf",
-        "dependsOn from payments-db",
-        "dependencyOf from payments-db to payments-api, providesApi to the API, then apiConsumedBy to checkout-web",
-        "partOf from payments-db to its System, then hasPart"
+        "dependencyOf to payments-api, providesApi to its API, apiConsumedBy to checkout-web",
+        "ownedBy from payments-db to its team, then ownerOf to every entity that team owns",
+        "dependsOn from payments-db to what it needs, then the consumesApi edges from there",
+        "partOf from payments-db to its System, then hasPart to list everything in the System"
       ],
-      "answer": 2,
-      "explanation": "The blast radius follows reverse dependency edges: who depends on me (dependencyOf), which APIs those dependents provide (providesApi) and who consumes them (apiConsumedBy). Walking the System would list everything in it, including entities that keep working."
+      "answer": 0,
+      "explanation": "The blast radius follows reverse dependency edges: who depends on me (dependencyOf), which APIs those dependents provide (providesApi) and who consumes them (apiConsumedBy). dependsOn walks the wrong way, toward what the database needs. Walking the owner or the System lists entities by team or grouping, including ones that keep working."
     }
   ]
 }

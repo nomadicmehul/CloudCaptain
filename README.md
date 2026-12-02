@@ -116,6 +116,8 @@ The site's **Captain's Bridge** reading mode tracks progress per section, and [/
 
 ## Run it locally
 
+Needs Node.js 22 or newer (the version in [`.nvmrc`](./.nvmrc)).
+
 ```bash
 git clone https://github.com/nomadicmehul/CloudCaptain.git
 cd CloudCaptain/website

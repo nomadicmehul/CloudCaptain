@@ -26,6 +26,8 @@ Docs and homepage data need only Node. Lesson work also needs Python or Bash, de
 
 ## Quick Start
 
+You need Node.js 22 or newer (the version in [`.nvmrc`](./.nvmrc)) and npm.
+
 ```bash
 # 1. Fork and clone
 git clone https://github.com/<your-username>/CloudCaptain.git
@@ -93,7 +95,7 @@ npm run build
 npm run typecheck
 ```
 
-- **Smoke:** put the Linux-only Build It steps and the Use It commands in `code/smoke.sh` and list it as `"smoke": "bash code/smoke.sh"` in `lesson.json`. `lesson-smoke.yml` runs it on Ubuntu with Docker, kind and OpenTofu on PRs that touch `curriculum/` or `scripts/`, and it can take up to ~15 minutes. Capstones (`--type Capstone`, phase 16) use `starter/`, `solution/` and `grader/` instead of `code/`; see `LESSON_TEMPLATE.md`.
+- **Smoke:** put the Linux-only Build It steps and the Use It commands in `code/smoke.sh` and list it as `"smoke": "bash code/smoke.sh"` in `lesson.json`. `lesson-smoke.yml` runs it on Ubuntu with Docker, kind and OpenTofu. On a PR it runs only the phases the PR changes (all of them when `scripts/` changes), and a phase can take up to ~15 minutes. Capstones (`--type Capstone`, phase 16) use `starter/`, `solution/` and `grader/` instead of `code/`; see `LESSON_TEMPLATE.md`.
 - **A whole phase:** `npm run curriculum:test -- --all --smoke --phase=<phase-slug>` runs every smoke script in one phase. `npm run curriculum:test -- --all` runs every lesson's tests.
 - **Generator tests:** `npm run curriculum:unit` runs the unit tests for the scripts in `scripts/`. Run it if you change them.
 - Set `"status": "published"` in `lesson.json` when the lesson is ready (`draft` is excluded from production builds). Add its id to a learning path in `curriculum/manifest.json` if it belongs to one. Never edit `sidebars.curriculum.ts`; it is generated.
@@ -113,6 +115,17 @@ These come from [`AGENTS.md`](./AGENTS.md):
 - `last_verified` in `lesson.json` is the date the commands last ran against current tool versions. Set it only after `smoke.sh` has passed.
 - Tracked tool versions live in `curriculum/versions.json` (refreshed weekly by `versions-weekly.yml`). Use `<ToolVersion name="kubernetes" />` in a lesson instead of typing a version number.
 - Retired, removed or relicensed tech is listed in `curriculum/deprecations.json` with a replacement. The validator warns when a lesson or Reference doc mentions one without a note. Check with `node ../scripts/build-curriculum.mjs --deprecations` from `website/`.
+
+#### Linting lesson code
+
+The PR Check `lint` job runs ShellCheck (`--severity=warning`) on every `.sh` file and `ruff check --select F,E9` on the Python in `curriculum/`, `scripts/` and `skills/`. Run the same thing from the repo root before you push:
+
+```bash
+brew install shellcheck              # or apt install shellcheck; CI pins v0.11.0
+RUFF="pipx run ruff==0.17.5" scripts/lint-code.sh
+```
+
+Fix what it finds instead of silencing it: lesson code has no comments, so do not add inline `# shellcheck disable` or `# noqa` lines. Deliberately broken examples a lesson teaches with (such as `04-scripting/01-robust-bash/code/fixtures/bad/`) are excluded in `scripts/lint-code.sh` and `ruff.toml`; add new ones there.
 
 ### Homepage Content (JSON Data)
 
@@ -226,6 +239,7 @@ Sharing your card is the best way to help more people find the project, so pleas
 
 Blank issues are turned off. Pick the template that fits: bug report, feature request, new lesson, new resource, or outdated content.
 
+- **Stuck on a lesson?** Ask in [Discussions → Q&A](https://github.com/nomadicmehul/CloudCaptain/discussions/categories/q-a), and name the lesson (for example `containers/process-isolation`) and what you ran.
 - **Questions, ideas and general discussion** go to [GitHub Discussions](https://github.com/nomadicmehul/CloudCaptain/discussions), not to issues.
 - Check existing issues first, and check spelling and grammar.
 - If you're sure your contribution meets the guidelines, go ahead and create a PR.

@@ -10,7 +10,7 @@
  *   node scripts/build-curriculum.mjs --scaffold <phase-dir> <lesson-slug> [--type Build|Learn|Capstone] [--langs python,bash] [--title "..."] [--minutes 60]
  *   node scripts/build-curriculum.mjs --help     print this help
  *
- * Zero dependencies. Node >= 20.
+ * Zero dependencies. Node >= 22.
  */
 import fs from 'node:fs';
 import path from 'node:path';

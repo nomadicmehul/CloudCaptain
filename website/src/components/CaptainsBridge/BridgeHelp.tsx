@@ -10,7 +10,7 @@ const SHORTCUTS: Array<{keys: string; desc: string}> = [
   {keys: 'gg', desc: 'Jump to top'},
   {keys: 'G', desc: 'Jump to bottom'},
   {keys: 'f', desc: 'Toggle focus mode (dims other paragraphs)'},
-  {keys: 't', desc: 'Toggle right rail (Contents / Commands / Concepts)'},
+  {keys: 't', desc: 'Toggle right rail (Contents / Commands / Lesson)'},
   {keys: 'm', desc: 'Mark current section as read'},
   {keys: 'n', desc: 'Next doc in path'},
   {keys: 'p', desc: 'Previous doc in path'},
@@ -48,7 +48,7 @@ export default function BridgeHelp({onClose}: Props): JSX.Element {
           ))}
         </div>
         <footer className={styles.helpFooter}>
-          Tip: right-rail tabs auto-extract <strong>Commands</strong> and <strong>Concepts</strong> from the page.
+          Tip: right-rail tabs auto-extract <strong>Commands</strong> from the page and show the <strong>Lesson</strong> rail on lesson pages.
           Read-progress is saved per page in your browser.
         </footer>
       </div>

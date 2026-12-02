@@ -1094,7 +1094,7 @@ def scenario_quarantine(cluster: Cluster) -> Obj:
 
 
 def scenario_gc(cluster: Cluster) -> Obj:
-    k, api = cluster.kubectl, cluster.api
+    api = cluster.api
     serve(cluster, "web", "web:1.0", 2)
     serve(cluster, "db", "db:1.0", 1)
     api.delete("Deployment", "default", "web")

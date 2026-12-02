@@ -7,78 +7,78 @@
       "stage": "pre",
       "prompt": "A vLLM Deployment has an HPA on CPU at 70%. During a traffic spike, time to first token rises from 0.3 s to 40 s while `kubectl get hpa` shows `cpu: 31%/70%`. Why does it not scale?",
       "choices": [
-        "The HPA's 15-second sync period is too long to see the spike",
-        "metrics-server cannot read the CPU of pods that use a GPU",
-        "The HPA ignores pods that request an extended resource such as nvidia.com/gpu",
-        "The pod's CPU is mostly one engine loop that is busy as soon as anything runs; waiting requests add almost no CPU, so utilisation plateaus below the target while the queue grows"
+        "The HPA's 15-second sync period is too slow to notice a spike that builds in seconds",
+        "metrics-server cannot read the CPU of a pod that has a GPU attached, so the value reads low",
+        "The engine loop keeps one core busy once anything runs; waiting requests add almost no CPU",
+        "The HPA leaves out pods that request an extended resource such as `nvidia.com/gpu`"
       ],
-      "answer": 3,
-      "explanation": "Decode is bound by GPU memory bandwidth and concurrency by KV capacity; neither shows up in pod CPU. The queue is visible only in the server's own metrics: vllm:num_requests_waiting, llamacpp:requests_deferred or sglang:num_queue_reqs."
+      "answer": 2,
+      "explanation": "The pod's CPU is mostly one engine loop that is busy as soon as anything runs, so utilisation plateaus below the target while the queue grows. Decode is bound by GPU memory bandwidth and concurrency by KV capacity; neither shows up in pod CPU. The HPA did read 31%, so the sample exists and the pod is counted, and a spike that lasts minutes is not hidden by a 15-second period. The queue is visible only in the server's own metrics: vllm:num_requests_waiting, llamacpp:requests_deferred or sglang:num_queue_reqs."
     },
     {
       "id": "check-1",
       "stage": "check",
       "prompt": "Three ready vLLM replicas report running + waiting of 10, 14 and 12. The HPA has an AverageValue target of 4 per replica and the default behavior. What does it set this period?",
       "choices": [
-        "9, because ceil(36 / 4) = 9",
-        "3, because each replica is still within its batch limit",
-        "7: the raw recommendation is 9, but the default scale-up policy allows at most doubling or four more pods per 15 s, whichever is more, so 9 comes a period later if the load holds",
-        "12, one replica per three requests"
+        "9: ceil(36 / 4) = 9, and the 0.1 tolerance is the only thing that could hold it back",
+        "6: the default policy only lets the count double per 15 s, so from 3 the most is 6",
+        "3: every replica is still within its batch limit, so the HPA keeps the count it has",
+        "7: the raw answer is 9, but a step may only double or add four, whichever is more"
       ],
-      "answer": 2,
-      "explanation": "desired = ceil(total / target) = 9, the ratio 36 / (3 x 4) = 3 is far outside the 0.1 tolerance, and the scale-up limit from 3 is max(6, 7) = 7. infscale prints the same three steps."
+      "answer": 3,
+      "explanation": "desired = ceil(total / target) = 9, the ratio 36 / (3 x 4) = 3 is far outside the 0.1 tolerance, and the default scale-up policy allows doubling or four more pods per 15 s, whichever is more: max(6, 7) = 7. The doubling alone would give 6, but the four-pod policy is larger here. 9 comes a period later if the load holds. The batch limit plays no part; the HPA only compares the metric with the target. infscale prints the same three steps."
     },
     {
       "id": "check-2",
       "stage": "check",
       "prompt": "Load stops at 10:00. With the default HPA behavior, the last recommendation above 1 was 6, at 09:58. When can the Deployment go back to 1 replica?",
       "choices": [
-        "Around 10:03: scale-down goes only to the highest recommendation in the last 300 s, and the 6 from 09:58 stays in that window until then",
-        "At the next 15-second sync after the queue empties",
-        "After KEDA's cooldownPeriod, which applies to every scale-down",
-        "Never: the HPA does not scale below the peak it reached"
+        "Around 10:03, once the 6 from 09:58 has left the 300-second scale-down window",
+        "At the next 15-second sync after the queue empties, since the metric then reads 0",
+        "After KEDA's cooldownPeriod of 300 s, which applies to every scale-down step",
+        "Never on its own: the HPA does not scale below the highest count it reached"
       ],
       "answer": 0,
-      "explanation": "The scale-down stabilisation window keeps the maximum of the stored recommendations. KEDA's cooldownPeriod applies only to the last step from 1 to 0; between 1 and N the HPA that KEDA generates decides, under its own window."
+      "explanation": "The scale-down stabilisation window keeps the maximum of the stored recommendations from the last 300 s, and the 6 from 09:58 stays in that window until about 10:03. A zero reading only adds a low recommendation; the highest one in the window still wins. KEDA's cooldownPeriod applies only to the last step from 1 to 0; between 1 and N the HPA that KEDA generates decides, under its own window."
     },
     {
       "id": "check-3",
       "stage": "check",
       "prompt": "A KEDA ScaledObject scales a vLLM Deployment on the Prometheus query `sum(vllm:num_requests_waiting)` with minReplicaCount 0. It scales to zero overnight and never comes back in the morning, although clients are sending requests. Why?",
       "choices": [
-        "cooldownPeriod is shorter than pollingInterval",
-        "At zero there is no vLLM pod, so Prometheus scrapes nothing, the query returns no value and the trigger never becomes active; the waking demand has to be counted in front of the pods, by the KEDA HTTP add-on's interceptor, a gateway or Knative's activator",
-        "activationThreshold has to be negative for the trigger to fire",
-        "The HPA that KEDA created still has minReplicas 1 and blocks the change"
+        "cooldownPeriod is shorter than pollingInterval, so KEDA scales down again before it polls",
+        "activationThreshold must be negative for the trigger to fire when the query returns 0",
+        "At zero no pod exports the metric, so the query returns nothing and the trigger never fires",
+        "The HPA that KEDA created still has minReplicas 1, and it blocks the step back from 0"
       ],
-      "answer": 1,
-      "explanation": "A metric exported by the pods disappears with them. Scale to zero needs a component that outlives the pods, holds the request and reports it as demand, which is the held argument in infscale's decision."
+      "answer": 2,
+      "explanation": "A metric exported by the pods disappears with them: Prometheus scrapes nothing and the trigger never becomes active. Scale to zero needs a component that outlives the pods, holds the request and reports it as demand, such as the KEDA HTTP add-on's interceptor, a gateway or Knative's activator. That is the held argument in infscale's decision. KEDA performs the step between 0 and 1 itself, so the generated HPA does not block it, and no threshold setting helps when the query has no value at all."
     },
     {
       "id": "post-1",
       "stage": "post",
       "prompt": "A replica needs 90 s from scale-up to Ready. Traffic ramps from 10 to 30 requests per second within a minute, and one replica serves about 13. Which change does most for time-to-first-token misses during the ramp?",
       "choices": [
-        "A longer scale-down stabilisation window",
-        "Scaling earlier, with a target below the replica's knee or a lookahead over the cold start, and shortening the cold start itself with pre-pulled images and locally cached weights",
-        "Switching the metric to KV cache usage",
-        "A higher maxReplicas"
+        "A longer scale-down stabilisation window, so the replicas added in the ramp are kept",
+        "Switching the metric to KV cache usage, which tracks memory instead of request counts",
+        "A higher maxReplicas, so the autoscaler can add as many replicas as the ramp needs",
+        "Scale earlier, with a target below the knee or a lookahead; shorten the cold start"
       ],
-      "answer": 1,
-      "explanation": "During the cold start the queue grows by arrivals minus capacity times 90 s, all of it on the replicas you already have. Only headroom bought before the ramp, or a shorter cold start, prevents that; the window and maxReplicas change nothing during the ramp."
+      "answer": 3,
+      "explanation": "During the cold start the queue grows by arrivals minus capacity times 90 s, all of it on the replicas you already have. Only headroom bought before the ramp, or a shorter cold start (pre-pulled images, locally cached weights), prevents that. The window only matters when load falls, and 30 requests per second needs about 3 replicas, so maxReplicas changes nothing during the ramp. A different metric still waits for load on the old replicas and still pays the 90 s cold start."
     },
     {
       "id": "post-2",
       "stage": "post",
       "prompt": "Why does infscale refuse `--metric cpu --min 0` with exit code 2?",
       "choices": [
-        "KEDA's cooldownPeriod does not apply to CPU triggers",
-        "CPU utilisation never drops to zero, so the idle cooldown would never start",
-        "With no pod there is no CPU sample, so a utilisation metric can never produce the first replica; only demand counted outside the pods, such as held requests, can wake a service from zero",
-        "A CPU target must be at least 50% for scale to zero to be stable"
+        "With no pod there is no CPU sample, so a utilisation metric could never wake it from 0",
+        "KEDA's cooldownPeriod does not apply to CPU triggers, so the step to zero never happens",
+        "CPU utilisation never drops to zero, so the idle cooldown before zero would never start",
+        "A CPU target must be at least 50% for scale to zero to be stable, or it flaps at 0 and 1"
       ],
-      "answer": 2,
-      "explanation": "A utilisation metric is an average over the pods that report it. At zero pods that average does not exist, which is also why the HPA allows minReplicas 0 only behind a feature gate and only for Object or External metrics."
+      "answer": 0,
+      "explanation": "A utilisation metric is an average over the pods that report it. At zero pods that average does not exist, so it can never produce the first replica; only demand counted outside the pods, such as held requests, can wake a service from zero. That is also why the HPA allows minReplicas 0 only behind a feature gate and only for Object or External metrics. infscale's idle check looks at running, waiting and held requests, not CPU, and no CPU target fixes the missing sample."
     }
   ]
 }

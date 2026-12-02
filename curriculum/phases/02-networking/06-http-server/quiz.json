@@ -7,78 +7,78 @@
       "stage": "pre",
       "prompt": "A request arrives as `POST /upload HTTP/1.1` with both `Content-Length: 10` and `Transfer-Encoding: chunked`. What does RFC 9112 allow an HTTP/1.1 server to do?",
       "choices": [
-        "Reject it with 400, or process it by `Transfer-Encoding` alone, and in both cases close the connection after answering",
-        "Use `Transfer-Encoding`, ignore `Content-Length`, and keep the connection open as usual",
-        "Use `Content-Length`, because it is the simpler framing",
-        "Read until the client closes the connection"
+        "Use `Transfer-Encoding`, ignore `Content-Length`, and keep the connection open for the next request as usual",
+        "Use `Content-Length`, because the explicit length is the simpler framing and wins over chunked",
+        "Read the body until the client closes the connection, since the two lengths disagree with each other",
+        "Reject it with 400, or frame it by `Transfer-Encoding` alone, and close the connection after answering"
       ],
-      "answer": 0,
-      "explanation": "Two framing headers mean two possible readings of the same bytes, the shape of request smuggling. The RFC lets a server reject the request or trust Transfer-Encoding only, and requires it to close the connection afterwards so nothing after the ambiguous body is ever parsed as a request. minihttp and current nginx both answer 400 and close."
+      "answer": 3,
+      "explanation": "Two framing headers mean two possible readings of the same bytes, the shape of request smuggling. The RFC lets a server reject the request or trust Transfer-Encoding only, never Content-Length, and requires it to close the connection afterwards so nothing after the ambiguous body is ever parsed as a request. Keeping the connection open is exactly what makes smuggling work. minihttp and current nginx both answer 400 and close."
     },
     {
       "id": "check-1",
       "stage": "check",
       "prompt": "A service sets a 30-second socket timeout before every `recv`. An attacker opens 500 connections and sends one header byte every 10 seconds on each. Which change stops the attack?",
       "choices": [
-        "Lower the per-read timeout to 15 seconds",
-        "Enable TCP keepalive probes every 10 seconds",
-        "A deadline for the whole header section counted from the connection's start or the request's first byte (nginx `client_header_timeout`), plus a limit on connections",
-        "Answer 408 as soon as the request line has arrived"
+        "Lower the per-read timeout to 15 seconds, so each slow connection is dropped twice as quickly as now",
+        "A deadline for the whole header section (nginx `client_header_timeout`), plus a limit on connections",
+        "Answer 408 as soon as the request line has arrived, before reading any of the header fields",
+        "Enable TCP keepalive probes every 10 seconds, so the kernel finds and drops the idle attacker sockets"
       ],
-      "answer": 2,
-      "explanation": "Every byte resets a per-read timeout, so any interval shorter than the timeout keeps the connection alive forever; 15 seconds still loses to one byte every 10. A total deadline does not reset. TCP keepalive only checks that the peer exists, which it does. minihttp's `read_head()` gets `deadline - now` for each read, and the slow-header test shows the cut at the deadline while drips keep arriving."
+      "answer": 1,
+      "explanation": "Every byte resets a per-read timeout, so any interval shorter than the timeout keeps the connection alive forever; 15 seconds still loses to one byte every 10. A total deadline, counted from the connection's start or the request's first byte, does not reset. TCP keepalive only checks that the peer exists, which it does, and the sockets are not idle. Answering 408 after the request line would break every honest client. minihttp's `read_head()` gets `deadline - now` for each read, and the slow-header test shows the cut at the deadline while drips keep arriving."
     },
     {
       "id": "check-2",
       "stage": "check",
       "prompt": "nginx logs `upstream timed out (110: Connection timed out) while reading response header from upstream`. Which status did the client get, and which directive set the limit?",
       "choices": [
-        "502, set by `proxy_connect_timeout`",
+        "502, set by `proxy_connect_timeout`: the upstream did not accept the connection in time",
+        "408, set by `client_body_timeout`: nginx waited too long between reads of the request body",
         "504, set by `proxy_read_timeout`: the upstream sent nothing for that long between two reads",
-        "408, set by `client_body_timeout`",
-        "503, set by `keepalive_timeout`"
+        "503, set by `keepalive_timeout`: the idle upstream connection expired while waiting for a reply"
       ],
-      "answer": 1,
-      "explanation": "A timeout while waiting for the upstream is 504 Gateway Timeout. `proxy_read_timeout` applies between two successive reads, not to the whole response, so a slow upstream that trickles bytes can take longer in total. 502 is for refused, reset or malformed upstream responses, such as `connect() failed (111: Connection refused)`."
+      "answer": 2,
+      "explanation": "A timeout while waiting for the upstream's response is 504 Gateway Timeout. `proxy_read_timeout` applies between two successive reads, not to the whole response, so a slow upstream that trickles bytes can take longer in total. The log says the connection already existed and nginx was reading the response header, so the connect timeout and the client-side timeouts do not apply. 502 is for refused, reset or malformed upstream responses, such as `connect() failed (111: Connection refused)`."
     },
     {
       "id": "check-3",
       "stage": "check",
       "prompt": "A client sends `Connection: keep-alive, X-Trace` and `X-Trace: 1` through a reverse proxy. Following RFC 9110, which of these fields reach the upstream?",
       "choices": [
-        "Only `Connection`, because `X-Trace` is not a standard field",
-        "Both, unchanged",
-        "Only `X-Trace`; `Connection` is replaced",
-        "Neither: the proxy removes `Connection` and every field it names, then writes its own connection management"
+        "Neither: the proxy drops `Connection` and each field it names, then sets its own connection handling",
+        "Only `Connection`, because `X-Trace` is not a standard field and proxies strip unknown fields",
+        "Both, unchanged, since a reverse proxy passes every request field on to the upstream as the client sent it",
+        "Only `X-Trace`, because custom fields always travel end to end while `Connection` is replaced"
       ],
-      "answer": 3,
-      "explanation": "Fields named in `Connection` are hop-by-hop by declaration, just like `Keep-Alive`, `TE` and `Transfer-Encoding`. minihttp's `forward_headers()` drops them. nginx removes its fixed list (`Connection`, `Keep-Alive`, `TE`, `Upgrade`, `Expect`, framing headers) but forwards `X-Trace`, which the probe's forwarding case shows."
+      "answer": 0,
+      "explanation": "Fields named in `Connection` are hop-by-hop by declaration, just like `Keep-Alive`, `TE` and `Transfer-Encoding`, whether they are standard or not. minihttp's `forward_headers()` drops them. nginx removes its fixed list (`Connection`, `Keep-Alive`, `TE`, `Upgrade`, `Expect`, framing headers) but forwards `X-Trace`, which the probe's forwarding case shows."
     },
     {
       "id": "post-1",
       "stage": "post",
       "prompt": "After an nginx upgrade, about 0.3% of POSTs fail with 502 and `upstream prematurely closed connection`, and GETs never fail. The app server closes idle connections after 5 seconds; nginx keeps idle upstream connections for 60. What is the right fix?",
       "choices": [
-        "Make the app's idle timeout longer than nginx's upstream `keepalive_timeout`, or lower nginx's below the app's, so nginx never reuses a connection the app is closing",
-        "Raise `proxy_read_timeout` to 120 seconds",
-        "Turn off chunked transfer coding on the app server",
-        "Add `proxy_next_upstream non_idempotent` so failed POSTs are retried"
+        "Raise `proxy_read_timeout` to 120 seconds, so nginx waits longer for slow POST responses from the app server",
+        "Turn off chunked transfer coding on the app server, since POST bodies trip the new nginx parser",
+        "Order the idle timeouts: nginx's upstream `keepalive_timeout` must end before the app's 5-second close",
+        "Add `proxy_next_upstream non_idempotent`, so nginx retries the failed POSTs on a fresh connection"
       ],
-      "answer": 0,
-      "explanation": "Current nginx releases pool upstream connections by default. When nginx writes onto a connection the app has just closed, it retries the request on a new connection only for idempotent methods, so GETs hide the race and POSTs surface it. The idle timeouts must be ordered: the side that reuses a connection must give up on it before the side that closes it. Retrying POSTs can apply a payment twice."
+      "answer": 2,
+      "explanation": "Current nginx releases pool upstream connections by default. When nginx writes onto a connection the app has just closed, it retries the request on a new connection only for idempotent methods, so GETs hide the race and POSTs surface it. The idle timeouts must be ordered: the side that reuses a connection must give up on it before the side that closes it, so raise the app's timeout above nginx's or lower nginx's below the app's. The app is not slow, so a read timeout changes nothing, and retrying POSTs can apply a payment twice."
     },
     {
       "id": "post-2",
       "stage": "post",
       "prompt": "A download client resumes with `Range: bytes=1000-` and `If-Range: \"6957-3f\"`, but the file has changed since and now has a different ETag. What does the server send?",
       "choices": [
-        "416 Range Not Satisfiable",
-        "304 Not Modified",
-        "206 with bytes 1000 onward of the new file",
-        "200 with the whole current file, because the If-Range validator no longer matches"
+        "200 with the whole current file, because the If-Range validator no longer matches",
+        "416 Range Not Satisfiable, because the range was computed against the old file",
+        "304 Not Modified, telling the client to keep the bytes it already downloaded",
+        "206 with bytes 1000 onward of the new file, since that range still exists in it"
       ],
-      "answer": 3,
-      "explanation": "If-Range means \"send me the range only if the representation is still the one I have; otherwise send all of it\". Without it, the client would glue bytes of the new file onto the start of the old one. minihttp's `choose_range()` compares the strong ETag (or the exact Last-Modified date) and drops the Range header when it differs."
+      "answer": 0,
+      "explanation": "If-Range means \"send me the range only if the representation is still the one I have; otherwise send all of it\". A 206 from the new file would make the client glue bytes of the new file onto the start of the old one, and 304 or 416 would leave it with nothing usable. minihttp's `choose_range()` compares the strong ETag (or the exact Last-Modified date) and drops the Range header when it differs."
     }
   ]
 }

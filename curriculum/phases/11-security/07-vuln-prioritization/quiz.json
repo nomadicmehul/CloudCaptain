@@ -7,78 +7,78 @@
       "stage": "pre",
       "prompt": "An image has CVE-2023-45853 in `zlib1g` (CVSS 9.8, no fixed version, EPSS 0.03) and CVE-2023-4911 in `libc6` (CVSS 7.8, fixed version available, listed in CISA KEV). Which should you fix first?",
       "choices": [
-        "`zlib1g`, because 9.8 is CRITICAL and 7.8 is only HIGH",
-        "Both at the same time, because both are above 7.0",
-        "`libc6`, because KEV is evidence that the flaw is being exploited and an upgrade exists, while the zlib flaw has no fix and a low probability of exploitation",
-        "Neither until a third scanner confirms them"
+        "`libc6`: KEV shows it is exploited and an upgrade exists; the zlib flaw has no fix and low EPSS",
+        "`zlib1g`, because 9.8 is CRITICAL, and a CRITICAL always goes ahead of any HIGH finding in triage",
+        "Both together, because both are above 7.0 and the policy treats every HIGH or above alike",
+        "Neither yet: wait until a third scanner confirms both findings before opening any ticket for them"
       ],
-      "answer": 2,
-      "explanation": "CVSS describes how bad a flaw could be in a generic worst case. KEV says someone is exploiting it now, and the fix is one package upgrade away. The 9.8 with no fix is work you can only mitigate or accept, and EPSS says exploitation in the next 30 days is unlikely."
+      "answer": 0,
+      "explanation": "CVSS describes how bad a flaw could be in a generic worst case, so ranking by it alone puts the unfixable 9.8 first. KEV says someone is exploiting the glibc flaw now, and the fix is one package upgrade away. The 9.8 with no fix is work you can only mitigate or accept, and EPSS says exploitation in the next 30 days is unlikely. Waiting for more scanners only delays the exploited one."
     },
     {
       "id": "check-1",
       "stage": "check",
       "prompt": "Trivy reports CVE-2024-3651 for `idna` 3.6 and Grype reports GHSA-jjg7-2v4v-x38h for `idna` 3.6, whose related vulnerability is CVE-2024-3651. How should a merged report count them?",
       "choices": [
-        "As one finding with id CVE-2024-3651 and alias GHSA-jjg7-2v4v-x38h, because package, version and one advisory id match",
-        "As two findings, because the ids differ",
-        "As one finding only if both tools give the same CVSS score",
-        "As two findings until the GHSA is withdrawn"
+        "As two findings, because the ids differ and each advisory id names its own separate flaw to fix",
+        "As one finding, but only if both tools give the same CVSS score for the flaw in `idna` 3.6",
+        "As one finding under CVE-2024-3651, with the GHSA as an alias: same package, version and an id",
+        "As two findings until GitHub withdraws the GHSA in favour of the CVE that it duplicates"
       ],
-      "answer": 0,
-      "explanation": "The same flaw is published under several identifiers. Deduplicate on ecosystem, package, version and any shared id, and report under the CVE because KEV and EPSS are keyed by CVE. Different scores from different sources are normal and do not make it a different finding."
+      "answer": 2,
+      "explanation": "The same flaw is published under several identifiers. Deduplicate on ecosystem, package, version and any shared id, and report under the CVE because KEV and EPSS are keyed by CVE. Different ids for one flaw are normal and are not withdrawn, and different scores from different sources do not make it a different finding."
     },
     {
       "id": "check-2",
       "stage": "check",
       "prompt": "A CVSS v4.0 vector has no `E` (Exploit Maturity) metric. What does the base score assume about exploitation?",
       "choices": [
-        "That no exploit exists, so the score is the lowest possible",
-        "Nothing; E is a supplemental metric that never changes the score",
-        "That a proof of concept exists, the middle value",
-        "That the flaw is being attacked: Not Defined scores like `E:A`, and only `E:P` or `E:U` lower it"
+        "That no exploit exists, so the base score comes out as the lowest value the vector allows",
+        "That it is being attacked: Not Defined scores like `E:A`; only `E:P` or `E:U` lower it",
+        "That a proof of concept exists, the middle value between Unreported and Attacked",
+        "Nothing: E is a supplemental metric, so it never changes the base score of any v4.0 vector"
       ],
-      "answer": 3,
-      "explanation": "v4.0 defaults Exploit Maturity to its worst case. `CVSS:4.0/AV:P/AC:H/AT:P/PR:H/UI:A/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H` scores 7.3 with or without `/E:A`, 5.9 with `/E:P` and 4.1 with `/E:U`. KEV and EPSS are how you replace the assumption with evidence."
+      "answer": 1,
+      "explanation": "v4.0 defaults Exploit Maturity to its worst case. E is a Threat metric, not a supplemental one, and it does change the score: `CVSS:4.0/AV:P/AC:H/AT:P/PR:H/UI:A/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H` scores 7.3 with or without `/E:A`, 5.9 with `/E:P` and 4.1 with `/E:U`. KEV and EPSS are how you replace the assumption with evidence."
     },
     {
       "id": "check-3",
       "stage": "check",
       "prompt": "On 2026-11-01 EPSS gives CVE-2024-2961 a score of 0.883 at the 0.998 percentile. What does that mean?",
       "choices": [
-        "The flaw has 88.3% of the maximum CVSS severity",
-        "FIRST's model estimates an 88.3% probability that exploitation activity for this CVE is observed in the next 30 days, higher than for 99.8% of scored CVEs",
-        "88.3% of scanners report it",
-        "It has been exploited in 88.3% of the incidents CISA tracks"
+        "The flaw has reached 88.3% of the maximum CVSS severity, which ranks it at the 99.8th place",
+        "An estimated 88.3% chance of exploitation activity in 30 days, above 99.8% of scored CVEs",
+        "88.3% of the scanners FIRST tracks report it, more than for 99.8% of the other CVEs",
+        "It was exploited in 88.3% of the incidents CISA tracked, so it ranks in the top 0.2%"
       ],
       "answer": 1,
-      "explanation": "EPSS is a probability over the next 30 days, recomputed daily, not a severity and not evidence. The percentile ranks it among all scored CVEs. Combine it with exposure: the same 0.883 times an isolated weight of 0.1 falls below a 0.1 threshold."
+      "explanation": "EPSS is FIRST's estimate of the probability that exploitation activity for this CVE is observed in the next 30 days, recomputed daily. It is not a severity, not a scanner count and not evidence of past incidents. The percentile ranks it among all scored CVEs. Combine it with exposure: the same 0.883 times an isolated weight of 0.1 falls below a 0.1 threshold."
     },
     {
       "id": "post-1",
       "stage": "post",
       "prompt": "An OpenVEX statement for CVE-X has status `not_affected` and one product, the image's purl `pkg:oci/api@sha256:...`, with no subcomponents. Which findings do Trivy, Grype and minivuln suppress?",
       "choices": [
-        "None, because a product must be a package purl",
-        "Only the finding whose package purl is listed nowhere",
-        "Every finding for CVE-X in that image, whatever package it is in, because a matching product without subcomponents covers the whole product",
-        "Every finding in the image, for every CVE"
+        "None, because an OpenVEX product must be a package purl, so an image purl is silently ignored",
+        "Only the CVE-X finding whose package purl does not appear in any other VEX statement",
+        "Every CVE-X finding in that image, whatever package it is in, since no subcomponents are set",
+        "Every finding in the image for every CVE, because `not_affected` then covers the whole product"
       ],
       "answer": 2,
-      "explanation": "go-vex, which both scanners use, matches a product with no subcomponents for every component inside it. That is rarely what the author meant: name the package as the product, or list it as a subcomponent of the image."
+      "explanation": "A product can be a package URL or an image identity. go-vex, which both scanners use, matches an artifact product with no subcomponents for every component inside it, but only for the statement's vulnerability, so other CVEs stay open. That is rarely what the author meant: name the package as the product, or list it as a subcomponent of the image."
     },
     {
       "id": "post-2",
       "stage": "post",
       "prompt": "`minivuln diff` lists CVE-2024-28085 in `mount` as fixed, but the new image still has the same `mount` version. What is the most likely explanation?",
       "choices": [
-        "The old side was scanned with Trivy and Grype and the new side only with Trivy, and only Grype reported that package",
-        "The CVE was removed from the KEV catalogue",
-        "The EPSS score dropped below the threshold",
-        "The due date passed, so the finding expired"
+        "CVE-2024-28085 was removed from the KEV catalogue, so the finding no longer counts as open",
+        "The EPSS score of CVE-2024-28085 dropped below the threshold, so diff now marks it fixed",
+        "Its due date passed while it was open, so diff treats the finding as expired and closed",
+        "The old scan used Trivy and Grype, the new one only Trivy, and only Grype reported it"
       ],
-      "answer": 0,
-      "explanation": "A diff compares findings, not packages. If the two sides used different tools or database versions, findings one tool reports look fixed or new. minivuln warns when the tool sets differ; diff the same tools on both sides and compare database dates."
+      "answer": 3,
+      "explanation": "A diff compares findings, not packages. If the two sides used different tools or database versions, findings one tool reports look fixed or new. KEV, EPSS and due dates change a finding's priority, never whether it is open. minivuln warns when the tool sets differ; diff the same tools on both sides and compare database dates."
     }
   ]
 }

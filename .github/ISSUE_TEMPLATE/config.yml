@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
-  - name: 💬 Ask a Question / Discussion
-    url: https://github.com/nomadicmehul/CloudCaptain/discussions
-    about: For general questions, ideas, or learning-path discussions, use GitHub Discussions.
+  - name: 💬 Stuck on a lesson? Ask in Q&A
+    url: https://github.com/nomadicmehul/CloudCaptain/discussions/categories/q-a
+    about: Questions about a lesson, a test or a learning path. Name the lesson and what you ran.
   - name: ☕ Support the Project
     url: https://buymeacoffee.com/nomadicmehul
     about: Love CloudCaptain? Consider buying the captain a coffee.

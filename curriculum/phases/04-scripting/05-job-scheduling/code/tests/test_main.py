@@ -1,11 +1,10 @@
 import json
 import os
-import subprocess
 import sys
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
-from datetime import datetime, timedelta, timezone
+from datetime import timezone
 from io import StringIO
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))

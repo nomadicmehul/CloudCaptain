@@ -13,6 +13,14 @@ Comprehensive preparation for DevOps engineering interviews with real-world scen
 Before interviews, study the foundational concepts in [DevOps Fundamentals](/docs/learning-paths/devops-fundamentals), [DevOps Practices](/docs/learning-paths/devops-practices), and the [Tools Landscape](/docs/learning-paths/devops-tools-overview).
 :::
 
+### Question Sets by Topic
+
+| Area | Interview questions |
+|:-----|:--------------------|
+| **Fundamentals** | [Linux](/docs/tools/linux/interview-questions) · [Bash](/docs/tools/bash/interview-questions) · [Python](/docs/tools/python/interview-questions) · [Git](/docs/tools/git/interview-questions) · [Networking](/docs/tools/networking/interview-questions) |
+| **Tools** | [Docker](/docs/tools/docker/interview-questions) · [Kubernetes](/docs/tools/kubernetes/interview-questions) · [Terraform](/docs/tools/terraform/interview-questions) · [Ansible](/docs/tools/ansible/interview-questions) · [Jenkins](/docs/tools/jenkins/interview-questions) · [CI/CD](/docs/tools/cicd/interview-questions) · [DevSecOps](/docs/tools/devsecops/interview-questions) |
+| **Cloud** | [Cloud Computing](/docs/cloud/cloud-computing/interview-questions) · [AWS](/docs/cloud/aws/interview-questions) · [Azure](/docs/cloud/azure/interview-questions) · [GCP](/docs/cloud/gcp/interview-questions) · [Multi-Cloud](/docs/cloud/multi-cloud/interview-questions) · [Cloud Security](/docs/cloud/cloud-security/interview-questions) · [FinOps](/docs/cloud/finops/interview-questions) |
+
 ## Core Concepts
 
 ### What is DevOps?

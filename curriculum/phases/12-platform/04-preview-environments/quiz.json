@@ -7,13 +7,13 @@
       "stage": "pre",
       "prompt": "A CI job creates a namespace per pull request and deletes nothing. After a quarter, what is the most likely state of the cluster?",
       "choices": [
-        "Fine: Kubernetes garbage-collects namespaces nobody has used for 30 days",
-        "Fine: namespaces without running pods cost nothing",
-        "Each namespace is deleted automatically when the branch is deleted in Git",
-        "Dozens of namespaces for merged or abandoned pull requests, still running pods that hold requested CPU and memory, plus volumes and other leftovers"
+        "Dozens of namespaces for merged or abandoned PRs, pods still reserving CPU and RAM",
+        "Fine: Kubernetes garbage-collects namespaces that nobody has used for 30 days",
+        "Fine: namespaces whose pods sit idle cost nothing, since only usage is billed",
+        "Clean: every namespace is deleted automatically when its PR branch is deleted in Git"
       ],
-      "answer": 3,
-      "explanation": "Kubernetes has no notion of a namespace's lifetime and knows nothing about Git. Unless something deletes them, preview namespaces and everything they request live forever, and the scheduler keeps reserving capacity for them."
+      "answer": 0,
+      "explanation": "Kubernetes has no notion of a namespace's lifetime and knows nothing about Git. Unless something deletes them, preview namespaces and everything they request live forever, and the scheduler keeps reserving capacity for them. On a node pool sized by requests, idle pods still cost what they request."
     },
     {
       "id": "check-1",
@@ -21,64 +21,64 @@
       "prompt": "A namespace has a ResourceQuota with `requests.cpu: 1` and no LimitRange. A developer applies a Deployment whose container sets no resources. What happens?",
       "choices": [
         "The pods run with no CPU request, because the quota only counts what is declared",
-        "The Deployment is created, but its ReplicaSet cannot create pods: quota admission refuses each pod with `must specify requests.cpu`, visible in the ReplicaSet's events",
-        "`kubectl apply` of the Deployment fails with `exceeded quota`",
-        "The quota assigns each pod an equal share of the 1 CPU"
+        "`kubectl apply` of the Deployment itself fails with an `exceeded quota` error",
+        "The quota gives each pod an equal share of the 1 CPU as its default request",
+        "The Deployment is created, but quota admission refuses every pod it tries to make"
       ],
-      "answer": 1,
-      "explanation": "Quota is checked when pods are created, not Deployments. A quota on a compute resource requires every container to state it; without a LimitRange to fill in defaults, the ReplicaSet controller's pod creates are refused and the Deployment sits at 0 ready. `kubectl describe rs` shows the FailedCreate events."
+      "answer": 3,
+      "explanation": "Quota is checked when pods are created, not Deployments. A quota on a compute resource requires every container to state it, and a quota never fills in defaults; that is the LimitRange's job. Without one, the ReplicaSet controller's pod creates are refused with `must specify requests.cpu` and the Deployment sits at 0 ready. `kubectl describe rs` shows the FailedCreate events."
     },
     {
       "id": "check-2",
       "stage": "check",
       "prompt": "minienv's second reconcile reports 0 writes even though every live object has fields minienv never set (a Service's `clusterIP`, `imagePullPolicy`, quota `1Gi` where minienv wrote `1024Mi`). Why?",
       "choices": [
-        "`covers()` checks only that every field minienv wants is present in the live object, and compares quantities by value",
-        "Server-side apply rejects unchanged objects with 409",
-        "minienv caches the objects it wrote and never reads the cluster again",
-        "The API server strips its own defaults before returning objects"
+        "Server-side apply returns 409 for an unchanged object, so no write goes through",
+        "minienv caches the objects it wrote and never reads them from the cluster again",
+        "`covers()` is a subset test and compares quantities by value, not as strings",
+        "The API server strips its own defaults before it returns objects to clients"
       ],
-      "answer": 0,
-      "explanation": "Comparing a desired object with a live one for equality would always find differences, because the API server adds defaults and canonicalises quantities. A subset test with quantity-aware comparison makes 'unchanged' mean unchanged, so a settled cluster costs no writes and resourceVersions stay put."
+      "answer": 2,
+      "explanation": "Comparing a desired object with a live one for equality would always find differences, because the API server adds defaults and canonicalises quantities, and it returns them. `covers()` only checks that every field minienv wants is present in the live object it reads each time, so 'unchanged' means unchanged, a settled cluster costs no writes and resourceVersions stay put. minienv decides not to write; server-side apply is never asked."
     },
     {
       "id": "check-3",
       "stage": "check",
       "prompt": "The GitHub API call that lists open pull requests fails with an expired token and the client returns an empty list. What should the reaper do?",
       "choices": [
-        "Delete every preview environment, since no pull request is open",
-        "Delete nothing and exit 0 silently",
-        "Still delete expired environments (the expiry is in the cluster), skip the closed-PR rule and warn, unless an operator passes --allow-empty",
-        "Delete the oldest half of the environments as a compromise"
+        "Delete every preview environment, since the list says that no pull request is open",
+        "Reap expired ones by label, skip the closed-PR rule and warn, unless --allow-empty",
+        "Delete nothing at all and exit 0 without a warning, then try again next run",
+        "Skip the expiry rule and reap closed PRs using the list from the previous run"
       ],
-      "answer": 2,
-      "explanation": "An empty list is indistinguishable from an outage. Rules that depend only on data in the cluster (the expiry label) are still safe; the rule that depends on the external list must not act on input that looks like a failure. Better still, the fetch should raise on an error instead of returning an empty list."
+      "answer": 1,
+      "explanation": "An empty list is indistinguishable from an outage. Rules that depend only on data in the cluster (the expiry label) are still safe; the rule that depends on the external list must not act on input that looks like a failure, and the operator should hear about it. Better still, the fetch should raise on an error instead of returning an empty list."
     },
     {
       "id": "post-1",
       "stage": "post",
       "prompt": "After a preview namespace is deleted, the storage bill keeps growing. What is the most likely leftover, and how does minienv's reaper find it?",
       "choices": [
-        "Pods stuck in Terminating; it lists pods in all namespaces",
-        "PersistentVolumes with reclaim policy Retain, now Released, whose `spec.claimRef.namespace` still names the deleted namespace; it matches them by claimRef and deletes them before (or, as orphans, after) the namespace",
-        "ConfigMaps; it deletes them by name prefix",
-        "Container images on the nodes; it runs `crictl rmi`"
+        "Pods stuck in Terminating; it lists pods in all namespaces and force-deletes them",
+        "Released Retain PersistentVolumes; it matches their claimRef to the namespace",
+        "ConfigMaps left behind; it deletes every one whose name starts with the PR prefix",
+        "Container images cached on the nodes; it runs `crictl rmi` on every node it reaches"
       ],
       "answer": 1,
-      "explanation": "PersistentVolumes are cluster-scoped. Deleting the namespace deletes the claims, and a Retain volume stays Released with its claimRef intact. Nothing else will ever delete it, so the reaper must look outside the namespace."
+      "explanation": "PersistentVolumes are cluster-scoped. Deleting the namespace deletes the claims, and a Retain volume stays Released with its `spec.claimRef.namespace` still naming the deleted namespace. Nothing else will ever delete it, so the reaper looks outside the namespace and deletes such volumes before (or, as orphans, after) the namespace. ConfigMaps and pods are namespaced and go with the namespace."
     },
     {
       "id": "post-2",
       "stage": "post",
       "prompt": "A team's preview app installs a CRD and a validating webhook as part of its chart. Which isolation unit fits?",
       "choices": [
-        "A namespace with a stricter ResourceQuota",
-        "A namespace with a default-deny NetworkPolicy",
-        "Any of them; CRDs are namespaced",
-        "A virtual cluster (or a real cluster): CRDs and webhooks are cluster-scoped, so in a shared cluster one preview's versions would affect every other preview and the platform itself"
+        "A namespace with a stricter ResourceQuota that caps how many CRDs it may create",
+        "A namespace with a default-deny NetworkPolicy so the webhook cannot reach others",
+        "A virtual cluster or a real cluster, because CRDs and webhooks are cluster-scoped",
+        "Any of them, since CRDs are namespaced and stay inside the preview that made them"
       ],
-      "answer": 3,
-      "explanation": "Namespaces only isolate namespaced objects. A CRD or a webhook installed by one preview applies cluster-wide. A virtual cluster gives each preview its own API server, so cluster-scoped objects stay inside it, at the cost of an extra control plane per preview."
+      "answer": 2,
+      "explanation": "Namespaces only isolate namespaced objects. A CRD or a webhook installed by one preview applies cluster-wide, so in a shared cluster it affects every other preview and the platform itself, whatever the quota or network policy says. A virtual cluster gives each preview its own API server, so cluster-scoped objects stay inside it, at the cost of an extra control plane per preview."
     }
   ]
 }
