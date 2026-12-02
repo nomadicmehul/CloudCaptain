@@ -41,3 +41,18 @@ updates:
       - dependency-name: typescript
         update-types:
           - "version-update:semver-major"
+
+  # Lesson oracles and fixtures pin exact versions on purpose: the smoke run
+  # compares the lesson's tool with that exact release, and the release-versioning
+  # fixture is test data. Bump them by hand, regenerate the lock file with
+  # `npm install`, and re-run the lesson's smoke.sh.
+  - package-ecosystem: npm
+    directories:
+      - /curriculum/phases/08-cicd/08-release-versioning/code/fixtures/deps/web
+      - /curriculum/phases/12-platform/02-service-catalog/code/oracle
+      - /curriculum/phases/15-mlops/04-llm-eval-gates/code/promptfoo
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 0
+    ignore:
+      - dependency-name: "*"
