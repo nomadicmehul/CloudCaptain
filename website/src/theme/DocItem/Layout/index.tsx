@@ -6,7 +6,7 @@
  *
  * When Bridge is enabled (default, user-toggleable via localStorage) this
  * renders a bespoke CSS Grid: telemetry header, left reading gutter, main
- * article, right rail (Contents / Commands / Concepts), and bottom console.
+ * article, right rail (Contents / Commands / Lesson), and bottom console.
  *
  * When Bridge is disabled we fall back to the stock Docusaurus row layout so
  * classic-mode readers get the vanilla experience. Upstream DocItem updates
