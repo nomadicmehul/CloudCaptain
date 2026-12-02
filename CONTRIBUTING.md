@@ -237,7 +237,7 @@ Sharing your card is the best way to help more people find the project, so pleas
 
 ## Issues
 
-Blank issues are turned off. Pick the template that fits: bug report, feature request, new lesson, new resource, or outdated content.
+Blank issues are turned off. Pick the template that fits: bug report, lesson bug, feature request, new lesson, new resource, outdated content, or translation.
 
 - **Stuck on a lesson?** Ask in [Discussions → Q&A](https://github.com/nomadicmehul/CloudCaptain/discussions/categories/q-a), and name the lesson (for example `containers/process-isolation`) and what you ran.
 - **Questions, ideas and general discussion** go to [GitHub Discussions](https://github.com/nomadicmehul/CloudCaptain/discussions), not to issues.
