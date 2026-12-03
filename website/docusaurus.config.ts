@@ -122,7 +122,7 @@ const config: Config = {
         sitemap: {
           changefreq: 'weekly',
           priority: 0.7,
-          ignorePatterns: ['/tags/**'],
+          ignorePatterns: ['/tags/**', '/404', '/search', '/progress'],
           filename: 'sitemap.xml',
         },
         // Google Analytics — add your Measurement ID to enable
@@ -142,9 +142,8 @@ const config: Config = {
       {name: 'twitter:card', content: 'summary_large_image'},
       {name: 'twitter:site', content: '@nomadicmehul'},
       {name: 'twitter:creator', content: '@nomadicmehul'},
-      {name: 'og:type', content: 'website'},
-      {name: 'og:site_name', content: 'CloudCaptain'},
-      {name: 'og:locale', content: 'en_US'},
+      {property: 'og:type', content: 'website'},
+      {property: 'og:site_name', content: 'CloudCaptain'},
       {name: 'robots', content: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'},
       {name: 'author', content: 'Mehul Patel'},
       {name: 'theme-color', content: '#0A1628'},

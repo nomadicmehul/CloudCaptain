@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Link from '@docusaurus/Link';
-import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import Layout from '@theme/Layout';
 import BrowserOnly from '@docusaurus/BrowserOnly';
 import ResumeReadingWidget from '@site/src/components/Progress/ResumeReadingWidget';
@@ -486,11 +485,10 @@ function SponsorSection() {
 
 /* ─── MAIN ─── */
 export default function Home(): React.ReactElement {
-  const { siteConfig } = useDocusaurusContext();
   const ghStats = useGitHubStats();
   return (
     <Layout
-      title={`${siteConfig.title} — Learn Cloud, DevOps & AI`}
+      title="Learn Cloud, DevOps & AI"
       description="Open-source community learning platform for Cloud, DevOps, AI, and Operations. Free forever.">
       <HeroSection />
       <BrowserOnly>{() => <ResumeReadingWidget />}</BrowserOnly>

@@ -87,7 +87,7 @@ function PickerSection() {
 export default function CareerPathsPage(): React.ReactElement {
   return (
     <Layout
-      title="Career Paths — CloudCaptain"
+      title="Career Paths"
       description="8 in-demand career paths in Cloud, DevOps, AI, and Platform Engineering with structured learning roadmaps.">
       <HeroSection />
       <div className="section section--dark career-paths-section">
