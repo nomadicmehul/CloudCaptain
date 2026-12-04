@@ -136,13 +136,13 @@ npm run curriculum:test -- linux/pid1-supervisor   # one lesson's tests
 ## サイトのトラフィック
 
 <div align="center">
-  <img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/nomadicmehul/CloudCaptain/main/.github/stats/visitors-total.json" alt="累計訪問数" />
-  <img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/nomadicmehul/CloudCaptain/main/.github/stats/visitors-week.json" alt="今週の訪問数" />
-  <img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/nomadicmehul/CloudCaptain/main/.github/stats/visitors-today.json" alt="今日の訪問数" />
+  <img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/nomadicmehul/CloudCaptain/stats/.github/stats/visitors-total.json" alt="累計訪問数" />
+  <img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/nomadicmehul/CloudCaptain/stats/.github/stats/visitors-week.json" alt="今週の訪問数" />
+  <img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/nomadicmehul/CloudCaptain/stats/.github/stats/visitors-today.json" alt="今日の訪問数" />
 
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../.github/stats/chart-dark.svg">
-    <img src="../.github/stats/chart-light.svg" width="800" alt="過去 90 日間の訪問者トラフィック" />
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/nomadicmehul/CloudCaptain/stats/.github/stats/chart-dark.svg">
+    <img src="https://raw.githubusercontent.com/nomadicmehul/CloudCaptain/stats/.github/stats/chart-light.svg" width="800" alt="過去 90 日間の訪問者トラフィック" />
   </picture>
   <p><em><a href="https://www.goatcounter.com">GoatCounter</a> により毎日更新：プライバシーに配慮し、Cookie なし、個人の追跡もありません。</em></p>
 </div>

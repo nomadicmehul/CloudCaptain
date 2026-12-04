@@ -136,13 +136,13 @@ Bootcamp, university કે company માં CloudCaptain થી ભણાવ�
 ## Site traffic
 
 <div align="center">
-  <img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/nomadicmehul/CloudCaptain/main/.github/stats/visitors-total.json" alt="કુલ visits" />
-  <img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/nomadicmehul/CloudCaptain/main/.github/stats/visitors-week.json" alt="આ અઠવાડિયાની visits" />
-  <img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/nomadicmehul/CloudCaptain/main/.github/stats/visitors-today.json" alt="આજની visits" />
+  <img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/nomadicmehul/CloudCaptain/stats/.github/stats/visitors-total.json" alt="કુલ visits" />
+  <img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/nomadicmehul/CloudCaptain/stats/.github/stats/visitors-week.json" alt="આ અઠવાડિયાની visits" />
+  <img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/nomadicmehul/CloudCaptain/stats/.github/stats/visitors-today.json" alt="આજની visits" />
 
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../.github/stats/chart-dark.svg">
-    <img src="../.github/stats/chart-light.svg" width="800" alt="છેલ્લા 90 દિવસનો visitor traffic" />
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/nomadicmehul/CloudCaptain/stats/.github/stats/chart-dark.svg">
+    <img src="https://raw.githubusercontent.com/nomadicmehul/CloudCaptain/stats/.github/stats/chart-light.svg" width="800" alt="છેલ્લા 90 દિવસનો visitor traffic" />
   </picture>
   <p><em><a href="https://www.goatcounter.com">GoatCounter</a> દ્વારા દરરોજ update થાય છે: privacy-friendly, cookies નહીં, કોઈ વ્યક્તિનું tracking નહીં.</em></p>
 </div>
