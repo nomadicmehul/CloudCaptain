@@ -136,13 +136,13 @@ Vai ensinar com o CloudCaptain em um bootcamp, universidade ou empresa? O [FORKI
 ## Tráfego do site
 
 <div align="center">
-  <img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/nomadicmehul/CloudCaptain/main/.github/stats/visitors-total.json" alt="Total de visitas" />
-  <img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/nomadicmehul/CloudCaptain/main/.github/stats/visitors-week.json" alt="Visitas nesta semana" />
-  <img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/nomadicmehul/CloudCaptain/main/.github/stats/visitors-today.json" alt="Visitas hoje" />
+  <img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/nomadicmehul/CloudCaptain/stats/.github/stats/visitors-total.json" alt="Total de visitas" />
+  <img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/nomadicmehul/CloudCaptain/stats/.github/stats/visitors-week.json" alt="Visitas nesta semana" />
+  <img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/nomadicmehul/CloudCaptain/stats/.github/stats/visitors-today.json" alt="Visitas hoje" />
 
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../.github/stats/chart-dark.svg">
-    <img src="../.github/stats/chart-light.svg" width="800" alt="Tráfego de visitantes nos últimos 90 dias" />
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/nomadicmehul/CloudCaptain/stats/.github/stats/chart-dark.svg">
+    <img src="https://raw.githubusercontent.com/nomadicmehul/CloudCaptain/stats/.github/stats/chart-light.svg" width="800" alt="Tráfego de visitantes nos últimos 90 dias" />
   </picture>
   <p><em>Atualizado diariamente via <a href="https://www.goatcounter.com">GoatCounter</a>: respeita a privacidade, sem cookies, sem rastreamento de indivíduos.</em></p>
 </div>

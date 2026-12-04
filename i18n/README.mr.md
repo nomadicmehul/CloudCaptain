@@ -136,13 +136,13 @@ Bootcamp, विद्यापीठ किंवा company मध्ये Cl
 ## Site traffic
 
 <div align="center">
-  <img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/nomadicmehul/CloudCaptain/main/.github/stats/visitors-total.json" alt="एकूण भेटी" />
-  <img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/nomadicmehul/CloudCaptain/main/.github/stats/visitors-week.json" alt="या आठवड्यातील भेटी" />
-  <img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/nomadicmehul/CloudCaptain/main/.github/stats/visitors-today.json" alt="आजच्या भेटी" />
+  <img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/nomadicmehul/CloudCaptain/stats/.github/stats/visitors-total.json" alt="एकूण भेटी" />
+  <img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/nomadicmehul/CloudCaptain/stats/.github/stats/visitors-week.json" alt="या आठवड्यातील भेटी" />
+  <img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/nomadicmehul/CloudCaptain/stats/.github/stats/visitors-today.json" alt="आजच्या भेटी" />
 
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../.github/stats/chart-dark.svg">
-    <img src="../.github/stats/chart-light.svg" width="800" alt="गेल्या 90 दिवसांतील visitor traffic" />
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/nomadicmehul/CloudCaptain/stats/.github/stats/chart-dark.svg">
+    <img src="https://raw.githubusercontent.com/nomadicmehul/CloudCaptain/stats/.github/stats/chart-light.svg" width="800" alt="गेल्या 90 दिवसांतील visitor traffic" />
   </picture>
   <p><em><a href="https://www.goatcounter.com">GoatCounter</a> द्वारे दररोज update होते: privacy जपणारे, cookies नाहीत, कोणत्याही व्यक्तीचे tracking नाही.</em></p>
 </div>
