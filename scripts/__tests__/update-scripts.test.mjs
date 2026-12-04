@@ -192,6 +192,7 @@ test('update-visitor-stats.mjs writes badges and charts from GoatCounter respons
       env: {
         GOATCOUNTER_SITE_CODE: 'testsite',
         GOATCOUNTER_API_TOKEN: 'secret-token',
+        GOATCOUNTER_RETRY_DELAY_MS: '0',
       },
       responses: [
         {
@@ -236,6 +237,7 @@ test('update-visitor-stats.mjs leaves existing files unchanged on GoatCounter 50
       env: {
         GOATCOUNTER_SITE_CODE: 'testsite',
         GOATCOUNTER_API_TOKEN: 'secret-token',
+        GOATCOUNTER_RETRY_DELAY_MS: '0',
       },
       responses: [
         {
@@ -248,6 +250,37 @@ test('update-visitor-stats.mjs leaves existing files unchanged on GoatCounter 50
 
     assert.notEqual(res.status, 0);
     assert.match(res.stderr, /GoatCounter API error 500/);
+    assert.equal(fs.readFileSync(totalFile, 'utf8'), sentinel);
+  } finally {
+    fs.rmSync(tmpDir, {recursive: true, force: true});
+  }
+});
+
+test('update-visitor-stats.mjs treats a GoatCounter 404 as a failure, not as zero visits', () => {
+  // GoatCounter intermittently answers 404 for ranges that have data; writing
+  // that as 0 put "0 visits" on the README badges (Nov 2026).
+  const {tmpDir, mockPath} = makeTempEnv();
+  try {
+    const statsDir = path.join(tmpDir, '.github', 'stats');
+    fs.mkdirSync(statsDir, {recursive: true});
+    const sentinel = '{"schemaVersion":1,"label":"visits total","message":"1,369","color":"1E9BD7"}\n';
+    const totalFile = path.join(statsDir, 'visitors-total.json');
+    fs.writeFileSync(totalFile, sentinel);
+
+    const res = runWithMock(visitorStatsScript, {
+      cwd: tmpDir,
+      mockPath,
+      env: {
+        GOATCOUNTER_SITE_CODE: 'testsite',
+        GOATCOUNTER_API_TOKEN: 'secret-token',
+        GOATCOUNTER_RETRY_DELAY_MS: '0',
+      },
+      responses: [{match: '/api/v0/stats/total', status: 404, body: {error: 'not found'}}],
+    });
+
+    assert.notEqual(res.status, 0);
+    assert.match(res.stderr, /GoatCounter API error 404/);
+    assert.match(res.stderr, /attempt 5\/5/);
     assert.equal(fs.readFileSync(totalFile, 'utf8'), sentinel);
   } finally {
     fs.rmSync(tmpDir, {recursive: true, force: true});

@@ -32,6 +32,7 @@ const BRAND = {
 // fails, exit without writing anything so the last good numbers stay up
 // instead of being replaced by zeros.
 const ATTEMPTS = 5;
+const RETRY_DELAY_MS = Number(process.env.GOATCOUNTER_RETRY_DELAY_MS ?? 5_000);
 
 async function fetchTotal(start, end) {
   const url = new URL(`${API_BASE}/stats/total`);
@@ -49,14 +50,14 @@ async function fetchTotal(start, end) {
         signal: AbortSignal.timeout(30_000),
       });
       if (res.ok) return res.json();
-      last = `HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`;
+      last = `GoatCounter API error ${res.status}: ${(await res.text()).slice(0, 200)}`;
     } catch (err) {
       last = String(err);
     }
     console.warn(`GoatCounter attempt ${attempt}/${ATTEMPTS} failed (${last})`);
-    if (attempt < ATTEMPTS) await new Promise((r) => setTimeout(r, 5_000 * attempt));
+    if (attempt < ATTEMPTS) await new Promise((r) => setTimeout(r, RETRY_DELAY_MS * attempt));
   }
-  throw new Error(`GoatCounter API failed ${ATTEMPTS} times on ${url}: ${last}`);
+  throw new Error(`${last} (${ATTEMPTS} attempts, ${url})`);
 }
 
 function badgeJson(label, message, color) {
