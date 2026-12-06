@@ -10,6 +10,7 @@ import RunTests from '@site/src/components/Curriculum/RunTests';
 import CurriculumHome from '@site/src/components/Curriculum/CurriculumHome';
 import LearningPath from '@site/src/components/Curriculum/LearningPath';
 import ToolVersion from '@site/src/components/Curriculum/ToolVersion';
+import Glossary from '@site/src/components/Curriculum/Glossary';
 
 export default {
   ...MDXComponents,
@@ -20,4 +21,5 @@ export default {
   CurriculumHome,
   LearningPath,
   ToolVersion,
+  Glossary,
 };

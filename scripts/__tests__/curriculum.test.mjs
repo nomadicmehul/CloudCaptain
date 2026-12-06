@@ -331,3 +331,25 @@ test('unknown flags exit 2 with the usage text', () => {
   assert.match(tests.stderr, /unknown flag\(s\): --smok\n/);
   assert.match(tests.stderr, /node scripts\/run-lesson-tests\.mjs --list-phases --smoke/);
 });
+
+test('the glossary groups Key Terms across lessons and keeps every definition', () => {
+  const dir = tmpCurriculum();
+  const phaseDir = path.join(dir, 'phases', SAMPLE_PHASE);
+  const lessonDirs = fs.readdirSync(phaseDir).filter((n) => /^\d{2}-/.test(n)).slice(0, 2);
+  const rows = (def) => `| Term | Common misconception | Precise definition |\n|---|---|---|\n| \`Quorumwidget\` | none | ${def} |\n| Alpha | x | a |\n| Beta | y | b |\n| Gamma | z | c |\n| Delta | w | d |\n`;
+  lessonDirs.forEach((name, i) => {
+    const md = path.join(phaseDir, name, 'docs', 'en.md');
+    const text = fs.readFileSync(md, 'utf8').replace(/## Key Terms[\s\S]*?(?=\n## Further Reading)/, `## Key Terms\n\n${rows(`definition ${i}`)}\n`);
+    fs.writeFileSync(md, text);
+  });
+  const {phases, manifest} = validateAll(dir);
+  const model = buildModel(phases, manifest);
+  const drift = model.glossary.find((t) => t.key === "quorumwidget");
+  assert.equal(drift.term, "Quorumwidget");
+  assert.equal(drift.entries.length, 2);
+  assert.deepEqual(drift.entries.map((e) => e.definition), ['definition 0', 'definition 1']);
+  const keys = model.glossary.map((t) => t.key);
+  assert.deepEqual(keys, [...keys].sort((a, b) => a.localeCompare(b, 'en')));
+  assert.equal(model.stats.terms, model.glossary.length);
+  assert.ok(model.sidebar.some((item) => item.id === 'glossary'));
+});

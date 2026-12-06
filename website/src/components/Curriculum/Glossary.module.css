@@ -1,0 +1,42 @@
+.glossary {
+  margin-top: 1rem;
+}
+
+.count {
+  opacity: 0.8;
+}
+
+.letters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.term {
+  margin-bottom: 1.25rem;
+}
+
+.badge {
+  margin-left: 0.5rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  background: rgba(56, 189, 248, 0.2);
+}
+
+.entry {
+  border-left: 3px solid rgba(56, 189, 248, 0.5);
+  padding-left: 0.75rem;
+  margin: 0.5rem 0;
+}
+
+.definition {
+  margin: 0.25rem 0;
+}
+
+.misconception,
+.source {
+  font-size: 0.9rem;
+  margin: 0.25rem 0;
+}
