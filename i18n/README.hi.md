@@ -136,13 +136,13 @@ Lessons, fixes और अनुवाद, सबका स्वागत है
 ## साइट ट्रैफ़िक
 
 <div align="center">
-  <img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/nomadicmehul/CloudCaptain/main/.github/stats/visitors-total.json" alt="कुल visits" />
-  <img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/nomadicmehul/CloudCaptain/main/.github/stats/visitors-week.json" alt="इस हफ़्ते के visits" />
-  <img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/nomadicmehul/CloudCaptain/main/.github/stats/visitors-today.json" alt="आज के visits" />
+  <img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/nomadicmehul/CloudCaptain/stats/.github/stats/visitors-total.json" alt="कुल visits" />
+  <img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/nomadicmehul/CloudCaptain/stats/.github/stats/visitors-week.json" alt="इस हफ़्ते के visits" />
+  <img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/nomadicmehul/CloudCaptain/stats/.github/stats/visitors-today.json" alt="आज के visits" />
 
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../.github/stats/chart-dark.svg">
-    <img src="../.github/stats/chart-light.svg" width="800" alt="पिछले 90 दिनों का visitor traffic" />
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/nomadicmehul/CloudCaptain/stats/.github/stats/chart-dark.svg">
+    <img src="https://raw.githubusercontent.com/nomadicmehul/CloudCaptain/stats/.github/stats/chart-light.svg" width="800" alt="पिछले 90 दिनों का visitor traffic" />
   </picture>
   <p><em><a href="https://www.goatcounter.com">GoatCounter</a> के ज़रिए रोज़ update होता है: privacy-friendly, न cookies, न किसी व्यक्ति की tracking।</em></p>
 </div>

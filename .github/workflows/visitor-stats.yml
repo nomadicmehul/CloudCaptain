@@ -29,14 +29,20 @@ jobs:
           GOATCOUNTER_API_TOKEN: ${{ secrets.GOATCOUNTER_API_TOKEN }}
         run: node scripts/update-visitor-stats.mjs
 
-      - name: Commit updated stats
+      # main is protected by a ruleset (required checks), so the bot cannot
+      # push there. The numbers live on their own `stats` branch instead: one
+      # commit, replaced every day, that the READMEs read through
+      # raw.githubusercontent.com.
+      - name: Publish to the stats branch
         run: |
+          set -euo pipefail
+          cp -r .github/stats "$RUNNER_TEMP/stats"
+          rm -rf .github/stats
           git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch --orphan stats
+          mkdir -p .github
+          cp -r "$RUNNER_TEMP/stats" .github/stats
           git add .github/stats
-          if git diff --cached --quiet; then
-            echo "No changes to commit"
-          else
-            git commit -m "Update: visitor stats [skip ci]"
-            git push
-          fi
+          git commit -q -m "Update: visitor stats $(date -u +%F)"
+          git push --force origin stats

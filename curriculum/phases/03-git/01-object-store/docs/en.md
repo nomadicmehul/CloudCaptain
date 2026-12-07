@@ -472,4 +472,4 @@ Write `.git/index` so that `git status` is clean right after a `minigit commit`,
 - [gitrevisions](https://git-scm.com/docs/gitrevisions): the full revision syntax behind `~`, `^`, `@{N}`, `^{type}` and `REV:path`.
 - [git-check-ref-format](https://git-scm.com/docs/git-check-ref-format): the exact rules for valid ref names.
 - [Hash function transition](https://git-scm.com/docs/hash-function-transition): the design of the SHA-256 object format and the interoperability plan.
-- [SHAttered](https://shattered.io/): the first practical SHA-1 collision and why Git moved to collision-detecting SHA-1.
+- [SHAttered](https://security.googleblog.com/2017/02/announcing-first-sha1-collision.html): the first practical SHA-1 collision and why Git moved to collision-detecting SHA-1.
