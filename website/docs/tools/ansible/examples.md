@@ -138,19 +138,16 @@ This playbook automates Docker and Docker Compose installation on CentOS, with c
         state: started
         masked: no
 
-    - name: Check if Docker Compose is installed
-      command: docker-compose --version
-      register: docker_compose_check
-      ignore_errors: yes
+    - name: Install Docker Compose plugin (requires Docker's apt repository)
+      apt:
+        name: docker-compose-plugin
+        state: present
+        update_cache: yes
 
-    - name: Download and install Docker Compose
-      get_url:
-        url: https://github.com/docker/compose/releases/download/1.24.0/docker-compose-Linux-x86_64
-        dest: /usr/bin/docker-compose
-        mode: 0755
-      when:
-        - docker_compose_check.msg is defined
-        - docker_compose_check.msg.find('No such file or directory') != -1
+    - name: Check Docker Compose version
+      command: docker compose version
+      register: docker_compose_check
+      changed_when: false
 
     - name: Clone repo
       git:
@@ -612,7 +609,7 @@ A role-based infrastructure setup that installs KVM, configures networking, and 
       "Password: ": "abc123+"
       "# ":
         - cd /root/DevOps-Homework/
-        - docker-compose up -d --build
+        - docker compose up -d --build
 ```
 
 **Key Concepts:**

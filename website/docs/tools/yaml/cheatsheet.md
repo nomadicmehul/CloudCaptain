@@ -323,7 +323,6 @@ data:
 
 ### Basic Service Definition
 ```yaml
-version: '3.8'
 
 services:
   web:
@@ -339,7 +338,6 @@ services:
 
 ### Multi-Service with Dependencies
 ```yaml
-version: '3.8'
 
 services:
   web:

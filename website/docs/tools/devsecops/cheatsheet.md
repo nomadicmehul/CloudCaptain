@@ -249,21 +249,13 @@ grype sbom:./sbom.cdx.json
 
 ### Clair
 
-```bash
-# Setup database
-docker-compose up -d postgres
-docker-compose up -d clair
+:::note Legacy
+The Clair v1 REST API (`/v1/layers`) was removed in Clair v4. For a quick image scan, use Trivy or Grype as shown above:
+:::
 
-# Scan image
-curl -X POST http://localhost:6060/v1/layers \
-  -H "Content-Type: application/json" \
-  -d '{
-    "Layer": {
-      "Name": "myapp:latest",
-      "Path": "/path/to/image.tar",
-      "Format": "Docker"
-    }
-  }'
+```bash
+trivy image --severity HIGH,CRITICAL myapp:latest
+grype myapp:latest --fail-on high
 ```
 
 ## Infrastructure-as-Code Scanning

@@ -64,8 +64,7 @@ graph TB
 Here's a comprehensive, annotated `docker-compose.yml` example with all major features:
 
 ```yaml
-# Compose version (use 3.9+ for most features)
-version: '3.9'
+# The top-level `version:` key is obsolete in the Compose Specification; leave it out
 
 # Named volumes for persistent data
 volumes:
@@ -251,7 +250,6 @@ services:
 #### Example 1: WordPress + MySQL + phpMyAdmin
 
 ```yaml
-version: '3.9'
 
 volumes:
   wordpress_data:
@@ -305,7 +303,6 @@ services:
 #### Example 2: Node.js + MongoDB + Redis
 
 ```yaml
-version: '3.9'
 
 services:
   app:
@@ -354,7 +351,6 @@ volumes:
 #### Example 3: Python Flask + PostgreSQL + Nginx Reverse Proxy
 
 ```yaml
-version: '3.9'
 
 services:
   nginx:
@@ -674,7 +670,6 @@ docker service ps web
 
 **Rolling Update Strategy:**
 ```yaml
-version: '3.9'
 
 services:
   web:
@@ -738,7 +733,6 @@ docker service create \
 
 **In Compose File:**
 ```yaml
-version: '3.9'
 
 secrets:
   db_password:
@@ -906,7 +900,6 @@ server {
 
 7. Create `docker-compose.yml`:
 ```yaml
-version: '3.9'
 
 volumes:
   db_data:
@@ -1001,7 +994,6 @@ docker node ls
 
 1. Create `distributed-app.yml`:
 ```yaml
-version: '3.9'
 
 services:
   web:

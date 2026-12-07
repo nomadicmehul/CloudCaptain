@@ -215,7 +215,6 @@ This limits the container to 512MB RAM and 1 CPU core.
 Docker Compose is a tool for defining and running multi-container Docker applications. You describe services in a `docker-compose.yml` file (networks, volumes, environment variables) and run the entire stack with a single command. It simplifies development by allowing you to manage multiple interconnected containers as a single application.
 
 ```yaml
-version: '3'
 services:
   web:
     image: nginx:latest
@@ -225,7 +224,7 @@ services:
       POSTGRES_PASSWORD: secret
 ```
 
-Run with `docker-compose up` to start all services.
+Run with `docker compose up` to start all services.
 
 ### 21. Explain Docker networking types
 
@@ -587,6 +586,10 @@ docker pull myimage:latest    # Verifies signature
 ```
 
 DCT provides supply-chain security for container images.
+
+:::note Legacy
+DCT relies on Notary v1, which is no longer actively developed. For new projects, sign images with [cosign](https://docs.sigstore.dev/cosign/overview/) instead.
+:::
 
 ### 40. How do you implement a CI/CD pipeline with Docker?
 
