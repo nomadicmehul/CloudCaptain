@@ -1,0 +1,62 @@
+name: 🧪 Lesson Bug
+description: Report a failing lesson test, a broken scaffold or a tutor-skill problem in the curriculum
+title: "[Lesson Bug]: "
+labels: ["bug", "curriculum"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a curriculum problem! For a broken link or wrong text on cloudcaptain.io, use the Bug Report form instead. Stuck on a lesson rather than seeing a bug? Ask in [Discussions → Q&A](https://github.com/nomadicmehul/CloudCaptain/discussions/categories/q-a).
+
+  - type: input
+    id: lesson-id
+    attributes:
+      label: Lesson id
+      description: "`<phase-slug>/<lesson-slug>`, as `npm run curriculum:test` takes it. Leave it empty if the problem is not in one lesson."
+      placeholder: containers/process-isolation
+    validations:
+      required: false
+
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: macOS 15.5, Ubuntu 24.04, Windows 11 + WSL2
+    validations:
+      required: true
+
+  - type: input
+    id: node-version
+    attributes:
+      label: Node version
+      description: Output of `node --version`.
+      placeholder: v22.12.0
+    validations:
+      required: true
+
+  - type: input
+    id: python-version
+    attributes:
+      label: Python version
+      description: Output of `python3 --version`.
+      placeholder: Python 3.12.8
+    validations:
+      required: true
+
+  - type: input
+    id: command
+    attributes:
+      label: Failing command
+      description: The command or tutor skill you ran, such as `npm run curriculum:scaffold -- ...` or `/captain-learn`.
+      placeholder: npm run curriculum:test -- containers/process-isolation
+    validations:
+      required: true
+
+  - type: textarea
+    id: output
+    attributes:
+      label: Output
+      description: The full output of the failing command, run from the same folder with the same flags. For a lesson, also paste the output of `npm run curriculum:test -- <lesson id>` from `website/` if that is not the command that failed. For a tutor-skill problem, paste what the skill did.
+      render: shell
+    validations:
+      required: true
