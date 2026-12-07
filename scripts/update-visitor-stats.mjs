@@ -27,32 +27,37 @@ const BRAND = {
   panelLight: '#E2E8F0',
 };
 
+// GoatCounter sometimes answers 404 or 5xx for a range that has data (it
+// did on 2026-11-29, 11-30, 12-01, 12-02 and 12-04). Retry, and if it still
+// fails, exit without writing anything so the last good numbers stay up
+// instead of being replaced by zeros.
+const ATTEMPTS = 5;
+const RETRY_DELAY_MS = Number(process.env.GOATCOUNTER_RETRY_DELAY_MS ?? 5_000);
+
 async function fetchTotal(start, end) {
   const url = new URL(`${API_BASE}/stats/total`);
   url.searchParams.set('start', start.toISOString());
   url.searchParams.set('end', end.toISOString());
 
-  const res = await fetch(url, {
-    headers: {
-      Authorization: `Bearer ${API_TOKEN}`,
-      'Content-Type': 'application/json',
-    },
-  });
-
-  if (res.status === 404) {
-    // GoatCounter returns 404 instead of an empty 200 for a site with zero
-    // recorded pageviews (e.g. before the tracking script has gone live).
-    console.warn(`No stats yet for this window (${url}) — treating as zero.`);
-    return {total: 0, total_events: 0, total_utc: 0, stats: []};
+  let last = '';
+  for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
+    try {
+      const res = await fetch(url, {
+        headers: {
+          Authorization: `Bearer ${API_TOKEN}`,
+          'Content-Type': 'application/json',
+        },
+        signal: AbortSignal.timeout(30_000),
+      });
+      if (res.ok) return res.json();
+      last = `GoatCounter API error ${res.status}: ${(await res.text()).slice(0, 200)}`;
+    } catch (err) {
+      last = String(err);
+    }
+    console.warn(`GoatCounter attempt ${attempt}/${ATTEMPTS} failed (${last})`);
+    if (attempt < ATTEMPTS) await new Promise((r) => setTimeout(r, RETRY_DELAY_MS * attempt));
   }
-
-  if (!res.ok) {
-    throw new Error(
-      `GoatCounter API error ${res.status} on ${url}: ${await res.text()}`,
-    );
-  }
-
-  return res.json();
+  throw new Error(`${last} (${ATTEMPTS} attempts, ${url})`);
 }
 
 function badgeJson(label, message, color) {

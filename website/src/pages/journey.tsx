@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Link from '@docusaurus/Link';
 import Layout from '@theme/Layout';
 import useBaseUrl from '@docusaurus/useBaseUrl';
@@ -25,15 +25,22 @@ function useScrollReveal() {
   return ref;
 }
 
+const prefersReducedMotion = () =>
+  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 /* ─── Count-up Hook ─── */
 function useCountUp(target: number, suffix = '', duration = 1500) {
-  const [count, setCount] = useState(0);
+  const [count, setCount] = useState(target);
   const [started, setStarted] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
+  useLayoutEffect(() => {
+    if (!prefersReducedMotion()) setCount(0);
+  }, []);
+
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!el || prefersReducedMotion()) return;
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries[0].isIntersecting && !started) setStarted(true);
@@ -78,7 +85,11 @@ function TerminalIntro() {
     'Linux cloudcaptain 6.1.0-mehul #1 SMP OPEN_SOURCE x86_64 GNU/Linux',
   ];
 
-  const [visibleLines, setVisibleLines] = useState(0);
+  const [visibleLines, setVisibleLines] = useState(lines.length);
+
+  useLayoutEffect(() => {
+    if (!prefersReducedMotion()) setVisibleLines(0);
+  }, []);
 
   useEffect(() => {
     if (visibleLines < lines.length) {
