@@ -549,7 +549,11 @@ class SessionTests(unittest.TestCase):
         with self.assertRaises(main.StsError) as raised:
             main.session_identity(session.session_token, b"k" * 32, NOW + 900)
         self.assertEqual(raised.exception.code, "ExpiredToken")
-        for secret, token in ((b"x" * 32, session.session_token), (b"k" * 32, session.session_token[:-2] + "AA"), (b"k" * 32, "garbage!")):
+        # Change the MAC's first character: it carries 6 full bits of the first byte, so the decoded MAC always differs.
+        # (Overwriting the last two characters with "AA" was a no-op whenever the MAC already ended in bits that decode the same.)
+        body, mac = session.session_token.split(".")
+        tampered = body + "." + ("B" if mac[0] == "A" else "A") + mac[1:]
+        for secret, token in ((b"x" * 32, session.session_token), (b"k" * 32, tampered), (b"k" * 32, "garbage!")):
             with self.assertRaises(main.StsError) as raised:
                 main.session_identity(token, secret, NOW)
             self.assertEqual(raised.exception.code, "InvalidClientTokenId")
