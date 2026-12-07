@@ -347,7 +347,7 @@ export default function BridgeLayout({children}: Props): JSX.Element {
         <BridgeGutter progress={progress} sections={sections} isRead={isRead} />
       </aside>
 
-      <main className={styles.canvasMain}>
+      <div className={styles.canvasMain}>
         <DocVersionBanner />
         <div className={styles.mainInner}>
           <article ref={setArticleEl as any}>
@@ -375,10 +375,10 @@ export default function BridgeLayout({children}: Props): JSX.Element {
           <ContentVisibility metadata={useDoc().metadata} />
           <DocItemPaginator />
         </div>
-      </main>
+      </div>
 
       {railOpen && !hideToc && (
-        <aside className={styles.canvasRail}>
+        <div className={styles.canvasRail}>
           <BridgeRail
             sections={sections}
             commands={commands}
@@ -390,7 +390,7 @@ export default function BridgeLayout({children}: Props): JSX.Element {
             isRead={isRead}
             onToggleRead={toggleRead}
           />
-        </aside>
+        </div>
       )}
 
       <footer className={styles.canvasFooter}>
