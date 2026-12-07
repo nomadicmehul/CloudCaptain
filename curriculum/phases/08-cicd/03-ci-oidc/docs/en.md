@@ -53,6 +53,31 @@ The signature answers "did the issuer mint this?" and nothing else. Because many
 
 `code/main.py` is `minioidc`, standard library only. Keys are generated at run time and never committed. `code/fixtures/` holds public data: the RS256 example of RFC 7515 Appendix A.2 (public key and signed token only), the thumbprint example of RFC 7638, GitHub's real discovery document and JWKS fetched on 2026-11-01, eleven job contexts in `jobs.json`, IAM provider documents in the shape `aws iam get-open-id-connect-provider` prints, twelve trust policies, and `aws-doc-cases.json`: 27 trust decisions taken from AWS, GitHub and GitLab documentation, each with its source URL.
 
+The steps build every party in this exchange. This is the order of calls for one `assume` that succeeds: the runner and `Issuer` come from Step 5, `Verifier` and `JwksCache` from Step 6, `evaluate_trust()` from Step 7 and `mint_session()` from Step 8.
+
+```mermaid
+sequenceDiagram
+  participant R as runner (job)
+  participant I as Issuer
+  participant S as Sts
+  participant V as Verifier
+  participant J as JwksCache
+  R->>I: GET /idtoken?audience=sts.amazonaws.com<br/>Authorization: bearer ACTIONS_ID_TOKEN_REQUEST_TOKEN
+  I-->>R: RS256 JWT from github_claims(): iss, aud, sub, exp, kid
+  R->>S: assume(token, role_arn, session_name)
+  S->>V: verify(token): alg is RS256, iss names a Provider
+  V->>J: key(kid)
+  J->>I: GET /.well-known/openid-configuration
+  I-->>J: issuer, jwks_uri
+  J->>I: GET jwks_uri
+  I-->>J: JWKS: n, e, kid (cached for an hour)
+  J-->>V: RsaKey
+  V-->>S: Verified, after rsa_verify(), check_time(), check_audience()
+  S->>S: evaluate_trust(trust policy, claims, provider)
+  S-->>R: Session from mint_session(): ASIA key, secret, token, Expiration
+  Note over S,J: any failed check ends here with StsError:<br/>InvalidIdentityToken, ExpiredTokenException or AccessDenied
+```
+
 ### Step 1: base64url and the three parts of a JWT
 
 ```python
