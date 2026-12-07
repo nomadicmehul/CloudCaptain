@@ -6,6 +6,7 @@ import ResumeReadingWidget from '@site/src/components/Progress/ResumeReadingWidg
 import HomeCurriculum from '@site/src/components/Curriculum/HomeCurriculum';
 import {curriculumModel} from '@site/src/components/Curriculum/curriculumTitles';
 import useScrollReveal from '@site/src/hooks/useScrollReveal';
+import useRepoStats, {formatCount, type RepoStats} from '@site/src/hooks/useRepoStats';
 
 /* ─── Data (loaded from JSON — edit the JSON files to update content) ─── */
 import categories from '../data/categories.json';
@@ -15,77 +16,6 @@ import howItWorksSteps from '../data/howItWorks.json';
 import sponsorTiers from '../data/sponsors.json';
 import contributeActions from '../data/contributeActions.json';
 import techBadges from '../data/techBadges.json';
-
-/* ─── GitHub Stats Hook (cached in localStorage for 1 hour) ─── */
-const GH_STATS_CACHE_KEY = 'cc_gh_stats';
-const GH_STATS_TTL = 60 * 60 * 1000; // 1 hour
-
-function useGitHubStats() {
-  const [stats, setStats] = useState(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        const cached = localStorage.getItem(GH_STATS_CACHE_KEY);
-        if (cached) {
-          const { data, timestamp } = JSON.parse(cached);
-          if (Date.now() - timestamp < GH_STATS_TTL) return data;
-        }
-      } catch { /* ignore parse errors */ }
-    }
-    return { stars: 0, forks: 0, contributors: 0 };
-  });
-
-  useEffect(() => {
-    // Skip fetch if cache is fresh
-    try {
-      const cached = localStorage.getItem(GH_STATS_CACHE_KEY);
-      if (cached) {
-        const { timestamp } = JSON.parse(cached);
-        if (Date.now() - timestamp < GH_STATS_TTL) return;
-      }
-    } catch { /* proceed to fetch */ }
-
-    const controller = new AbortController();
-    const fetchStats = async () => {
-      try {
-        const [repoRes, contribRes] = await Promise.all([
-          fetch('https://api.github.com/repos/nomadicmehul/CloudCaptain', { signal: controller.signal }),
-          fetch('https://api.github.com/repos/nomadicmehul/CloudCaptain/contributors?per_page=1&anon=true', { signal: controller.signal }),
-        ]);
-
-        if (repoRes.ok) {
-          const repo = await repoRes.json();
-          let contribCount = 0;
-          if (contribRes.ok) {
-            const linkHeader = contribRes.headers.get('Link') || '';
-            const lastPageMatch = linkHeader.match(/page=(\d+)>;\s*rel="last"/);
-            contribCount = lastPageMatch ? parseInt(lastPageMatch[1], 10) : 1;
-          }
-
-          const newStats = {
-            stars: repo.stargazers_count || 0,
-            forks: repo.forks_count || 0,
-            contributors: contribCount,
-          };
-          setStats(newStats);
-          try {
-            localStorage.setItem(GH_STATS_CACHE_KEY, JSON.stringify({ data: newStats, timestamp: Date.now() }));
-          } catch { /* storage full — ignore */ }
-        }
-      } catch {
-        // Silently fail — will show cached or fallback values
-      }
-    };
-    fetchStats();
-    return () => controller.abort();
-  }, []);
-
-  return stats;
-}
-
-function formatNumber(n: number): string {
-  if (n >= 1000) return `${(n / 1000).toFixed(1).replace(/\.0$/, '')}K`;
-  return String(n);
-}
 
 /* ─── Hooks ─── */
 /* ─── Neofetch-style Terminal ─── */
@@ -292,7 +222,7 @@ function LearningPathsSection() {
 }
 
 /* ─── CAPTAIN'S CALL ─── */
-function CaptainSection({ ghStats }: { ghStats: { stars: number; forks: number; contributors: number } }) {
+function CaptainSection({ ghStats }: { ghStats: RepoStats | null }) {
   const sectionRef = useScrollReveal();
   return (
     <div className="section section--captain" ref={sectionRef}>
@@ -333,7 +263,7 @@ function CaptainSection({ ghStats }: { ghStats: { stars: number; forks: number; 
             </div>
             <div className="captain-social-proof">
               <div className="captain-social-stat">
-                <div className="captain-social-stat__number">{ghStats.stars ? `${formatNumber(ghStats.stars)}+` : '170+'}</div>
+                <div className="captain-social-stat__number">{ghStats?.stars ? `${formatCount(ghStats.stars)}+` : '170+'}</div>
                 <div className="captain-social-stat__label">GitHub Stars</div>
               </div>
               <div className="captain-social-stat">
@@ -341,7 +271,7 @@ function CaptainSection({ ghStats }: { ghStats: { stars: number; forks: number; 
                 <div className="captain-social-stat__label">Docs Pages</div>
               </div>
               <div className="captain-social-stat">
-                <div className="captain-social-stat__number">{ghStats.forks ? `${ghStats.forks}+` : '75+'}</div>
+                <div className="captain-social-stat__number">{ghStats?.forks ? `${formatCount(ghStats.forks)}+` : '75+'}</div>
                 <div className="captain-social-stat__label">Forks</div>
               </div>
             </div>
@@ -376,7 +306,7 @@ function HowItWorksSection() {
 }
 
 /* ─── TESTIMONIALS ─── */
-function TestimonialsSection({ ghStats }: { ghStats: { stars: number; forks: number; contributors: number } }) {
+function TestimonialsSection({ ghStats }: { ghStats: RepoStats | null }) {
   const sectionRef = useScrollReveal();
   return (
     <div className="section section--testimonials" ref={sectionRef}>
@@ -401,7 +331,7 @@ function TestimonialsSection({ ghStats }: { ghStats: { stars: number; forks: num
         </div>
         <div className="community-banner reveal">
           <div className="community-stat">
-            <div className="community-stat__number">{ghStats.stars ? `${formatNumber(ghStats.stars)}+` : '170+'}</div>
+            <div className="community-stat__number">{ghStats?.stars ? `${formatCount(ghStats.stars)}+` : '170+'}</div>
             <div className="community-stat__label">GitHub Stars</div>
           </div>
           <div className="community-stat">
@@ -409,7 +339,7 @@ function TestimonialsSection({ ghStats }: { ghStats: { stars: number; forks: num
             <div className="community-stat__label">Words of Prose</div>
           </div>
           <div className="community-stat">
-            <div className="community-stat__number">{ghStats.forks ? `${formatNumber(ghStats.forks)}+` : '75+'}</div>
+            <div className="community-stat__number">{ghStats?.forks ? `${formatCount(ghStats.forks)}+` : '75+'}</div>
             <div className="community-stat__label">Forks</div>
           </div>
         </div>
@@ -485,7 +415,7 @@ function SponsorSection() {
 
 /* ─── MAIN ─── */
 export default function Home(): React.ReactElement {
-  const ghStats = useGitHubStats();
+  const ghStats = useRepoStats();
   return (
     <Layout
       title="Learn Cloud, DevOps & AI"
