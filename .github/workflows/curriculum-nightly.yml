@@ -53,7 +53,7 @@ jobs:
 
       # Cache lychee results so unchanged, healthy URLs are not fetched again every night.
       - name: Restore the lychee cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: .lycheecache
           key: lychee-${{ github.run_id }}
