@@ -138,11 +138,10 @@ This playbook automates Docker and Docker Compose installation on CentOS, with c
         state: started
         masked: no
 
-    - name: Install Docker Compose plugin (requires Docker's apt repository)
-      apt:
+    - name: Install Docker Compose plugin (from Docker's repository)
+      ansible.builtin.package:
         name: docker-compose-plugin
         state: present
-        update_cache: yes
 
     - name: Check Docker Compose version
       command: docker compose version

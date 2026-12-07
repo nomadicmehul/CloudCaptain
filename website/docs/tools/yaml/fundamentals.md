@@ -466,7 +466,6 @@ jobs:
 ### Docker Compose Configuration
 
 ```yaml
-
 services:
   web:
     image: nginx:latest

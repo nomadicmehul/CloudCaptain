@@ -323,7 +323,6 @@ data:
 
 ### Basic Service Definition
 ```yaml
-
 services:
   web:
     image: nginx:latest
@@ -338,7 +337,6 @@ services:
 
 ### Multi-Service with Dependencies
 ```yaml
-
 services:
   web:
     build:

@@ -250,7 +250,6 @@ services:
 #### Example 1: WordPress + MySQL + phpMyAdmin
 
 ```yaml
-
 volumes:
   wordpress_data:
   mysql_data:
@@ -303,7 +302,6 @@ services:
 #### Example 2: Node.js + MongoDB + Redis
 
 ```yaml
-
 services:
   app:
     build: .
@@ -351,7 +349,6 @@ volumes:
 #### Example 3: Python Flask + PostgreSQL + Nginx Reverse Proxy
 
 ```yaml
-
 services:
   nginx:
     image: nginx:alpine
@@ -670,7 +667,6 @@ docker service ps web
 
 **Rolling Update Strategy:**
 ```yaml
-
 services:
   web:
     image: myapp:1.0
@@ -733,7 +729,6 @@ docker service create \
 
 **In Compose File:**
 ```yaml
-
 secrets:
   db_password:
     file: ./secrets/db_password.txt
@@ -900,7 +895,6 @@ server {
 
 7. Create `docker-compose.yml`:
 ```yaml
-
 volumes:
   db_data:
 
@@ -994,7 +988,6 @@ docker node ls
 
 1. Create `distributed-app.yml`:
 ```yaml
-
 services:
   web:
     image: nginx:alpine

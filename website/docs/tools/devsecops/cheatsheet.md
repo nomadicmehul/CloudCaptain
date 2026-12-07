@@ -247,17 +247,6 @@ syft myapp:latest -o cyclonedx-json > sbom.cdx.json
 grype sbom:./sbom.cdx.json
 ```
 
-### Clair
-
-:::note Legacy
-The Clair v1 REST API (`/v1/layers`) was removed in Clair v4. For a quick image scan, use Trivy or Grype as shown above:
-:::
-
-```bash
-trivy image --severity HIGH,CRITICAL myapp:latest
-grype myapp:latest --fail-on high
-```
-
 ## Infrastructure-as-Code Scanning
 
 ### Checkov

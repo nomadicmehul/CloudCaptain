@@ -588,7 +588,7 @@ docker pull myimage:latest    # Verifies signature
 DCT provides supply-chain security for container images.
 
 :::note Legacy
-DCT relies on Notary v1, which is no longer actively developed. For new projects, sign images with [cosign](https://docs.sigstore.dev/cosign/overview/) instead.
+DCT relies on Notary v1, which is no longer actively developed. For new projects, sign images with [cosign](https://docs.sigstore.dev/cosign/signing/signing_with_containers/) instead.
 :::
 
 ### 40. How do you implement a CI/CD pipeline with Docker?
