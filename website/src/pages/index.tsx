@@ -11,7 +11,6 @@ import useRepoStats, {formatCount, type RepoStats} from '@site/src/hooks/useRepo
 /* ─── Data (loaded from JSON — edit the JSON files to update content) ─── */
 import categories from '../data/categories.json';
 import learningPaths from '../data/learningPaths.json';
-import testimonials from '../data/testimonials.json';
 import howItWorksSteps from '../data/howItWorks.json';
 import sponsorTiers from '../data/sponsors.json';
 import contributeActions from '../data/contributeActions.json';
@@ -305,49 +304,6 @@ function HowItWorksSection() {
   );
 }
 
-/* ─── TESTIMONIALS ─── */
-function TestimonialsSection({ ghStats }: { ghStats: RepoStats | null }) {
-  const sectionRef = useScrollReveal();
-  return (
-    <div className="section section--testimonials" ref={sectionRef}>
-      <div className="container">
-        <h2 className="section__title reveal">Community Voices</h2>
-        <p className="section__subtitle reveal">
-          Hear from engineers who used CloudCaptain to level up their careers.
-        </p>
-        <div className="testimonials-grid">
-          {testimonials.map((t, i) => (
-            <div key={i} className="testimonial-card reveal">
-              <p className="testimonial-card__text">{t.text}</p>
-              <div className="testimonial-card__author">
-                <div className="testimonial-card__avatar">{t.initial}</div>
-                <div>
-                  <div className="testimonial-card__name">{t.name}</div>
-                  <div className="testimonial-card__role">{t.role}</div>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-        <div className="community-banner reveal">
-          <div className="community-stat">
-            <div className="community-stat__number">{ghStats?.stars ? `${formatCount(ghStats.stars)}+` : '170+'}</div>
-            <div className="community-stat__label">GitHub Stars</div>
-          </div>
-          <div className="community-stat">
-            <div className="community-stat__number">185K+</div>
-            <div className="community-stat__label">Words of Prose</div>
-          </div>
-          <div className="community-stat">
-            <div className="community-stat__number">{ghStats?.forks ? `${formatCount(ghStats.forks)}+` : '75+'}</div>
-            <div className="community-stat__label">Forks</div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 /* ─── CONTRIBUTE ─── */
 function ContributeSection() {
   const sectionRef = useScrollReveal();
@@ -427,8 +383,6 @@ export default function Home(): React.ReactElement {
       <LearningPathsSection />
       <CaptainSection ghStats={ghStats} />
       <HowItWorksSection />
-      {/* Testimonials hidden for now — uncomment when real testimonials are added to testimonials.json */}
-      {/* <TestimonialsSection ghStats={ghStats} /> */}
       <ContributeSection />
       <SponsorSection />
     </Layout>

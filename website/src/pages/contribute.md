@@ -36,7 +36,6 @@ Homepage sections are powered by JSON files in `website/src/data/`. Edit the JSO
 | `sponsors.json` | Sponsor cards |
 | `contributeActions.json` | Contribution type tags |
 | `techBadges.json` | Tech badge pills in the hero |
-| `testimonials.json` | Community testimonials |
 
 ## How to Submit a Contribution
 
