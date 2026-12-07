@@ -6,8 +6,13 @@
       "id": "pre-1",
       "stage": "pre",
       "prompt": "A script that creates a storage bucket is run twice. What property would stop it creating a second bucket?",
-      "choices": ["Running it as root", "Idempotency: it compares what exists with what is wanted and only acts on the difference", "Adding sleep between runs", "Logging"],
-      "answer": 1,
+      "choices": [
+        "Atomicity: it creates the bucket in one call that fully succeeds or fully fails",
+        "Retries: it repeats the create call with backoff until the provider confirms success",
+        "Immutability: it never edits or deletes anything and only adds new resources on each run",
+        "Idempotency: it compares what exists with what is wanted and only acts on the difference"
+      ],
+      "answer": 3,
       "explanation": "Infrastructure as code is a reconciler. The engine reads current state, diffs it against the desired configuration, and applies only the delta, so repeating a run with no changes does nothing."
     },
     {
@@ -15,10 +20,10 @@
       "stage": "check",
       "prompt": "Why does the engine keep a state file at all, when it could just look at the disk?",
       "choices": [
-        "To make plans faster",
+        "To cache the attributes of every resource, so that plan can skip querying the provider altogether and run much faster on large configurations",
         "To know which real resources it owns and what their last-applied attributes were, so it can tell its own resources from everything else and detect drift",
-        "Because JSON is required",
-        "To store secrets"
+        "To keep a backup copy of the desired configuration, so that the engine can rebuild the config files if they are lost or edited by mistake",
+        "To log every past apply with its full set of changes, so that any earlier version of the infrastructure can be restored on demand with one command"
       ],
       "answer": 1,
       "explanation": "The provider can read a file, but it cannot know whether that file was created by this configuration. State is the mapping from resource address to real-world id, plus the last attributes applied."
@@ -27,7 +32,12 @@
       "id": "check-2",
       "stage": "check",
       "prompt": "You change a `local_file`'s `path`. Why does the plan show `-/+` (replace) instead of `~` (update)?",
-      "choices": ["The engine cannot update files", "path is an immutable attribute: the provider cannot move the resource in place, so it must destroy and create", "Because content also changed", "Replace is always safer"],
+      "choices": [
+        "the engine never updates in place: a change to any attribute of any resource type is always planned as destroy and create",
+        "path is an immutable attribute: the provider cannot move the resource in place, so it must destroy and create",
+        "path is part of the resource address: state treats the new path as a second resource and removes the old one",
+        "refresh finds no file at the new path: it reports drift on the old resource, so the engine has to recreate it"
+      ],
       "answer": 1,
       "explanation": "Each provider declares which attributes force replacement. In Terraform you see this as `# forces replacement` next to the attribute; it is the most common source of accidental data loss."
     },
@@ -35,16 +45,26 @@
       "id": "check-3",
       "stage": "check",
       "prompt": "Someone deletes a managed file by hand. What does the next plan show after refresh?",
-      "choices": ["Nothing; the file is gone", "A create, because the resource is in state but missing in reality (drift)", "An error", "A delete"],
-      "answer": 1,
+      "choices": [
+        "Nothing, because the configuration and the state file still agree",
+        "A delete, because the resource is gone and must leave state (drift)",
+        "A create, because the resource is in state but missing in reality (drift)",
+        "An update, because the address is in state but the content differs"
+      ],
+      "answer": 2,
       "explanation": "Refresh reads reality into the plan. The desired configuration still wants the file, state says it existed, reality says it does not, so the plan recreates it."
     },
     {
       "id": "post-1",
       "stage": "post",
       "prompt": "In a real Terraform or OpenTofu plan, which line deserves a second look before approving in CI?",
-      "choices": ["Any `+` on a new resource", "Any `-` or `-/+` on a database, bucket or volume, because destroy means data loss", "Any `~` on a tag", "The summary line"],
-      "answer": 1,
+      "choices": [
+        "Any `-` or `-/+` on a database, bucket or volume, because destroy means data loss",
+        "Any `+` on a new database, bucket or volume, because create can overwrite old data",
+        "Any `~` on a database, bucket or volume, because update means the data is wiped",
+        "The summary line with more adds than destroys, because adds carry the most risk"
+      ],
+      "answer": 0,
       "explanation": "Creates and in-place updates are usually safe. Destroys and replacements of stateful resources are where outages come from; `prevent_destroy` and plan review gates exist for exactly this."
     },
     {
@@ -52,12 +72,12 @@
       "stage": "post",
       "prompt": "Two engineers run apply at the same time against the same state file. What is the failure mode and the fix?",
       "choices": [
-        "Nothing happens; the second run waits",
+        "The second apply waits for the first to finish and then reuses its plan, so changes are applied twice. Fix: run plan again before every apply",
+        "The provider rejects every duplicate create, so the second apply fails halfway and leaves state untouched. Fix: simply re-run the failed apply",
         "Both read the old state, both act, the second write overwrites the first: lost updates and duplicated resources. Fix: a state lock and remote state",
-        "The provider rejects one",
-        "JSON merges automatically"
+        "Both writes are merged by resource address, so state keeps entries that no longer match reality. Fix: run a refresh after both applies have finished"
       ],
-      "answer": 1,
+      "answer": 2,
       "explanation": "State is a shared record. Terraform backends lock it (DynamoDB, S3 lockfile, Postgres advisory locks) so only one plan/apply can run; the Hard exercise adds the same to minitf."
     }
   ]
