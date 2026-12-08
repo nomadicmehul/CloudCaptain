@@ -6,16 +6,26 @@
       "id": "pre-1",
       "stage": "pre",
       "prompt": "What does an MCP server fundamentally give a coding agent?",
-      "choices": ["Faster model inference", "A list of named functions with JSON schemas that the agent may call, plus the results, over a simple RPC protocol", "Access to the internet", "A new model"],
-      "answer": 1,
+      "choices": [
+        "A hosted model endpoint the agent can switch to, so it answers questions with more domain knowledge",
+        "A plugin runtime that loads Python code into the agent's own process, so the model can run it directly",
+        "A list of named functions with JSON schemas the agent may call, plus their results, over a small RPC protocol",
+        "A shared memory store that keeps the conversation between sessions, so the agent can recall earlier tool output"
+      ],
+      "answer": 2,
       "explanation": "The Model Context Protocol is JSON-RPC 2.0 with a small vocabulary: initialize, tools/list, tools/call (and resources, prompts). Everything the agent can do to your systems is the union of the tools servers expose."
     },
     {
       "id": "check-1",
       "stage": "check",
       "prompt": "Why must a stdio MCP server write nothing but protocol messages to stdout?",
-      "choices": ["Performance", "The client parses every stdout line as JSON-RPC; a stray print breaks the session, so logs go to stderr", "stdout is read-only", "The spec forbids logging"],
-      "answer": 1,
+      "choices": [
+        "The client parses every stdout line as JSON-RPC; a stray print breaks the session, so logs go to stderr",
+        "The client forwards stdout to the model as context; every log line costs tokens, so logs go to a file",
+        "The spec forbids servers from logging at all; diagnostic output must be returned inside a tool result",
+        "stdout is buffered until the process exits; log lines would delay every reply, so they must be disabled"
+      ],
+      "answer": 0,
       "explanation": "stdio transport is newline-delimited JSON on stdout. Debug output on stdout corrupts the stream; stderr is free for logs."
     },
     {
@@ -23,12 +33,12 @@
       "stage": "check",
       "prompt": "An agent asks for `list_pods` in namespace `prod`, which is not on the allow-list. What should the server return?",
       "choices": [
-        "Run it anyway; the agent knows best",
-        "A tools/call result with isError: true explaining the refusal, so the model can choose an allowed namespace",
-        "A JSON-RPC error that closes the connection",
-        "Empty output"
+        "A JSON-RPC error with an invalid-params code, so the client drops that one call and the session carries on",
+        "A successful result with an empty pod list, so nothing in prod is revealed to the model or to the user",
+        "No response at all, so a refused request cannot leak details and the client times the call out safely",
+        "A tools/call result with isError: true explaining the refusal, so the model can pick an allowed namespace"
       ],
-      "answer": 1,
+      "answer": 3,
       "explanation": "Tool-level problems (bad arguments, policy refusals, kubectl failures) are results with isError so the model can recover; JSON-RPC errors are for protocol problems like an unknown method or tool."
     },
     {
@@ -36,10 +46,10 @@
       "stage": "check",
       "prompt": "Why does the server build the kubectl argv itself from typed arguments instead of accepting a `command` string?",
       "choices": [
-        "Strings are slower",
-        "Because a free-form command lets the model (or a prompt injection in a log line it read) run anything; building argv from a schema makes the read-only guarantee structural",
-        "kubectl does not accept strings",
-        "JSON cannot carry strings"
+        "A command string cannot be described by a JSON Schema, so the client would refuse to list the tool at all",
+        "A free-form command lets the model, or an injected log line it read, run anything; typed argv keeps it read-only",
+        "Typed arguments let the server cache kubectl output per namespace, which keeps repeated triage calls cheap and fast",
+        "kubectl rejects a command passed as one quoted string, so the server would have to split it with a shell"
       ],
       "answer": 1,
       "explanation": "Agents read untrusted text (logs, events, tickets). If any of it can steer a shell string, the tool is a remote shell. Typed arguments plus a verb allow-list and forbidden flags keep the surface read-only no matter what the model is told."
@@ -49,25 +59,25 @@
       "stage": "post",
       "prompt": "You add a `rollout_restart` write tool. Where should the human approval live?",
       "choices": [
-        "In the server, which prompts on its own stdin",
-        "In the client (Claude Code, Cursor, your CI gate), which can show the user the exact call and get a yes before tools/call is sent; the server still logs and can require a confirm argument",
-        "Nowhere; the model is trusted",
-        "In the model's system prompt"
+        "In the server, which prompts the operator on its own stdin and waits for a yes before it runs any kubectl command",
+        "In the model's system prompt, which tells it to ask the user in chat before it calls any write tool",
+        "In Kubernetes RBAC, by binding the server's service account to a role that allows only restarts",
+        "In the client, which shows the user the exact call before tools/call is sent; the server still logs it"
       ],
-      "answer": 1,
-      "explanation": "The server's stdin is the protocol stream, so it cannot talk to the human. Clients own approval UX; servers own policy (allow-lists, audit logs, idempotent operations) and should assume the client might be misconfigured."
+      "answer": 3,
+      "explanation": "The server's stdin is the protocol stream, so it cannot talk to the human. Clients own approval UX; servers own policy (allow-lists, confirm arguments, audit logs, idempotent operations) and should assume the client might be misconfigured."
     },
     {
       "id": "post-2",
       "stage": "post",
       "prompt": "The output of list_events for a busy cluster is 400 KB. What is the right behaviour?",
       "choices": [
-        "Return all of it",
-        "Truncate at a limit with a hint to narrow the query (namespace, warnings_only, tail_lines); context windows and token cost are part of the tool's contract",
-        "Crash",
-        "Compress it"
+        "Truncate at a limit with a hint to narrow the query; context size and token cost are part of the tool contract",
+        "Return all of it in one result; the model filters long output well, and any cut could hide the root-cause event",
+        "Split it into numbered pages and send them all in one reply, so the model reads every event in a fixed order",
+        "Gzip and base64 it into the result, so the full output fits the transport and the client can unpack it later"
       ],
-      "answer": 1,
+      "answer": 0,
       "explanation": "Every byte a tool returns is read by the model. Bounded output with a clear hint keeps the agent useful and cheap, and nudges it toward the narrower calls a human SRE would make."
     }
   ]
