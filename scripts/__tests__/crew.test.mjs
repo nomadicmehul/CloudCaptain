@@ -38,6 +38,16 @@ test('the roster numbers crew in order of their first merged PR, skipping the ca
   assert.equal(roster.has('carol'), false);
 });
 
+test('accounts listed in notCrew get no crew number, whatever their case', () => {
+  const agentConfig = {...config, notCrew: ['Some-Agent']};
+  const roster = crew.buildRoster([...pulls, pr(7, 'some-agent', '2026-11-02T12:00:00Z')], agentConfig);
+  assert.equal(roster.has('some-agent'), false);
+  assert.equal(roster.get('bob').number, 2, 'people after the agent keep their numbers');
+  assert.equal(crew.isBot({login: 'SOME-AGENT', type: 'User'}, agentConfig), true);
+  assert.equal(crew.isBot({login: 'alice', type: 'User'}, agentConfig), false);
+  assert.equal(crew.isBot({login: 'alice', type: 'User'}), false, 'config is optional');
+});
+
 test('ranks follow the ladder in crew.json and say how far the next one is', () => {
   assert.deepEqual(crew.rankFor(1, false, config), {title: 'Deckhand', emoji: '🪢', next: {title: 'Able Seaman', needed: 1}});
   assert.equal(crew.rankFor(3, false, config).title, 'Able Seaman');

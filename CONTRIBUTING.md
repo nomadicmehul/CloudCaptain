@@ -224,6 +224,12 @@ Translations currently cover the README. The translated files are in [`i18n/`](.
 - If you touched `curriculum/` or `scripts/`, also run `npm run curriculum:validate`, the lesson's tests and its `smoke.sh` (or check the Lesson Smoke run on the PR)
 - Fill in the PR template checklist
 
+### AI tools and automated accounts
+
+AI coding assistants are welcome, and you stay the author. Read and run everything before you open the PR, answer review comments yourself, and say in the description which tool you used.
+
+We don't accept pull requests or issue claims from autonomous agents, meaning accounts that open PRs with no person checking the work first. Issues here are written so people can learn by fixing them, and crew numbers and ranks are for people too.
+
 ## After Your PR Is Merged: Get Your Crew Card 🎫
 
 Every merged pull request puts you on the CloudCaptain crew manifest. Go to **[cloudcaptain.io/crew](https://cloudcaptain.io/crew)** and enter your GitHub username to get:

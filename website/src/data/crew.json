@@ -8,6 +8,7 @@
     "linkedin": "Mehul Patel",
     "bluesky": "nomadicmehul.bsky.social"
   },
+  "notCrew": ["openagents-bot"],
   "project": {
     "name": "CloudCaptain",
     "linkedin": "CloudCaptain",

@@ -4,14 +4,22 @@
 // The editable data (handles, ranks, ports) lives in website/src/data/crew.json
 // and is passed in as `config`.
 
-/** @param {{login?: string, type?: string} | null | undefined} user */
-export function isBot(user) {
-  return !user || user.type === 'Bot' || /\[bot\]$/i.test(user.login || '');
+/**
+ * Bots and automated accounts get no crew number: GitHub Apps (type Bot, login ending in [bot]),
+ * plus the user accounts listed in crew.json `notCrew` (autonomous agents that register as users).
+ * @param {{login?: string, type?: string} | null | undefined} user
+ * @param {{notCrew?: string[]}} [config]
+ */
+export function isBot(user, config) {
+  if (!user || user.type === 'Bot' || /\[bot\]$/i.test(user.login || '')) return true;
+  const login = (user.login || '').toLowerCase();
+  return ((config && config.notCrew) || []).some((name) => name.toLowerCase() === login);
 }
 
 /**
  * Turn GitHub's pull request list into the crew roster: one entry per author,
- * in the order of their first merged PR. The captain is listed but not numbered.
+ * in the order of their first merged PR. The captain is listed but not numbered;
+ * bots and `notCrew` accounts are left out.
  * @param {Array<any>} pulls  items from GET /repos/{repo}/pulls?state=closed
  * @param {any} config        website/src/data/crew.json
  * @returns {Map<string, {login: string, avatar: string, captain: boolean, number: number | null, voyages: Array<{number: number, title: string, mergedAt: string, labels: string[]}>}>}
@@ -19,7 +27,7 @@ export function isBot(user) {
 export function buildRoster(pulls, config) {
   const captain = config.captain.github.toLowerCase();
   const merged = pulls
-    .filter((p) => p && p.merged_at && !isBot(p.user))
+    .filter((p) => p && p.merged_at && !isBot(p.user, config))
     .sort((a, b) => a.merged_at.localeCompare(b.merged_at) || a.number - b.number);
   const roster = new Map();
   for (const p of merged) {
