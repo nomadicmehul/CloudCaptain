@@ -2,6 +2,7 @@
 title: Terraform Advanced
 sidebar_label: Advanced Topics
 sidebar_position: 2
+description: "Advanced Terraform patterns: modules, remote state, workspaces, dynamic blocks, provisioners, testing and HCP Terraform for teams."
 ---
 
 # Terraform Advanced Topics
@@ -579,9 +580,9 @@ resource "aws_instance" "web" {
 }
 ```
 
-## Terraform Cloud/Enterprise
+## HCP Terraform and Terraform Enterprise
 
-Terraform Cloud is a SaaS platform for team collaboration.
+HCP Terraform (formerly Terraform Cloud) is a SaaS platform for team collaboration.
 
 ```hcl
 terraform {
