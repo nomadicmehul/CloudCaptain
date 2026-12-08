@@ -273,7 +273,7 @@ const config: Config = {
         path: '../curriculum',
         routeBasePath: 'learn',
         sidebarPath: './sidebars.curriculum.ts',
-        include: ['README.md', 'phases/*/README.md', 'phases/*/*/docs/en.md', 'paths/*.md', 'certifications/*/README.md', 'projects/*/README.md'],
+        include: ['README.md', 'glossary.md', 'phases/*/README.md', 'phases/*/*/docs/en.md', 'paths/*.md', 'certifications/*/README.md', 'projects/*/README.md'],
         exclude: ['**/code/**', '**/outputs/**', '**/node_modules/**'],
         numberPrefixParser: false,
         editUrl: 'https://github.com/nomadicmehul/CloudCaptain/tree/main/curriculum/',

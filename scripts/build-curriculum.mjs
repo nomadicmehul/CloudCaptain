@@ -2,7 +2,7 @@
 /**
  * CloudCaptain curriculum builder.
  *
- *   node scripts/build-curriculum.mjs            validate + write website/src/data/generated/curriculum.json
+ *   node scripts/build-curriculum.mjs            validate + write the generated curriculum and glossary data
  *   node scripts/build-curriculum.mjs --check    validate only (CI)
  *   node scripts/build-curriculum.mjs --json     print stats as JSON
  *   node scripts/build-curriculum.mjs --roadmap  refresh the phase table in ROADMAP.md
@@ -17,16 +17,17 @@ import path from 'node:path';
 import url from 'node:url';
 import {discover, loadManifest, exists, readJson, walk, LESSON_DIR_RE, ENTRY_FILES} from './lib/discover.mjs';
 import {validateLesson, validateGlobal, formatReport, scanDeprecations} from './lib/validate.mjs';
-import {buildModel, writeModel, updateRoadmap, tutorIndex} from './lib/emit.mjs';
+import {buildModel, buildGlossary, collectGlossarySource, writeModel, updateRoadmap, tutorIndex} from './lib/emit.mjs';
 
 const here = path.dirname(url.fileURLToPath(import.meta.url));
 export const repoRoot = path.resolve(here, '..');
 export const curriculumRoot = path.join(repoRoot, 'curriculum');
 export const websiteRoot = path.join(repoRoot, 'website');
 export const outFile = path.join(websiteRoot, 'src', 'data', 'generated', 'curriculum.json');
+export const glossaryFile = path.join(websiteRoot, 'src', 'data', 'generated', 'glossary.json');
 export const tutorIndexFile = path.join(websiteRoot, 'static', 'curriculum.json');
 
-export function run({curriculum = curriculumRoot, websiteDocsRoot = path.join(websiteRoot, 'docs'), out = outFile, indexOut = tutorIndexFile, check = false, quiet = false} = {}) {
+export function run({curriculum = curriculumRoot, websiteDocsRoot = path.join(websiteRoot, 'docs'), out = outFile, glossaryOut = glossaryFile, indexOut = tutorIndexFile, check = false, quiet = false} = {}) {
   const manifest = loadManifest(curriculum);
   const phases = discover(curriculum, manifest);
   const deprecations = exists(path.join(curriculum, 'deprecations.json')) ? readJson(path.join(curriculum, 'deprecations.json')) : [];
@@ -41,10 +42,12 @@ export function run({curriculum = curriculumRoot, websiteDocsRoot = path.join(we
     return {ok: false, report, model: null, phases, manifest};
   }
   const model = buildModel(phases, manifest);
+  const glossary = buildGlossary(collectGlossarySource(phases, manifest));
   model.versions = versions;
   model.deprecations = deprecations;
   if (!check) {
     writeModel(model, out);
+    writeModel(glossary, glossaryOut);
     writeModel(tutorIndex(model), indexOut);
   }
   if (!quiet) {

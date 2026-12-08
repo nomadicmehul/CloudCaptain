@@ -1,5 +1,36 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import {parseMarkdown, sectionByTitle} from './markdown.mjs';
+
+const termKey = (term) => term.replace(/`/g, '').trim().toLowerCase();
+
+function keyTermsOf(lesson) {
+  const section = lesson.md ? sectionByTitle(parseMarkdown(lesson.md), 'Key Terms') : null;
+  const table = section && section.tables[0];
+  if (!table) return [];
+  const col = (name, fallback) => {
+    const i = table.header.findIndex((h) => h.toLowerCase().includes(name));
+    return i === -1 ? fallback : i;
+  };
+  const termCol = col('term', 0);
+  const misCol = col('misconception', 1);
+  const defCol = col('definition', 2);
+  return table.rows
+    .filter((r) => r[termCol])
+    .map((r) => ({term: r[termCol].replace(/`/g, '').trim(), misconception: r[misCol] || '', definition: r[defCol] || ''}));
+}
+
+export function buildGlossary(lessons) {
+  const byKey = new Map();
+  for (const {lesson, pub} of lessons) {
+    for (const t of keyTermsOf(lesson)) {
+      const key = termKey(t.term);
+      if (!byKey.has(key)) byKey.set(key, {term: t.term, key, entries: []});
+      byKey.get(key).entries.push({lessonId: pub.id, lessonTitle: pub.title, route: pub.route, misconception: t.misconception, definition: t.definition});
+    }
+  }
+  return [...byKey.values()].sort((a, b) => a.key.localeCompare(b.key, 'en'));
+}
 
 export function lessonDocId(lesson) {
   return `${lesson.relDir}/docs/en`;
@@ -40,17 +71,26 @@ function publicLesson(lesson, phase, base, index) {
   };
 }
 
+export function collectGlossarySource(phases, manifest) {
+  const base = manifest.site.routeBasePath.replace(/\/$/, '');
+  return phases.flatMap((phase) => phase.lessons
+    .filter((lesson) => lesson.json && lesson.json.status !== 'draft')
+    .map((lesson, i) => ({lesson, pub: publicLesson(lesson, phase, base, i + 1)})));
+}
+
 export function buildModel(phases, manifest) {
   const base = manifest.site.routeBasePath.replace(/\/$/, '');
   const lessonsById = {};
   const backlinks = {};
   const stats = {lessons: 0, buildLessons: 0, learnLessons: 0, capstones: 0, minutes: 0, tests: 0, quizzes: 0, phasesLive: 0, phasesTotal: manifest.phases.length};
+  const glossarySource = [];
 
   const outPhases = phases.map((phase) => {
     const visible = phase.lessons.filter((l) => l.json && l.json.status !== 'draft');
     const lessons = visible.map((lesson, i) => {
       const pub = publicLesson(lesson, phase, base, i + 1);
       lessonsById[pub.id] = pub;
+      glossarySource.push({lesson, pub});
       stats.lessons += 1;
       stats.minutes += pub.minutes;
       stats.tests += lesson.testCount;
@@ -93,8 +133,11 @@ export function buildModel(phases, manifest) {
     };
   });
 
+  stats.terms = buildGlossary(glossarySource).length;
+
   const sidebar = [
     {type: 'doc', id: 'README', label: 'Start here'},
+    {type: 'doc', id: 'glossary', label: 'Glossary'},
     ...outPhases
       .filter((p) => p.live)
       .map((p) => ({
