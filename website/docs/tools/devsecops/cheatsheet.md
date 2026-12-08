@@ -247,25 +247,6 @@ syft myapp:latest -o cyclonedx-json > sbom.cdx.json
 grype sbom:./sbom.cdx.json
 ```
 
-### Clair
-
-```bash
-# Setup database
-docker-compose up -d postgres
-docker-compose up -d clair
-
-# Scan image
-curl -X POST http://localhost:6060/v1/layers \
-  -H "Content-Type: application/json" \
-  -d '{
-    "Layer": {
-      "Name": "myapp:latest",
-      "Path": "/path/to/image.tar",
-      "Format": "Docker"
-    }
-  }'
-```
-
 ## Infrastructure-as-Code Scanning
 
 ### Checkov

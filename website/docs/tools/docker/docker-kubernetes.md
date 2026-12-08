@@ -366,7 +366,6 @@ sudo mv kompose /usr/local/bin/
 **docker-compose.yml**:
 
 ```yaml
-version: '3'
 services:
   web:
     image: myapp:1.0

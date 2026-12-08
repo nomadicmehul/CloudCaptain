@@ -468,7 +468,6 @@ Industry-standard monitoring stack for container environments:
 
 ```yaml
 # docker-compose.yml
-version: '3.8'
 services:
   prometheus:
     image: prom/prometheus:latest
@@ -536,7 +535,6 @@ Distributed logging platform for container log aggregation:
 
 ```yaml
 # docker-compose.yml
-version: '3.8'
 services:
   elasticsearch:
     image: docker.elastic.co/elasticsearch/elasticsearch:8.0.0
@@ -1163,7 +1161,7 @@ Create a monitoring stack for container metrics:
 
 1. Create docker-compose.yml with Prometheus, Grafana, and cAdvisor
 2. Configure Prometheus to scrape cAdvisor metrics
-3. Deploy stack with `docker-compose up`
+3. Deploy stack with `docker compose up`
 4. Access Grafana (port 3000) and create dashboard
 5. Add data source pointing to Prometheus (localhost:9090)
 6. Create graphs for:

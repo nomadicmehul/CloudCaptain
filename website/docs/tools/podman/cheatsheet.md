@@ -566,7 +566,7 @@ podman system prune -a
 | Push image | `docker push` | `podman push` |
 | Create network | `docker network create` | `podman network create` |
 | Create volume | `docker volume create` | `podman volume create` |
-| Compose | `docker-compose` | `podman-compose` |
+| Compose | `docker compose` | `podman-compose` or `podman compose` |
 | Systemd | Manual service file | `podman generate systemd` |
 
 ## Quick Workflows
@@ -596,7 +596,6 @@ podman rm myapp
 ```bash
 # Create docker-compose.yml with services
 cat > docker-compose.yml << EOF
-version: '3.8'
 services:
   web:
     build: .
