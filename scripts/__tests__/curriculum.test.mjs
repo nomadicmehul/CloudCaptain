@@ -9,7 +9,7 @@ import {run, scaffold} from '../build-curriculum.mjs';
 import {parseMarkdown} from '../lib/markdown.mjs';
 import {discover, loadManifest, countTests} from '../lib/discover.mjs';
 import {validateLesson, validateGlobal, quizGuessWarnings} from '../lib/validate.mjs';
-import {buildModel, tutorIndex} from '../lib/emit.mjs';
+import {buildModel, buildGlossary, collectGlossarySource, tutorIndex} from '../lib/emit.mjs';
 
 const here = path.dirname(url.fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, '..', '..');
@@ -344,12 +344,14 @@ test('the glossary groups Key Terms across lessons and keeps every definition', 
   });
   const {phases, manifest} = validateAll(dir);
   const model = buildModel(phases, manifest);
-  const drift = model.glossary.find((t) => t.key === "quorumwidget");
+  const glossary = buildGlossary(collectGlossarySource(phases, manifest));
+  const drift = glossary.find((t) => t.key === "quorumwidget");
   assert.equal(drift.term, "Quorumwidget");
   assert.equal(drift.entries.length, 2);
   assert.deepEqual(drift.entries.map((e) => e.definition), ['definition 0', 'definition 1']);
-  const keys = model.glossary.map((t) => t.key);
+  const keys = glossary.map((t) => t.key);
   assert.deepEqual(keys, [...keys].sort((a, b) => a.localeCompare(b, 'en')));
-  assert.equal(model.stats.terms, model.glossary.length);
+  assert.equal(model.stats.terms, glossary.length);
+  assert.equal('glossary' in model, false);
   assert.ok(model.sidebar.some((item) => item.id === 'glossary'));
 });

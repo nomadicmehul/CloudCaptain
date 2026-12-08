@@ -1,6 +1,6 @@
 import React from 'react';
 import Link from '@docusaurus/Link';
-import curriculumJson from '@site/src/data/generated/curriculum.json';
+import glossaryJson from '@site/src/data/generated/glossary.json';
 import styles from './Glossary.module.css';
 
 type GlossaryEntry = {
@@ -17,7 +17,7 @@ type GlossaryTerm = {
   entries: GlossaryEntry[];
 };
 
-const terms = ((curriculumJson as {glossary?: GlossaryTerm[]}).glossary ?? []) as GlossaryTerm[];
+const terms = glossaryJson as GlossaryTerm[];
 
 function slug(key: string): string {
   return key.replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'term';

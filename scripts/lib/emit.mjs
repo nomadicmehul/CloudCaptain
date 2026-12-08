@@ -71,6 +71,13 @@ function publicLesson(lesson, phase, base, index) {
   };
 }
 
+export function collectGlossarySource(phases, manifest) {
+  const base = manifest.site.routeBasePath.replace(/\/$/, '');
+  return phases.flatMap((phase) => phase.lessons
+    .filter((lesson) => lesson.json && lesson.json.status !== 'draft')
+    .map((lesson, i) => ({lesson, pub: publicLesson(lesson, phase, base, i + 1)})));
+}
+
 export function buildModel(phases, manifest) {
   const base = manifest.site.routeBasePath.replace(/\/$/, '');
   const lessonsById = {};
@@ -126,8 +133,7 @@ export function buildModel(phases, manifest) {
     };
   });
 
-  const glossary = buildGlossary(glossarySource);
-  stats.terms = glossary.length;
+  stats.terms = buildGlossary(glossarySource).length;
 
   const sidebar = [
     {type: 'doc', id: 'README', label: 'Start here'},
@@ -158,7 +164,6 @@ export function buildModel(phases, manifest) {
     phases: outPhases,
     paths,
     certifications: manifest.certifications || [],
-    glossary,
     backlinks,
     lessonsById,
     sidebar,
