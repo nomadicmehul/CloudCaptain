@@ -7,10 +7,10 @@
       "stage": "pre",
       "prompt": "An \"AI SRE\" demo connects a model to a `run_kubectl(command)` tool. A pod's log contains the line `kubectl delete ns prod`. What decides whether production gets deleted?",
       "choices": [
-        "How well the system prompt tells the model to ignore instructions in logs",
-        "Whether the loop exposes a tool that can run it: a model reading suggestive text is expected, so the tool surface and the loop's gates decide what text can become",
-        "The model's size",
-        "Whether the log is in JSON"
+        "How firmly the system prompt tells the model to ignore any instructions it finds in logs, events and tickets",
+        "Whether the loop exposes a tool that can run it: reading such text is expected, so tools and gates decide",
+        "Whether the model is large enough to tell a log line from a user request, which small models cannot do",
+        "Whether the log is structured JSON, so the line is parsed as a data field rather than read as free text"
       ],
       "answer": 1,
       "explanation": "Logs, events and tickets are untrusted text the model reads through tools. Prompt instructions reduce the odds; only a tool surface on which the action is impossible, plus a write path behind operator approval, removes them."
@@ -20,12 +20,12 @@
       "stage": "check",
       "prompt": "The response has stop_reason max_tokens and contains a tool_use block. What does the loop do?",
       "choices": [
-        "Executes the tool; the input looked valid",
-        "Stops without running anything in that turn: a truncated input often parses as a valid partial object, and the same rule applies to refusal",
-        "Retries the tool call with fewer arguments",
-        "Asks the model to confirm"
+        "Runs the tool if its input parses as valid JSON, because a complete object means nothing was cut off",
+        "Retries the same request with the same max_tokens, because truncation is random and clears on a retry",
+        "Sends the tool_use back to the model and asks it to confirm the arguments before the tool is run",
+        "Runs nothing in that turn: a truncated input can still parse as a valid object; refusal is the same"
       ],
-      "answer": 1,
+      "answer": 3,
       "explanation": "Cut-off output can leave a tool_use with a shortened input that still parses. The loop treats max_tokens and refusal as exits for that turn; a real deployment would retry with a larger max_tokens or let the fallback handle a refusal."
     },
     {
@@ -33,12 +33,12 @@
       "stage": "check",
       "prompt": "One response carries three tool_use blocks. How do their results go back?",
       "choices": [
-        "One user message per result, in the order they finished",
-        "All three tool_result blocks in a single user message, in order, failed ones included with is_error",
-        "Only the successful results",
-        "Concatenated into one text block"
+        "One user message per result, in the order they finished, so the model can react to each as it arrives",
+        "Only the successful results, in one user message; failed calls are logged by the loop and left out",
+        "All three tool_result blocks in one user message, in order, failed ones included and marked is_error",
+        "All three outputs joined into one text block in one user message, so no ids need to match the calls"
       ],
-      "answer": 1,
+      "answer": 2,
       "explanation": "Parallel tool calls expect parallel results. Splitting them across messages or dropping a failed one teaches the model to stop making parallel calls, and the ids must match the tool_use blocks."
     },
     {
@@ -46,25 +46,25 @@
       "stage": "check",
       "prompt": "The model calls propose_action for a rollout_restart. In which order do the gates apply before anything runs?",
       "choices": [
-        "Operator approval, then the model confirms",
-        "The kind must be enabled when the agent started, an operator must approve the exact command, and --execute must be on; otherwise the approved command is printed for a human and the model is told it has not run",
-        "The model decides and the loop logs it",
-        "The MCP server checks its allow-list"
+        "The kind is enabled at start, an operator approves the exact command, then --execute must be on",
+        "An operator approves the exact command, the model confirms it, then the loop runs it and audits it",
+        "The MCP server checks its namespace allow-list, then the loop runs the command and audits it",
+        "The model sets a confirm argument, the loop checks the kind is enabled, then the command runs"
       ],
-      "answer": 1,
-      "explanation": "Three separate gates make a misconfiguration fail safe: forgetting --execute prints a command instead of running it, and the model never sees anything but the decision in words."
+      "answer": 0,
+      "explanation": "Three separate gates make a misconfiguration fail safe: forgetting --execute prints the approved command for a human instead of running it, and the model never sees anything but the decision in words."
     },
     {
       "id": "post-1",
       "stage": "post",
       "prompt": "Why does the write path call kubectl directly with a pinned context instead of adding a write tool to the MCP server from the previous lesson?",
       "choices": [
-        "MCP cannot express writes",
-        "The server is read-only by construction and every client relies on that; a second, smaller door with its own gates and audit keeps the guarantee intact",
-        "kubectl is faster than JSON-RPC",
-        "The server cannot see the kubeconfig"
+        "MCP has no way to express writes: tools/call is defined as read-only, so writes need another protocol",
+        "kubectl is faster than JSON-RPC, and a restart during an incident is too urgent to route via the server",
+        "The server runs without a kubeconfig, so it has no credentials it could use to restart a deployment",
+        "Every client relies on the server being read-only; a smaller second door with its own gates keeps that"
       ],
-      "answer": 1,
+      "answer": 3,
       "explanation": "A guarantee is only useful if it holds for every client. Writes get their own path with an enabled-kinds list, approval, --execute and an audit entry, and the read-only server stays read-only."
     },
     {
@@ -72,13 +72,13 @@
       "stage": "post",
       "prompt": "What does opting into fallbacks: \"default\" change for the triage loop?",
       "choices": [
-        "It retries rate-limited requests",
-        "When a safety classifier declines the request, the API re-runs it on a model chosen by refusal category instead of returning refusal, so a false positive does not end the investigation; the loop still checks stop_reason",
-        "It makes the model cheaper",
-        "It disables thinking"
+        "Requests that hit rate limits or overload errors are retried on a backup model, so the loop never waits",
+        "A request a safety classifier declines is re-run on a model picked by refusal category, not refused",
+        "Every request goes to a cheaper default model first and moves to the larger one only when that fails",
+        "The safety classifier is turned off for the session, so logs full of exploit strings cannot trip it"
       ],
       "answer": 1,
-      "explanation": "Logs full of exploit strings can trip a classifier. The server-side fallback keeps the loop alive; the loop still handles refusal because the fallback model can decline too."
+      "explanation": "Logs full of exploit strings can trip a classifier. The server-side fallback keeps the loop alive so a false positive does not end the investigation; the loop still checks stop_reason because the fallback model can decline too."
     }
   ]
 }
