@@ -76,7 +76,6 @@ Features built with Claude Code assistance:
 |------|---------|
 | `categories.json` | 12 technology category cards |
 | `learningPaths.json` | 3 learning path cards |
-| `testimonials.json` | Testimonial entries (hidden) |
 | `howItWorks.json` | 4 process steps |
 | `sponsors.json` | Sponsor tier configuration |
 | `contributeActions.json` | 5 contribution types |

@@ -140,7 +140,6 @@ Homepage sections are driven by JSON files in `website/src/data/`. To update con
 | `sponsors.json` | Sponsor cards (Buy Me a Coffee, GitHub Sponsors) |
 | `contributeActions.json` | Contribution type tags in "Join the Crew" section |
 | `techBadges.json` | Tech badge pills in the hero section |
-| `testimonials.json` | Community testimonials (hidden until we have real ones) |
 
 **Example — adding a new technology card:**
 
@@ -153,18 +152,6 @@ Edit `website/src/data/categories.json` and add:
   "link": "/docs/tools/my-tool/",
   "count": "5+ resources",
   "accent": "#FF6600"
-}
-```
-
-**Example — adding a testimonial:**
-
-Edit `website/src/data/testimonials.json` and add:
-```json
-{
-  "text": "Your testimonial text here.",
-  "name": "Your Name",
-  "role": "Your Role",
-  "initial": "Y"
 }
 ```
 
