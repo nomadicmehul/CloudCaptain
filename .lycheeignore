@@ -28,3 +28,8 @@
 ^https?://(www\.)?medium\.com
 # gnu.org rate-limits CI (429, then the connection hangs); the manual pages load in a browser
 ^https?://(www\.)?gnu\.org
+# docs.f5.com (and docs.nginx.com, which redirects there) sends its certificate without
+# Sectigo's intermediate, so lychee reports "SSL certificate not trusted". Browsers fill in
+# the missing intermediate and the pages load. Remove once `openssl s_client -connect
+# docs.f5.com:443` no longer says "unable to verify the first certificate". (#313)
+^https?://docs\.(f5|nginx)\.com
