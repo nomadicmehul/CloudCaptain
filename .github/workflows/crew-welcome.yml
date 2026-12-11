@@ -68,7 +68,7 @@ jobs:
               core.info(`no merged pull request for ${context.sha.slice(0, 7)}, nothing to do`);
               return;
             }
-            if (pr.user.type === 'Bot' || pr.user.login === owner) {
+            if (crew.isBot(pr.user, config) || pr.user.login === owner) {
               core.info(`#${pr.number} is by @${pr.user.login}, no welcome`);
               return;
             }
