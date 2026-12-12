@@ -123,7 +123,7 @@ jobs:
             const body = `${marker}\n## 🚀 Preview Deployment\n\n` +
               `Your changes have been deployed to a preview URL:\n\n` +
               `**[${previewUrl}](${previewUrl})** (built from ${sha})\n\n` +
-              `This preview is updated on every push to this PR and removed when the PR closes.\n\n` +
+              `This preview is updated on every push to this PR and removed within a day of the PR closing.\n\n` +
               `---\n` +
               `*Deployed by GitHub Actions*`;
 
