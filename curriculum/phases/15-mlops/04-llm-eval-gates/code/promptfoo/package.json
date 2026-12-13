@@ -8,6 +8,12 @@
     "node": ">=22.22.0"
   },
   "dependencies": {
-    "promptfoo": "0.125.1"
+    "promptfoo": "0.127.0"
+  },
+  "overrides": {
+    "cross-spawn": "^7.1.1",
+    "engine.io": "^6.6.13",
+    "mongoose": "^9.12.2",
+    "ws": "^8.23.0"
   }
 }
