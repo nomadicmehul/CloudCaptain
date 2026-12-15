@@ -3,9 +3,15 @@ name: PR Check
 # The only workflow that builds the site for a pull request. Its build is uploaded
 # as the "site-preview" artifact, which pr-preview.yml deploys to Surge once this
 # run succeeds, so fork pull requests get a preview too.
+#
+# versions-weekly.yml also starts it by hand on its bot branch: main's ruleset
+# only accepts a commit whose build-test and curriculum checks passed, and a
+# push made with GITHUB_TOKEN starts no pull_request run. Such a run uploads no
+# preview, and pr-preview.yml skips it.
 on:
   pull_request:
     branches: [main]
+  workflow_dispatch: {}
 
 permissions:
   contents: read
@@ -46,11 +52,13 @@ jobs:
       # pr-preview.yml reads this number from the artifact and checks it against
       # the pull request's head commit before deploying anything.
       - name: Record the pull request number
+        if: github.event_name == 'pull_request'
         env:
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: printf '%s\n' "$PR_NUMBER" > pr-number
 
       - name: Upload the built site for the preview
+        if: github.event_name == 'pull_request'
         uses: actions/upload-artifact@v7
         with:
           name: site-preview
