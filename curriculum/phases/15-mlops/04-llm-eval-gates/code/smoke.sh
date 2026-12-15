@@ -125,9 +125,9 @@ print("crashloop-first-step pass@1 0.6 pass@5 1.0, leaked-key pass@1 0.2: 13/20 
 PY
 
 echo "▸ promptfoo $PROMPTFOO_VERSION from the lock file (npm ci checks every tarball's sha512)"
-command -v node >/dev/null || fail "node is not installed; the smoke needs Node 22.22 or later for promptfoo"
+command -v node >/dev/null || fail "node is not installed; the smoke needs Node 22.22.2 or later for promptfoo"
 command -v npm >/dev/null || fail "npm is not installed"
-node -e 'const [a, b] = process.versions.node.split(".").map(Number); process.exit(a > 22 || (a === 22 && b >= 22) ? 0 : 1)' || fail "promptfoo $PROMPTFOO_VERSION needs Node >= 22.22, found $(node --version)"
+node -e 'const [a, b, c] = process.versions.node.split(".").map(Number); process.exit(a > 22 || (a === 22 && (b > 22 || (b === 22 && c >= 2))) ? 0 : 1)' || fail "promptfoo $PROMPTFOO_VERSION needs Node >= 22.22.2, found $(node --version)"
 mkdir -p "$WORK/pf"
 cp code/promptfoo/package.json code/promptfoo/package-lock.json "$WORK/pf/"
 check "lock file pin" "$WORK/pf/package-lock.json" "$PROMPTFOO_VERSION" "$PROMPTFOO_SHA512" <<'PY'
