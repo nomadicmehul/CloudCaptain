@@ -6,8 +6,8 @@ fail() { echo "SMOKE FAIL: $*" >&2; exit 1; }
 WORK="$(mktemp -d)"
 STUB_PID=""
 SUITE="code/suites/ops-assistant.json"
-PROMPTFOO_VERSION="0.125.1"
-PROMPTFOO_SHA512="sha512-nogBhixdp69icwkg1EI0syZ4zAmAjJyWeLcqxAkTldbHi0qirOslwHvkUQhQmg65lQLrIKyMOMLXlBlSc6LRrg=="
+PROMPTFOO_VERSION="0.127.0"
+PROMPTFOO_SHA512="sha512-ZsXkjO4BzlUKsoGug7UdUy2jbT01CBA7o5R5y6I+aslTf/F0pJD5A5D55KL9HLQQNtrvtRlJfGYHgD4LEz+gGQ=="
 MODELS=(ops-v1 ops-v2-regressed ops-v2-improved ops-v2-large)
 cleanup() {
   if [[ -n "$STUB_PID" ]]; then
