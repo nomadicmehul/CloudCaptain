@@ -22,6 +22,7 @@
   ],
   "reference": [
     "/docs/tools/devsecops/fundamentals",
+    "/docs/tools/devsecops/secrets-management",
     "/docs/tools/kubernetes/security",
     "/docs/cloud/cloud-security/fundamentals",
     "/docs/cloud/aws/security-iam",

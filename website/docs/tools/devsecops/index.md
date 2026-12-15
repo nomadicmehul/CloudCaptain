@@ -13,6 +13,7 @@ Integrate security practices into every stage of the software development lifecy
 | Topic | Description |
 |-------|-------------|
 | [Fundamentals](/docs/tools/devsecops/fundamentals) | Shift-left, SAST/DAST/SCA, container security, secrets management, compliance-as-code |
+| [Secrets Management](/docs/tools/devsecops/secrets-management) | Compare Vault, OpenBao, cloud stores, ESO, SOPS, and Sealed Secrets |
 | [Cheatsheet](/docs/tools/devsecops/cheatsheet) | Quick reference for security tools: Trivy, Snyk, Semgrep, GitLeaks, and more |
 | [Interview Questions](/docs/tools/devsecops/interview-questions) | 30+ interview questions with answers for DevSecOps roles |
 
@@ -38,8 +39,9 @@ Integrate security practices into every stage of the software development lifecy
 ## Getting Started
 
 1. Start with [Fundamentals](/docs/tools/devsecops/fundamentals) to understand core concepts
-2. Reference the [Cheatsheet](/docs/tools/devsecops/cheatsheet) for tool commands
-3. Prepare for interviews with [Interview Questions](/docs/tools/devsecops/interview-questions)
+2. Use [Secrets Management](/docs/tools/devsecops/secrets-management) to choose and operate a secret store
+3. Reference the [Cheatsheet](/docs/tools/devsecops/cheatsheet) for tool commands
+4. Prepare for interviews with [Interview Questions](/docs/tools/devsecops/interview-questions)
 
 ## OWASP Top 10
 
