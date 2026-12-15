@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
   actions: write
 
 concurrency:
@@ -30,12 +31,17 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node scripts/update-versions.mjs
 
-      # main's ruleset ("Protect main") only accepts a commit whose build-test and
-      # "Curriculum (validate + lesson tests)" checks passed, and a push made with
-      # GITHUB_TOKEN starts no other workflow. So the commit goes to a bot branch
-      # first, PR Check is started on it by hand, and only when that run passes is
-      # the same commit pushed to main. A run from any other branch stops there.
-      - name: Commit, run PR Check on it, then push it to main
+      # main's ruleset ("Protect main") requires build-test and "Curriculum
+      # (validate + lesson tests)" to pass. A direct push is declined even when
+      # those checks passed on the same commit on another branch, so the update
+      # goes through a pull request: push to a bot branch, open (or reuse) a PR,
+      # start PR Check on it by hand (a PR opened with GITHUB_TOKEN starts no
+      # pull_request run), and merge once it passes. A GITHUB_TOKEN merge starts
+      # no workflow either, so the deploy is started by hand at the end.
+      # Needs "Allow GitHub Actions to create and approve pull requests" on.
+      # A run from any branch other than main is a dry run: it checks that the
+      # PR could merge, then closes it.
+      - name: Open a pull request, run PR Check on it, then merge it
         env:
           GH_TOKEN: ${{ github.token }}
           BRANCH: bot/tool-versions
@@ -52,6 +58,15 @@ jobs:
           sha=$(git rev-parse HEAD)
           git push --force origin "HEAD:refs/heads/$BRANCH"
 
+          pr=$(gh pr list --head "$BRANCH" --base main --state open --json number --jq '.[0].number // empty')
+          if [ -z "$pr" ]; then
+            gh pr create --base main --head "$BRANCH" --title "Update: tracked tool versions" \
+              --body "Weekly refresh of \`curriculum/versions.json\` by \`versions-weekly.yml\`. The job merges it once PR Check passes."
+            pr=$(gh pr list --head "$BRANCH" --base main --state open --json number --jq '.[0].number // empty')
+          fi
+          [ -n "$pr" ] || { echo "::error::could not open a pull request from $BRANCH"; exit 1; }
+          echo "Pull request: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/pull/$pr"
+
           gh workflow run pr-check.yml --ref "$BRANCH"
           run_id=""
           for _ in $(seq 1 30); do
@@ -63,17 +78,26 @@ jobs:
           [ -n "$run_id" ] || { echo "::error::PR Check did not start on $BRANCH"; exit 1; }
           echo "PR Check on $sha: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run_id"
           if ! gh run watch "$run_id" --exit-status --interval 30 > /dev/null; then
-            echo "::error::PR Check failed on $sha, so main is unchanged. See $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run_id"
+            echo "::error::PR Check failed on $sha, so #$pr stays open and main is unchanged. See $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run_id"
             exit 1
           fi
 
+          state=UNKNOWN
+          for _ in $(seq 1 12); do
+            state=$(gh pr view "$pr" --json mergeStateStatus --jq .mergeStateStatus)
+            [ "$state" != "UNKNOWN" ] && break
+            sleep 10
+          done
+          echo "Merge state of #$pr: $state"
+
           if [ "$GITHUB_REF" != "refs/heads/main" ]; then
-            echo "::notice::Run from $GITHUB_REF: checks passed, main is unchanged. $sha stays on $BRANCH."
+            gh pr close "$pr" --comment "Dry run from $GITHUB_REF: closed without merging."
+            case "$state" in
+              CLEAN|UNSTABLE|HAS_HOOKS) echo "::notice::Dry run: #$pr could merge ($state). Closed it; main is unchanged." ;;
+              *) echo "::error::Dry run: #$pr could not merge ($state)"; exit 1 ;;
+            esac
             exit 0
           fi
-          git push origin "$sha:refs/heads/main" \
-            || { echo "::error::main moved while PR Check ran; the next run will try again"; exit 1; }
-          git push origin --delete "$BRANCH"
-          # Pushes made with GITHUB_TOKEN start no workflow, so rebuild the site by hand
-          # for the lesson pages to show the new versions.
+
+          gh pr merge "$pr" --squash --delete-branch --match-head-commit "$sha"
           gh workflow run deploy.yml --ref main

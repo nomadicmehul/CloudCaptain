@@ -4,10 +4,10 @@ name: PR Check
 # as the "site-preview" artifact, which pr-preview.yml deploys to Surge once this
 # run succeeds, so fork pull requests get a preview too.
 #
-# versions-weekly.yml also starts it by hand on its bot branch: main's ruleset
-# only accepts a commit whose build-test and curriculum checks passed, and a
-# push made with GITHUB_TOKEN starts no pull_request run. Such a run uploads no
-# preview, and pr-preview.yml skips it.
+# versions-weekly.yml also starts it by hand on its bot branch: the pull request
+# it opens with GITHUB_TOKEN starts no pull_request run, and main's ruleset needs
+# build-test and the curriculum checks to pass before that PR can merge. Such a
+# run uploads no preview, and pr-preview.yml skips it.
 on:
   pull_request:
     branches: [main]
