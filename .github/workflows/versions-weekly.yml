@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: versions-weekly
@@ -16,6 +17,7 @@ jobs:
   update:
     runs-on: ubuntu-latest
     if: github.repository == 'nomadicmehul/CloudCaptain'
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
 
@@ -28,15 +30,50 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node scripts/update-versions.mjs
 
-      # No [skip ci]: a version bump should rebuild the site so lesson pages show it.
-      - name: Commit if changed
+      # main's ruleset ("Protect main") only accepts a commit whose build-test and
+      # "Curriculum (validate + lesson tests)" checks passed, and a push made with
+      # GITHUB_TOKEN starts no other workflow. So the commit goes to a bot branch
+      # first, PR Check is started on it by hand, and only when that run passes is
+      # the same commit pushed to main. A run from any other branch stops there.
+      - name: Commit, run PR Check on it, then push it to main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: bot/tool-versions
         run: |
+          set -euo pipefail
           git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add curriculum/versions.json
           if git diff --cached --quiet; then
             echo "No changes to commit"
-          else
-            git commit -m "Update: tracked tool versions"
-            git push
+            exit 0
           fi
+          git commit -q -m "Update: tracked tool versions"
+          sha=$(git rev-parse HEAD)
+          git push --force origin "HEAD:refs/heads/$BRANCH"
+
+          gh workflow run pr-check.yml --ref "$BRANCH"
+          run_id=""
+          for _ in $(seq 1 30); do
+            run_id=$(gh run list --workflow pr-check.yml --branch "$BRANCH" --event workflow_dispatch \
+              --json databaseId,headSha --jq "map(select(.headSha == \"$sha\")) | .[0].databaseId // empty")
+            [ -n "$run_id" ] && break
+            sleep 10
+          done
+          [ -n "$run_id" ] || { echo "::error::PR Check did not start on $BRANCH"; exit 1; }
+          echo "PR Check on $sha: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run_id"
+          if ! gh run watch "$run_id" --exit-status --interval 30 > /dev/null; then
+            echo "::error::PR Check failed on $sha, so main is unchanged. See $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run_id"
+            exit 1
+          fi
+
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::notice::Run from $GITHUB_REF: checks passed, main is unchanged. $sha stays on $BRANCH."
+            exit 0
+          fi
+          git push origin "$sha:refs/heads/main" \
+            || { echo "::error::main moved while PR Check ran; the next run will try again"; exit 1; }
+          git push origin --delete "$BRANCH"
+          # Pushes made with GITHUB_TOKEN start no workflow, so rebuild the site by hand
+          # for the lesson pages to show the new versions.
+          gh workflow run deploy.yml --ref main
