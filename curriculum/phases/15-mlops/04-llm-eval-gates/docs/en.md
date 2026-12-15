@@ -226,7 +226,7 @@ Five samples show `crashloop-first-step` at pass@1 0.6 and the critical `leaked-
 
 ## Use It
 
-promptfoo is the most widely used open-source runner for this loop. Install it from the lesson's lock file so every machine and CI run gets the same 683 packages, each checked against its sha512 (it needs Node.js 22.22 or newer):
+promptfoo is the most widely used open-source runner for this loop. Install it from the lesson's lock file so every machine and CI run gets the same 683 packages, each checked against its sha512 (it needs Node.js 22.22.2 or newer):
 
 ```bash
 mkdir -p /tmp/pf && cp code/promptfoo/package.json code/promptfoo/package-lock.json /tmp/pf/

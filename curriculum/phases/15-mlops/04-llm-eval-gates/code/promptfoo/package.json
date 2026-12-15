@@ -5,7 +5,7 @@
   "description": "promptfoo pinned by a lock file, run on the same suite and stub models as minieval",
   "license": "MIT",
   "engines": {
-    "node": ">=22.22.0"
+    "node": ">=22.22.2"
   },
   "dependencies": {
     "promptfoo": "0.127.0"
