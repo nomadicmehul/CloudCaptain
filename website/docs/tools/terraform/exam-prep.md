@@ -13,8 +13,8 @@ Comprehensive guide for the HashiCorp Certified: Terraform Associate (004) exam.
 
 - **Exam ID**: HashiCorp Certified: Terraform Associate (004)
 - **Duration**: 60 minutes
-- **Questions**: 57 multiple choice and multiple select
-- **Passing Score**: 70%
+- **Version tested**: Terraform 1.12
+- **Credential valid for**: 2 years
 - **Cost**: $70.50 USD
 - **Format**: Online proctored
 - **Prerequisites**: None (recommended: hands-on experience)
@@ -32,9 +32,9 @@ The 004 exam covers eight objective areas. HashiCorp publishes no percentage wei
 7. **Maintain infrastructure with Terraform**
 8. **HCP Terraform (formerly Terraform Cloud)**
 
-The study sections below are grouped by topic. Use the list above to see which official objective each one supports.
+The study sections below are grouped by topic. Each heading names the official objective it supports.
 
-## Domain 1: Understand IaC Concepts
+## Infrastructure as Code concepts (objective 1)
 
 ### Key Concepts
 
@@ -67,7 +67,7 @@ The study sections below are grouped by topic. Use the list above to see which o
 
 ---
 
-## Domain 2: Understand Terraform's Purpose
+## Terraform's purpose and advantages (objective 1)
 
 ### When to Use Terraform
 
@@ -96,7 +96,7 @@ The study sections below are grouped by topic. Use the list above to see which o
 
 ---
 
-## Domain 3: Understand Terraform Basics
+## Terraform fundamentals and the core workflow (objectives 2 and 3)
 
 ### Terraform Workflow (Core Workflow)
 
@@ -160,7 +160,7 @@ provider "aws" {
 
 ---
 
-## Domain 4: Use Terraform Outside of Core Workflow
+## Terraform CLI commands beyond init, plan and apply (objectives 3 and 7)
 
 ### terraform console
 
@@ -221,7 +221,7 @@ terraform validate -json
 
 ---
 
-## Domain 5: Interact with Terraform Modules
+## Terraform modules (objective 5)
 
 ### Module Basics
 
@@ -305,7 +305,7 @@ module "vpc" {
 
 ---
 
-## Domain 6: Manage Terraform State
+## Terraform state management (objective 6)
 
 ### State File Purpose
 
@@ -393,7 +393,7 @@ output "connection_string" {
 
 ---
 
-## Domain 7: HCP Terraform and Terraform Enterprise
+## HCP Terraform and Terraform Enterprise (objective 8)
 
 ### HCP Terraform
 
@@ -456,7 +456,7 @@ Self-hosted version of HCP Terraform for on-premises deployments.
 
 ---
 
-## Domain 8: Read, Generate, and Modify Configurations
+## Terraform configuration (objective 4)
 
 ### Dependency Management
 
@@ -546,7 +546,7 @@ aws_instance.web[*].public_ip    # [ip1, ip2, ip3]
 
 ---
 
-## Domain 9: Understand Terraform Security
+## Terraform security (objectives 4, 6 and 8)
 
 ### State Security
 
@@ -857,7 +857,7 @@ D) Only explicit `depends_on` works
 7. **Compare Tools**: Know Terraform vs CloudFormation vs Pulumi
 8. **Take Practice Tests**: Use HashiCorp's official practice exams
 9. **Review Exam Objectives**: Work through every objective and its sub-objectives
-10. **Time Management**: 60 minutes for 57 questions = ~1 minute per question
+10. **Time Management**: 60 minutes in total, so flag hard questions and come back to them rather than stalling
 
 ---
 
