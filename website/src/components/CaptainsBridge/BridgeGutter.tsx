@@ -30,6 +30,9 @@ export default function BridgeGutter({progress, sections, isRead}: Props): JSX.E
               <a
                 key={s.id}
                 href={`#${s.id}`}
+                // The gutter is aria-hidden and duplicates the rail's Contents tab, so keep
+                // these markers clickable but out of the tab order (axe: aria-hidden-focus).
+                tabIndex={-1}
                 className={`${styles.gutterMarker} ${read ? styles.gutterMarkerRead : ''}`}
                 style={{top: `${pos}%`}}
                 title={s.title}>
