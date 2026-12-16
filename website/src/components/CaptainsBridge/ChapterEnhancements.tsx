@@ -171,7 +171,9 @@ export default function ChapterEnhancements({
                   type="button"
                   className={styles.chapterBubble}
                   onClick={() => onToggleRead(ch.id)}
-                  aria-label={read ? 'Mark chapter unread' : 'Mark chapter read'}
+                  // Fixed name; aria-pressed carries the read/unread state.
+                  aria-label="Mark section read"
+                  aria-pressed={read}
                   title={read ? 'Mark chapter unread' : 'Mark chapter read'}>
                   {read ? '●' : '○'}
                 </button>
@@ -201,15 +203,16 @@ export default function ChapterEnhancements({
               <button
                 type="button"
                 className={`${styles.markBtn} ${read ? styles.markBtnRead : ''}`}
-                onClick={() => onToggleRead(ch.id)}>
+                onClick={() => onToggleRead(ch.id)}
+                aria-pressed={read}>
                 {read ? (
                   <>
-                    <span className={styles.markBtnIcon}>✓</span> Section complete —{' '}
+                    <span className={styles.markBtnIcon} aria-hidden="true">✓</span> Section complete —{' '}
                     <em>click to reopen</em>
                   </>
                 ) : (
                   <>
-                    <span className={styles.markBtnIcon}>✓</span> Mark section complete
+                    <span className={styles.markBtnIcon} aria-hidden="true">✓</span> Mark section complete
                   </>
                 )}
               </button>,

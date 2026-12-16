@@ -79,17 +79,24 @@ export default function BridgeTelemetry({
             type="button"
             className={`${styles.telemetryBtn} ${focus ? styles.telemetryBtnOn : ''}`}
             onClick={onToggleFocus}
+            aria-pressed={focus}
             title="Focus mode (f)">
-            {focus ? '◉' : '○'} focus
+            <span aria-hidden="true">{focus ? '◉ ' : '○ '}</span>focus
           </button>
           <button
             type="button"
             className={`${styles.telemetryBtn} ${railOpen ? styles.telemetryBtnOn : ''}`}
             onClick={onToggleRail}
+            aria-pressed={railOpen}
             title="Toggle right rail (t)">
-            {railOpen ? '▤' : '▥'} rail
+            <span aria-hidden="true">{railOpen ? '▤ ' : '▥ '}</span>rail
           </button>
-          <button type="button" className={styles.telemetryBtn} onClick={onHelp} title="Keyboard help (?)">
+          <button
+            type="button"
+            className={styles.telemetryBtn}
+            onClick={onHelp}
+            aria-label="Keyboard shortcuts"
+            title="Keyboard help (?)">
             ?
           </button>
           <button
