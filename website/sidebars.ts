@@ -284,6 +284,7 @@ const sidebars: SidebarsConfig = {
           link: { type: 'doc', id: 'tools/devsecops/index' },
           items: [
             'tools/devsecops/fundamentals',
+            'tools/devsecops/secrets-management',
             'tools/devsecops/cheatsheet',
             'tools/devsecops/interview-questions',
           ],
