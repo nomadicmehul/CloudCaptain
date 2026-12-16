@@ -13,6 +13,7 @@ Integrate security practices into every stage of the software development lifecy
 | Topic | Description |
 |-------|-------------|
 | [Fundamentals](/docs/tools/devsecops/fundamentals) | Shift-left, SAST/DAST/SCA, container security, secrets management, compliance-as-code |
+| [Secrets Management](/docs/tools/devsecops/secrets-management) | Vault and OpenBao, External Secrets Operator, SOPS with age, Sealed Secrets, and cloud secret managers |
 | [Cheatsheet](/docs/tools/devsecops/cheatsheet) | Quick reference for security tools: Trivy, Snyk, Semgrep, GitLeaks, and more |
 | [Interview Questions](/docs/tools/devsecops/interview-questions) | 30+ interview questions with answers for DevSecOps roles |
 
