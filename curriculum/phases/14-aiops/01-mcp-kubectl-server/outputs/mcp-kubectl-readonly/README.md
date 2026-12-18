@@ -6,6 +6,8 @@ The server is the lesson's `code/main.py` (zero dependencies, Python 3.9+). Copy
 
 ## Run it by hand
 
+The server speaks the `initialize` handshake of MCP versions up to `2025-11-25`. Clients that support only `2026-07-28` start with `server/discover` instead and get `-32601` from it ([version rules](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning)).
+
 ```bash
 printf '%s\n' \
   '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"me","version":"1"}}}' \
