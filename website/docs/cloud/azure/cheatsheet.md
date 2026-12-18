@@ -84,10 +84,10 @@ Get-AzResource -ResourceGroupName myResourceGroup
 
 ```bash
 # Create VM with defaults
-az vm create --name myVM --resource-group myRG --image UbuntuLTS
+az vm create --name myVM --resource-group myRG --image Ubuntu2404
 
 # Create VM with specific parameters
-az vm create --name myVM --resource-group myRG --image UbuntuLTS \
+az vm create --name myVM --resource-group myRG --image Ubuntu2404 \
   --size Standard_B2s --admin-username azureuser \
   --generate-ssh-keys --public-ip-sku Standard
 
@@ -135,7 +135,7 @@ az vm run-command invoke --resource-group myRG --name myVM \
 
 **PowerShell Equivalents**:
 ```powershell
-New-AzVM -ResourceGroupName myRG -Name myVM -Image UbuntuLTS
+New-AzVM -ResourceGroupName myRG -Name myVM -Image Ubuntu2404
 Get-AzVM -ResourceGroupName myRG
 Start-AzVM -ResourceGroupName myRG -Name myVM
 Stop-AzVM -ResourceGroupName myRG -Name myVM
@@ -424,8 +424,8 @@ az webapp config appsettings list --name myWebApp --resource-group myRG
 az webapp update --name myWebApp --resource-group myRG --https-only true
 
 # Get web app publishing profile
-az webapp deployment publish-profile --name myWebApp --resource-group myRG \
-  --query publishUrl -o tsv
+az webapp deployment list-publishing-profiles --name myWebApp --resource-group myRG \
+  --query "[0].publishUrl" -o tsv
 ```
 
 **PowerShell Equivalents**:
@@ -726,9 +726,10 @@ az functionapp keys list --name myFunctionApp --resource-group myRG
 # Delete function app
 az functionapp delete --name myFunctionApp --resource-group myRG
 
-# Create function
-az functionapp function create --name myFunction --functionapp-name myFunctionApp \
-  --resource-group myRG
+# Create a function locally with Azure Functions Core Tools, then deploy it
+# (az functionapp function has only delete, keys, list and show)
+func new --name myFunction --template "HTTP trigger"
+func azure functionapp publish myFunctionApp
 ```
 
 ## Key Takeaways
