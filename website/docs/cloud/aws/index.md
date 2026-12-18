@@ -41,9 +41,9 @@ The world's most comprehensive and broadly adopted cloud platform, offering 200+
 |:------|:-------------|:------|
 | Foundational | Cloud Practitioner (CLF-C02) | Cloud concepts, billing, security basics |
 | Associate | Solutions Architect (SAA-C03) | Architecture design, high availability |
-| Associate | Developer (DVA-C02) | Application development, CI/CD |
-| Associate | SysOps Administrator (SOA-C02) | Operations, monitoring, automation |
-| Professional | Solutions Architect Pro (SAP-C02) | Complex multi-tier architectures |
+| Associate | Developer (DVA-C03) | Application development, CI/CD |
+| Associate | CloudOps Engineer (SOA-C03) | Operations, monitoring, automation |
+| Professional | Solutions Architect Pro (SAP-C03) | Complex multi-tier architectures |
 | Professional | DevOps Engineer Pro (DOP-C02) | CI/CD, automation, monitoring at scale |
 
 ## Architecture Best Practices
