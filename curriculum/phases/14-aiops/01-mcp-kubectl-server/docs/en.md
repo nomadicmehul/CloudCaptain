@@ -30,6 +30,8 @@ The **Model Context Protocol** (MCP) is how agents discover and call tools. It i
 2. `tools/list`: fetch the tools, each with a name, a description, and a JSON Schema for its arguments. The model reads these to decide what to call.
 3. `tools/call`: invoke one tool with arguments; get back content (usually text) and an `isError` flag.
 
+This is the handshake of MCP versions up to `2025-11-25`, and it is the one this lesson's server implements. Version `2026-07-28` removed it: every request carries its protocol version and client capabilities in `_meta`, and a client learns what a server offers with `server/discover`. A server that keeps `initialize` still works with clients that support both versions, but a client that supports only `2026-07-28` gets `-32601 Method not found` from this one. See the [version rules](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning) and the [list of changes](https://modelcontextprotocol.io/specification/2026-07-28/changelog). The read-only design, the allow-lists and the argument checks below do not depend on the version.
+
 ```mermaid
 sequenceDiagram
   participant M as Model
