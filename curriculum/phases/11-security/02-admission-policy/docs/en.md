@@ -195,7 +195,7 @@ With `Fail` (the default) an error becomes a violation with the API server's wor
 
 ### Step 7: HTTPS, a certificate and a configuration that fails safe
 
-The API server only calls webhooks over HTTPS and verifies the certificate against the `caBundle` in the configuration, by subjectAltName. `miniadmit certs` drives `openssl` through an injectable runner: an EC P-256 CA, a serving key, a CSR, and a leaf with `extendedKeyUsage = serverAuth` and the SAN `SERVICE.NAMESPACE.svc`, from a config file it writes. `build_server()` wraps a `ThreadingHTTPServer` socket in a TLS 1.2+ context and serves `/validate`, `/mutate` and `/healthz`.
+The API server only calls webhooks over HTTPS and verifies the certificate against the `caBundle` in the configuration, by subjectAltName. `miniadmit certs` drives `openssl` through an injectable runner: an EC P-256 CA, a serving key, a CSR, and a leaf with `extendedKeyUsage = serverAuth` and the SAN `SERVICE.NAMESPACE.svc`, from two config files it writes. The CA and the leaf get different names, both certificates are signed with SHA-256, and the leaf carries an authority key identifier: Python 3.13 and later reject a leaf without one, and LibreSSL on macOS needs the rest. `build_server()` wraps a `ThreadingHTTPServer` socket in a TLS 1.2+ context and serves `/validate`, `/mutate` and `/healthz`.
 
 `miniadmit webhook-config` writes both configurations with the defaults the incident lacked, and refuses the configurations that caused it:
 
