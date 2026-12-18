@@ -23,7 +23,7 @@ DevOps is a cultural and technical movement that combines software development a
 
 | Service | Purpose |
 |---------|---------|
-| **CodeCommit** | Git repository hosting (closed to new customers since July 2024; see the status note below) |
+| **CodeCommit** | Git repository hosting (open to new customers again since November 2025; see the status note below) |
 | **CodeBuild** | Managed build and test service |
 | **CodeDeploy** | Automated deployment to EC2, on-premises, or Lambda |
 | **CodePipeline** | Orchestrates CI/CD workflows across services |
@@ -52,7 +52,7 @@ DevOps is a cultural and technical movement that combines software development a
 AWS CodeCommit is a fully managed Git service that hosts secure, highly scalable private Git repositories.
 
 :::info CodeCommit status
-In July 2024 AWS stopped onboarding new CodeCommit customers; existing repositories keep working, but check the current availability in your account before building anything new on it. The recommended source for new pipelines is GitHub, GitLab or Bitbucket connected through **AWS CodeConnections**. The commands below still apply to existing CodeCommit repositories.
+AWS stopped onboarding new CodeCommit customers in July 2024 and made the service [available to new customers again on 25 November 2025](https://docs.aws.amazon.com/codecommit/latest/userguide/history.html). New and existing accounts can create repositories. Pipelines can also use GitHub, GitLab or Bitbucket as a source through **AWS CodeConnections**.
 :::
 
 **Key Features:**
