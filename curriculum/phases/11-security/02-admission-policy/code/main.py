@@ -1454,7 +1454,7 @@ def run_command(cmd: Sequence[str]) -> subprocess.CompletedProcess:
     return subprocess.run(list(cmd), capture_output=True, text=True)
 
 
-def openssl_config(dns: Sequence[str], ips: Sequence[str]) -> str:
+def openssl_config(dns: Sequence[str], ips: Sequence[str], common_name: str = "miniadmit-webhook") -> str:
     alt = [f"DNS.{i} = {name}" for i, name in enumerate(dns, 1)] + [f"IP.{i} = {ip}" for i, ip in enumerate(ips, 1)]
     return "\n".join(
         [
@@ -1462,7 +1462,7 @@ def openssl_config(dns: Sequence[str], ips: Sequence[str]) -> str:
             "distinguished_name = dn",
             "prompt = no",
             "[dn]",
-            "CN = miniadmit",
+            f"CN = {common_name}",
             "[ca_ext]",
             "basicConstraints = critical, CA:TRUE",
             "keyUsage = critical, keyCertSign, cRLSign",
@@ -1471,6 +1471,8 @@ def openssl_config(dns: Sequence[str], ips: Sequence[str]) -> str:
             "basicConstraints = critical, CA:FALSE",
             "keyUsage = critical, digitalSignature",
             "extendedKeyUsage = serverAuth",
+            "subjectKeyIdentifier = hash",
+            "authorityKeyIdentifier = keyid",
             "subjectAltName = @alt_names",
             "[alt_names]",
             *alt,
@@ -1492,16 +1494,17 @@ def make_certs(out_dir: str, dns: Sequence[str], ips: Sequence[str] = (), days: 
     if days < 1:
         raise InputError("certs: --days must be at least 1")
     os.makedirs(out_dir, exist_ok=True)
-    paths = {key: os.path.join(out_dir, name) for key, name in (("config", "openssl.cnf"), ("ca_key", "ca.key"), ("ca_cert", "ca.crt"), ("key", "tls.key"), ("csr", "tls.csr"), ("cert", "tls.crt"))}
-    with open(paths["config"], "w", encoding="utf-8") as handle:
-        handle.write(openssl_config(dns, ips))
-    keygen = ["genpkey", "-algorithm", "EC", "-pkeyopt", "ec_paramgen_curve:P-256", "-out"]
+    paths = {key: os.path.join(out_dir, name) for key, name in (("ca_config", "ca.cnf"), ("config", "openssl.cnf"), ("ca_key", "ca.key"), ("ca_cert", "ca.crt"), ("key", "tls.key"), ("csr", "tls.csr"), ("cert", "tls.crt"))}
+    for key, common_name in (("ca_config", "miniadmit-ca"), ("config", "miniadmit-webhook")):
+        with open(paths[key], "w", encoding="utf-8") as handle:
+            handle.write(openssl_config(dns, ips, common_name))
+    keygen = ["genpkey", "-algorithm", "EC", "-pkeyopt", "ec_paramgen_curve:P-256", "-pkeyopt", "ec_param_enc:named_curve", "-out"]
     steps = [
         [openssl, *keygen, paths["ca_key"]],
-        [openssl, "req", "-new", "-x509", "-config", paths["config"], "-extensions", "ca_ext", "-key", paths["ca_key"], "-subj", "/CN=miniadmit-ca", "-days", str(days), "-out", paths["ca_cert"]],
+        [openssl, "req", "-new", "-x509", "-sha256", "-config", paths["ca_config"], "-extensions", "ca_ext", "-key", paths["ca_key"], "-days", str(days), "-out", paths["ca_cert"]],
         [openssl, *keygen, paths["key"]],
-        [openssl, "req", "-new", "-config", paths["config"], "-key", paths["key"], "-subj", "/CN=miniadmit-webhook", "-out", paths["csr"]],
-        [openssl, "x509", "-req", "-in", paths["csr"], "-CA", paths["ca_cert"], "-CAkey", paths["ca_key"], "-set_serial", "0x" + secrets.token_hex(8), "-days", str(days), "-extfile", paths["config"], "-extensions", "leaf_ext", "-out", paths["cert"]],
+        [openssl, "req", "-new", "-config", paths["config"], "-key", paths["key"], "-out", paths["csr"]],
+        [openssl, "x509", "-req", "-sha256", "-in", paths["csr"], "-CA", paths["ca_cert"], "-CAkey", paths["ca_key"], "-set_serial", "0x" + secrets.token_hex(8), "-days", str(days), "-extfile", paths["config"], "-extensions", "leaf_ext", "-out", paths["cert"]],
     ]
     run = runner or run_command
     for cmd in steps:
