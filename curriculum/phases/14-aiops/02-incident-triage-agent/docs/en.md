@@ -61,7 +61,7 @@ The stop reason is the loop's steering wheel. `tool_use` means execute and conti
 
 ### Step 1: an MCP client in forty lines
 
-The previous lesson's server speaks JSON-RPC over stdio. The client spawns it, performs `initialize`, sends `notifications/initialized`, reads `tools/list` and turns each entry into a Claude tool definition. `inputSchema` becomes `input_schema`; nothing else changes.
+The previous lesson's server speaks JSON-RPC over stdio. The client spawns it, performs `initialize`, sends `notifications/initialized`, reads `tools/list` and turns each entry into a Claude tool definition. `inputSchema` becomes `input_schema`; nothing else changes. The `initialize` handshake is the one MCP used up to version `2025-11-25`; version `2026-07-28` replaced it with `server/discover` and a protocol version in each request's `_meta` (see the note in the previous lesson).
 
 ```python
 def to_claude_tools(mcp_tools):
