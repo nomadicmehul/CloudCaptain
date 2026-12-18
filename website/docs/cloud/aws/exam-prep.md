@@ -15,12 +15,10 @@ Comprehensive preparation guide for AWS certifications, covering foundational to
 |---|---|---|---|---|---|
 | Cloud Practitioner (CLF-C02) | Foundational | 90 min | 65 | $100 | Multiple Choice |
 | Solutions Architect Associate (SAA-C03) | Associate | 130 min | 65 | $150 | Multiple Choice |
-| Developer Associate (DVA-C02) | Associate | 130 min | 65 | $150 | Multiple Choice |
+| Developer Associate (DVA-C03) | Associate | 130 min | 65 | $150 | Multiple Choice |
 | CloudOps Engineer Associate (SOA-C03, replaced SysOps SOA-C02 on 2025-09-30) | Associate | 130 min | 65 | $150 | Multiple Choice |
-| Solutions Architect Professional (SAP-C02) | Professional | 180 min | 75 | $300 | Multiple Choice |
+| Solutions Architect Professional (SAP-C03) | Professional | 180 min | 75 | $300 | Multiple Choice |
 | DevOps Engineer Professional (DOP-C02) | Professional | 180 min | 75 | $300 | Multiple Choice |
-
-> **Exam version changes:** AWS says the last day to take SAP-C02 is 16 November 2026, and SAP-C03 general availability begins 17 November 2026. The last day to take DVA-C02 is 30 November 2026, and DVA-C03 general availability begins 1 December 2026. The table figures above are for the C02 versions; check the new exam guides before booking. Source: [AWS Training and Certification blog](https://aws.amazon.com/blogs/training-and-certification/september-2026-new-offerings/)
 
 ---
 
@@ -58,7 +56,7 @@ The Cloud Practitioner exam is the foundational certification, ideal for those n
 - Database: RDS, DynamoDB, ElastiCache
 - Networking: VPC, CloudFront, Route 53
 - Application services: SNS, SQS, SES
-- Developer tools: CodeCommit (closed to new customers since 2024), CodeBuild, CodeDeploy, CodePipeline
+- Developer tools: CodeCommit (paused for new customers July 2024 – November 2025), CodeBuild, CodeDeploy, CodePipeline
 
 **Domain 4: Billing, Pricing, and Support (12%)**
 - AWS Pricing models (on-demand, reserved, spot)
@@ -534,9 +532,21 @@ The SysOps exam focuses on deployment, management, and operations of AWS systems
 
 ---
 
-## Solutions Architect Professional (SAP-C02)
+## Solutions Architect Professional (SAP-C03)
 
 The Professional exam covers advanced architecture patterns, organizational complexity, and large-scale solutions.
+
+### Exam Domains (SAP-C03)
+
+| Domain | Weight |
+|---|---|
+| Architecture Design and Implementation Built for the Cloud | 25% |
+| Security, Compliance, and Governance | 25% |
+| Cost-Optimized Architecture Design | 15% |
+| Resilience, Migration, and Business Continuity | 15% |
+| Operational Excellence and Automation | 20% |
+
+Passing score: 750 out of 1,000. Source: [SAP-C03 exam guide](https://docs.aws.amazon.com/aws-certification/latest/solutions-architect-professional-03/solutions-architect-professional-03.html)
 
 ### Key Focus Areas
 
@@ -708,7 +718,7 @@ The Professional exam covers advanced architecture patterns, organizational comp
 
 ### Community Resources
 
-- AWS Certified Developer - Associate (DVA-C02) exam repo on GitHub
+- AWS Certified Developer - Associate (DVA-C03) [exam guide](https://docs.aws.amazon.com/aws-certification/latest/developer-associate-03/developer-associate-03.html)
 - r/AWS subreddit for community discussions
 - AWS Forums for specific technical questions
 

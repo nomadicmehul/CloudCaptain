@@ -14,12 +14,15 @@ Microsoft Azure certifications validate cloud skills and advance your career. Th
 |---|---|---|---|---|---|
 | Azure Fundamentals | AZ-900 | 60 min | 40-60 questions | Basic cloud/Azure concepts | None |
 | Azure Administrator | AZ-104 | 120 min | 40-55 questions | Manage Azure resources, VMs, networking | AZ-900 (recommended) |
-| Azure Developer | AZ-204 | 120 min | 40-55 questions | Develop apps using Azure services | AZ-900 (recommended) |
-| Azure DevOps Engineer | AZ-400 | 120 min | 40-55 questions | DevOps, CI/CD, infrastructure automation | AZ-104 or AZ-204 |
-| Azure Security Engineer | AZ-500 | 120 min | 40-55 questions | Implement security across Azure | AZ-104 (recommended) |
-| Azure Solutions Architect | AZ-305 | 120 min | 40-55 questions | Design cloud solutions | AZ-104 or AZ-204 |
+| Azure AI Cloud Developer | AI-200 (replaced AZ-204, retired 31 July 2026) | 120 min | 40-55 questions | Develop AI and cloud solutions on Azure | AZ-900 (recommended) |
+| Azure DevOps Engineer | AZ-400 (retires 1 February 2027) | 120 min | 40-55 questions | DevOps, CI/CD, infrastructure automation | Azure Administrator or Azure Developer Associate |
+| Agentic DevOps Engineer (beta) | AZ-401 (replaces AZ-400) | 120 min | 40-55 questions | Build and release pipelines, source control, security, instrumentation | GH-300 or AZ-104 |
+| Cloud and AI Security Engineer | SC-500 (replaced AZ-500, retired 31 August 2026) | 120 min | 40-55 questions | Secure cloud and AI workloads | AZ-104 (recommended) |
+| Azure Solutions Architect | AZ-305 | 120 min | 40-55 questions | Design cloud solutions | AZ-104 |
 | Azure Data Fundamentals | DP-900 | 60 min | 40-60 questions | Database and data concepts | None |
-| Azure Data Engineer | DP-203 | 120 min | 40-55 questions | Design and implement data solutions | DP-900 (recommended) |
+| Fabric Data Engineer | DP-700 (replaced DP-203, retired 31 March 2025) | 100 min | 40-55 questions | Data engineering with Microsoft Fabric | DP-900 (recommended) |
+
+> **Retired exams:** AZ-204, AZ-500 and DP-203 can no longer be taken, and AZ-400 retires on 1 February 2027. Check [Microsoft's list of retired exams](https://learn.microsoft.com/en-us/credentials/support/retired-certification-exams) before you book.
 
 ## AZ-900: Azure Fundamentals
 
@@ -469,7 +472,7 @@ Microsoft Azure certifications validate cloud skills and advance your career. Th
 - Azure certifications validate cloud skills and advance career opportunities
 - AZ-900 covers cloud fundamentals and basic Azure concepts
 - AZ-104 focuses on infrastructure management and administration
-- Higher-level certifications (AZ-204, AZ-400, AZ-305) require deeper expertise
+- Higher-level certifications (AI-200, AZ-305, AZ-401) require deeper expertise
 - Hands-on practice with Azure services is essential
 - Official Microsoft Learn provides free, authoritative study material
 - Practice exams help identify weak areas before the real exam

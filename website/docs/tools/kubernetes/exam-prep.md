@@ -16,12 +16,12 @@ Master Kubernetes certifications with this comprehensive study guide covering **
 | Certification | Prerequisites | Duration | Passing Score | Cost | Difficulty | Focus Area |
 |--------------|---------------|----------|---------------|------|-----------|-----------|
 | **KCNA** | None | 90 min | 75% | $250 | Beginner | Kubernetes fundamentals |
-| **CKA** | Docker/container basics | 120 min | 66% | $445 | Intermediate | Cluster administration |
+| **CKA** | None (Linux and container basics recommended) | 120 min | 66% | $445 | Intermediate | Cluster administration |
 | **CKAD** | Basic Kubernetes knowledge | 120 min | 66% | $445 | Intermediate | Application development |
-| **CKS** | CKA or 1+ years K8s experience | 120 min | 66% | $445 | Advanced | Security & hardening |
+| **CKS** | A passed CKA (required before you can schedule the CKS) | 120 min | 67% | $445 | Advanced | Security & hardening |
 
 :::note
-All exams are hands-on, performance-based. You have access to Kubernetes documentation (kubernetes.io) but **not external sites**.
+The CKA, CKAD and CKS are hands-on, performance-based exams. You have access to Kubernetes documentation (kubernetes.io) but **not external sites**. The KCNA is an online multiple-choice exam.
 :::
 
 ---
@@ -1340,16 +1340,16 @@ The CKS exam is the most advanced, focusing entirely on security:
 
 | Domain | Weight | Key Skills |
 |--------|--------|-----------|
-| Cluster Setup | 10% | Secure API access, kubelet config, network policies |
+| Cluster Setup | 15% | Secure API access, kubelet config, network policies |
 | Cluster Hardening | 15% | RBAC, admission controllers, Pod Security Policies |
-| System Hardening | 15% | OS hardening, kernel parameters, AppArmor, SELinux |
+| System Hardening | 10% | OS hardening, kernel parameters, AppArmor, SELinux |
 | Minimize Microservice Vulnerabilities | 20% | Security contexts, network policies, image scanning |
 | Supply Chain Security | 20% | Image signing, artifact verification, registry security |
 | Monitoring, Logging & Runtime Security | 20% | Audit logging, runtime monitoring, intrusion detection |
 
 ### CKS: Detailed Topics & Key Concepts
 
-#### Cluster Setup (10%)
+#### Cluster Setup (15%)
 
 - **API Server Security**: Authentication methods, authorization modes, certificate validation
 - **Kubelet Configuration**: Webhook authorization, read-only port, event rate limiting
@@ -1363,7 +1363,7 @@ The CKS exam is the most advanced, focusing entirely on security:
 - **API Server Flags**: `--authorization-mode`, `--admission-control`, `--enable-audit-log`
 - **Certificate Management**: Certificate rotation, certificate pinning, CA security
 
-#### System Hardening (15%)
+#### System Hardening (10%)
 
 - **OS Hardening**: Kernel parameters, SELinux/AppArmor enforcement, container runtime security
 - **Node Security**: Kubelet anonymous auth disabled, API server audit logging

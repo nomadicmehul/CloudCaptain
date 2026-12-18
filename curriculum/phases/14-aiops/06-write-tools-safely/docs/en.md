@@ -178,7 +178,7 @@ Without `--allow-write` the server lists five `plan_*` tools and nothing else; a
 
 ### Step 7: drive it by hand
 
-A shell script is enough of a `kubectl` to watch the protocol:
+A shell script is enough of a `kubectl` to watch the protocol. The session starts with the `initialize` handshake of MCP versions up to `2025-11-25`; version `2026-07-28` replaced it with `server/discover` (see the [version rules](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning)):
 
 ```bash
 mkdir -p /tmp/fakebin && cat > /tmp/fakebin/kubectl <<'EOF'

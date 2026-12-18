@@ -18,6 +18,8 @@ printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocol
   | python3 -c 'import json,sys; [print(t["name"], "|", (t.get("annotations") or {}).get("readOnlyHint"), "|", (t.get("annotations") or {}).get("destructiveHint"), "|", sorted(t["inputSchema"].get("properties", {}))) for l in sys.stdin for t in json.loads(l).get("result", {}).get("tools", [])]'
 ```
 
+This uses the `initialize` handshake of MCP versions up to `2025-11-25`. A server that supports only `2026-07-28` answers `server/discover` instead, with the version in `params._meta` ([version rules](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning)).
+
 Run it twice: with the server's default flags and with every write flag it has (`--allow-write`, `--read-only=false`, `--disable-destructive=false`). Record which tools appear only in the second run. Any tool whose name or arguments imply a change counts as a write, regardless of its `readOnlyHint`; annotations are hints a client may use, never evidence.
 
 ## 2. Ten checks per write tool

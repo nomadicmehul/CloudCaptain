@@ -13,28 +13,30 @@ sidebar_position: 3
 |:--------------|:------|:--------------|:------|
 | **Cloud Digital Leader** | Beginner | None | Cloud fundamentals for business users |
 | **Associate Cloud Engineer** | Associate | None | GCP administration and operations |
-| **Professional Cloud Architect** | Professional | Associate or equivalent experience | Designing and planning GCP solutions |
-| **Professional Cloud DevOps Engineer** | Professional | Associate or equivalent experience | Deploying and managing GCP infrastructure |
-| **Professional Data Engineer** | Professional | Associate or equivalent experience | Building data pipelines and analytics |
+| **Professional Cloud Architect** | Professional | None (experience recommended) | Designing and planning GCP solutions |
+| **Professional Cloud DevOps Engineer** | Professional | None (experience recommended) | Deploying and managing GCP infrastructure |
+| **Professional Data Engineer** | Professional | None (experience recommended) | Building data pipelines and analytics |
 
 ## Associate Cloud Engineer (ACE)
 
 ### Exam Details
 - **Duration**: 2 hours
-- **Questions**: ~50 multiple choice and scenario-based
-- **Passing Score**: ~70%
-- **Cost**: $200 USD
-- **Renewal**: 3 years
+- **Questions**: 50-60 multiple choice and multiple select
+- **Passing Score**: Not published; Google reports pass or fail only
+- **Cost**: $125 USD plus tax
+- **Validity**: 3 years
+- **Source**: [Associate Cloud Engineer page](https://cloud.google.com/learn/certification/cloud-engineer)
 
 ### Exam Domains and Coverage
 
 | Domain | Weight | Key Topics |
 |:-------|:-------|:-----------|
-| **Setting Up a Cloud Solution Environment** | 17% | Organizations, folders, projects, billing |
-| **Planning and Configuring a Cloud Solution** | 20% | Compute, storage, networking, databases |
-| **Deploying and Implementing a Cloud Solution** | 25% | App Engine, GKE, Cloud Run, Compute Engine |
-| **Ensuring Successful Operation of a Cloud Solution** | 20% | Monitoring, logging, debugging, backup/recovery |
-| **Configuring Access and Security** | 18% | IAM, service accounts, VPC, encryption |
+| **Setting up a cloud solution environment** | ~20% | Organizations, folders, projects, billing |
+| **Planning and implementing a cloud solution** | ~30% | Compute Engine, GKE, Cloud Run, storage, networking, databases |
+| **Ensuring the successful operation of a cloud solution** | ~30% | Monitoring, logging, debugging, backup/recovery |
+| **Configuring access and security** | ~20% | IAM, service accounts, VPC, encryption |
+
+Weights from the [current exam guide](https://services.google.com/fh/files/misc/associate_cloud_engineer_exam_guide_english.pdf).
 
 ### Key Concepts to Study
 
@@ -125,22 +127,25 @@ A Compute Engine instance needs to read from Cloud Storage but not write. Which 
 
 ### Exam Details
 - **Duration**: 2 hours
-- **Questions**: ~50 scenario-based (case studies)
-- **Passing Score**: ~70%
-- **Cost**: $200 USD
-- **Prerequisites**: ACE or equivalent experience
-- **Renewal**: 3 years
+- **Questions**: 50-60, with two case studies making up 20-30% of the exam
+- **Passing Score**: Not published; Google reports pass or fail only
+- **Cost**: $200 USD plus tax
+- **Prerequisites**: None; Google recommends 3+ years of industry experience, including 1+ year designing and managing solutions on Google Cloud
+- **Validity**: 2 years
+- **Source**: [Professional Cloud Architect page](https://cloud.google.com/learn/certification/cloud-architect)
 
 ### Exam Domains and Coverage
 
 | Domain | Weight | Key Topics |
 |:-------|:-------|:-----------|
-| **Designing High-Available and Scalable Cloud Solutions** | 20% | Multi-region design, autoscaling, resilience |
-| **Managing, Monitoring, and Optimizing Technical Operations** | 20% | Logging, monitoring, optimization, debugging |
-| **Securing and Complying with Cloud Solutions** | 20% | IAM, data protection, compliance, encryption |
-| **Analyzing and Optimizing Technical and Business Processes** | 15% | Cost optimization, organizational alignment |
-| **Managing Cloud Architecture and DevOps** | 15% | Infrastructure as code, CI/CD, disaster recovery |
-| **Designing Enterprise Solutions** | 10% | Migration, hybrid cloud, multi-cloud, vendor lock-in |
+| **Designing and planning a cloud solution architecture** | ~25% | Business and technical requirements, multi-region design, migration, hybrid |
+| **Managing and provisioning a cloud solution infrastructure** | ~17.5% | Network, storage and compute configuration |
+| **Designing for security and compliance** | ~17.5% | IAM, data protection, compliance |
+| **Analyzing and optimizing technical and business processes** | ~15% | Cost optimization, SDLC, business continuity |
+| **Managing implementation** | ~12.5% | Working with development and operations teams, programmatic access |
+| **Ensuring solution and operations excellence** | ~12.5% | Monitoring, logging, reliability, quality control |
+
+Weights from the [current exam guide](https://services.google.com/fh/files/misc/professional_cloud_architect_exam_guide_english.pdf).
 
 ### Architectural Patterns to Know
 
@@ -207,8 +212,8 @@ Which architecture is optimal?
 - **Cloud Run**: [cloud.google.com/run](https://cloud.google.com/run)
 
 ### Exam Registration
-- **Exam Schedule**: [webassessor.com/google](https://webassessor.com/google)
-- **Exam Pricing**: $200 USD (varies by country)
+- **Exam Schedule**: register in the [Google Cloud Certification Candidate Portal](https://cp.certmetrics.com/google/en/login), online-proctored or at a Pearson VUE test center
+- **Exam Pricing**: $125 USD for the Associate Cloud Engineer, $200 USD for Professional exams, plus tax
 - **Exam Retake**: 14-day waiting period between attempts
 
 ## Study Plan Timeline
@@ -268,11 +273,11 @@ Which architecture is optimal?
 
 ## Post-Exam
 
-- **Results**: Available immediately after exam
-- **Score Report**: Detailed report shows domain-level performance
+- **Results**: A provisional pass or fail at the end of the exam, confirmed by Google within 7-10 days
+- **Score Report**: No numeric score; if you do not pass, the Candidate Portal shows section-level feedback under Exam History
 - **Retakes**: If unsuccessful, wait 14 days before retaking
-- **Renewal**: Certification valid for 3 years
-- **Recertification**: Take exam again or pursue higher-level certification
+- **Renewal**: Associate certifications are valid for 3 years, Professional Cloud Architect for 2 years
+- **Recertification**: Take the shorter renewal exam before the certification expires, or the full exam again
 
 ## Key Takeaways
 

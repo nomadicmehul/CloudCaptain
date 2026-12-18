@@ -274,7 +274,7 @@ Command-line interface for Azure management:
 ```bash
 az login
 az group create --name myResourceGroup --location eastus
-az vm create --resource-group myResourceGroup --name myVM --image UbuntuLTS
+az vm create --resource-group myResourceGroup --name myVM --image Ubuntu2404
 ```
 
 Benefits:
@@ -288,7 +288,7 @@ PowerShell module for Azure management:
 ```powershell
 Connect-AzAccount
 New-AzResourceGroup -Name myResourceGroup -Location EastUS
-New-AzVM -ResourceGroupName myResourceGroup -Name myVM -Image UbuntuLTS
+New-AzVM -ResourceGroupName myResourceGroup -Name myVM -Image Ubuntu2404
 ```
 
 Benefits:

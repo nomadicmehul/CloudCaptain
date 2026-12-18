@@ -13,7 +13,7 @@
         "A shared memory store that keeps the conversation between sessions, so the agent can recall earlier tool output"
       ],
       "answer": 2,
-      "explanation": "The Model Context Protocol is JSON-RPC 2.0 with a small vocabulary: initialize, tools/list, tools/call (and resources, prompts). Everything the agent can do to your systems is the union of the tools servers expose."
+      "explanation": "The Model Context Protocol is JSON-RPC 2.0 with a small vocabulary: tools/list, tools/call (and resources, prompts), plus a way to agree on the version: the initialize handshake up to version 2025-11-25, and server/discover with a version in each request from 2026-07-28. Everything the agent can do to your systems is the union of the tools servers expose."
     },
     {
       "id": "check-1",
