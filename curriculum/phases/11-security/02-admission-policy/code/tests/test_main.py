@@ -428,11 +428,19 @@ class GeneratorTests(unittest.TestCase):
             paths = main.make_certs(tmp, ["miniadmit.hook.svc"], ["10.0.0.1"], runner=fake)
             with open(paths["config"], encoding="utf-8") as handle:
                 config = handle.read()
+            with open(paths["ca_config"], encoding="utf-8") as handle:
+                ca_config = handle.read()
         self.assertEqual([c[1] for c in calls], ["genpkey", "req", "genpkey", "req", "x509"])
         self.assertIn("-extensions", calls[4])
         self.assertIn("DNS.1 = miniadmit.hook.svc", config)
         self.assertIn("IP.1 = 10.0.0.1", config)
         self.assertIn("extendedKeyUsage = serverAuth", config)
+        self.assertIn("authorityKeyIdentifier = keyid", config)
+        self.assertIn("CN = miniadmit-webhook", config)
+        self.assertIn("CN = miniadmit-ca", ca_config)
+        self.assertIn(paths["ca_config"], calls[1])
+        self.assertTrue(all("-sha256" in calls[i] for i in (1, 4)))
+        self.assertTrue(all("ec_param_enc:named_curve" in calls[i] for i in (0, 2)))
         with self.assertRaises(main.InputError):
             main.make_certs("unused", [], [], runner=fake)
         with self.assertRaises(main.InputError) as caught:
