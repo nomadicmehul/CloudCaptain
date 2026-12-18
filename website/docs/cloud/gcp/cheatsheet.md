@@ -106,8 +106,12 @@ gcloud compute instances start my-instance --zone us-central1-a
 # Stop an instance
 gcloud compute instances stop my-instance --zone us-central1-a
 
-# Restart an instance
-gcloud compute instances restart my-instance --zone us-central1-a
+# Reset an instance (a hard reset, like pressing the power button)
+gcloud compute instances reset my-instance --zone us-central1-a
+
+# Restart gracefully: stop, then start
+gcloud compute instances stop my-instance --zone us-central1-a
+gcloud compute instances start my-instance --zone us-central1-a
 
 # Delete an instance
 gcloud compute instances delete my-instance --zone us-central1-a
@@ -151,7 +155,8 @@ gcloud compute images list --filter="family:custom"
 gcloud compute images create my-image --source-disk=my-instance
 
 # Create snapshot of disk
-gcloud compute disks-snapshots create my-snapshot --source-disk=my-disk
+gcloud compute snapshots create my-snapshot --source-disk=my-disk \
+  --source-disk-zone=us-central1-a
 
 # List snapshots
 gcloud compute snapshots list
