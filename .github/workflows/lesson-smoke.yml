@@ -33,6 +33,7 @@ jobs:
   # schemas, the weekly schedule and workflow_dispatch run every phase. See
   # scripts/lib/changed-phases.mjs for why lesson prereqs don't add phases.
   plan:
+    if: github.event_name != 'schedule' || github.repository == 'nomadicmehul/CloudCaptain'
     runs-on: ubuntu-latest
     outputs:
       phases: ${{ steps.list.outputs.phases }}
@@ -139,7 +140,7 @@ jobs:
   smoke-result:
     name: smoke result
     needs: [plan, smoke]
-    if: always()
+    if: always() && (github.event_name != 'schedule' || github.repository == 'nomadicmehul/CloudCaptain')
     runs-on: ubuntu-latest
     steps:
       - env:

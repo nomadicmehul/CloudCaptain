@@ -28,7 +28,8 @@ jobs:
     if: >-
       github.event.workflow_run.event == 'pull_request' &&
       github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.actor.login != 'dependabot[bot]'
+      github.event.workflow_run.actor.login != 'dependabot[bot]' &&
+      github.repository == 'nomadicmehul/CloudCaptain'
     runs-on: ubuntu-latest
     steps:
       # Installed before the artifact exists, from the empty workspace, so no
