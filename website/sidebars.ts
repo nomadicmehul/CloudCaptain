@@ -359,6 +359,7 @@ const sidebars: SidebarsConfig = {
           items: [
             'cloud/azure/fundamentals',
             'cloud/azure/security-identity',
+	    'cloud/azure/storage-databases',
             'cloud/azure/devops',
             'cloud/azure/exam-prep',
             'cloud/azure/cheatsheet',
