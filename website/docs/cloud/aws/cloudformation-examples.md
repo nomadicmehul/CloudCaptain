@@ -7,7 +7,7 @@ sidebar_position: 9
 
 # AWS CloudFormation & DevTools Examples
 
-This page contains real-world CloudFormation templates, infrastructure automation examples, and AWS Developer Tools (CodeDeploy, CodeCommit, CodePipeline; CodeCommit has been closed to new customers since July 2024, and the pipelines also accept CodeConnections sources) configurations extracted from hands-on labs and architectural patterns.
+This page contains real-world CloudFormation templates, infrastructure automation examples, and AWS Developer Tools (CodeDeploy, CodeCommit, CodePipeline; CodeCommit is open to new customers again since November 2025, and the pipelines also accept CodeConnections sources) configurations extracted from hands-on labs and architectural patterns.
 
 **Related:** For AWS interview preparation covering CloudFormation concepts and architecture, see the [AWS Interview Questions](/docs/cloud/aws/interview-questions) page which includes Top 100 and Top 250 questions.
 

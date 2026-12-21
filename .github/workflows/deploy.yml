@@ -18,6 +18,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.repository == 'nomadicmehul/CloudCaptain'
     runs-on: ubuntu-latest
     defaults:
       run:

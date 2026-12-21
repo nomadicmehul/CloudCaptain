@@ -38,8 +38,8 @@ Microsoft's cloud platform with 200+ products and services for building, running
 |:------|:-------------|:------|
 | Foundational | AZ-900 Azure Fundamentals | Cloud concepts, services, billing, security |
 | Associate | AZ-104 Azure Administrator | Identity, networking, compute, storage, monitoring |
-| Associate | AZ-204 Azure Developer | App development, CI/CD, Azure services |
-| Expert | AZ-400 Azure DevOps Engineer | CI/CD, automation, monitoring at scale |
+| Associate | AI-200 Azure AI Cloud Developer | Containers, data services, AI apps on Azure |
+| Expert | AZ-401 Agentic DevOps Engineer (replaces AZ-400, which retires 1 February 2027) | CI/CD, automation, monitoring at scale |
 | Expert | AZ-305 Azure Solutions Architect | Multi-tier architectures, governance |
 
 ## Learning Path

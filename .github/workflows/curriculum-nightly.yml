@@ -12,6 +12,7 @@ permissions:
 jobs:
   lessons:
     name: Validate + run every lesson's tests
+    if: github.repository == 'nomadicmehul/CloudCaptain'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -39,6 +40,7 @@ jobs:
 
   links:
     name: Dead-link check (curriculum + reference docs)
+    if: github.repository == 'nomadicmehul/CloudCaptain'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

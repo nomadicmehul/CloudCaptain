@@ -19,6 +19,8 @@ Run the server and list its tools without an agent in the loop:
 printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"review","version":"1"}}}' '{"jsonrpc":"2.0","method":"notifications/initialized"}' '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' | <server command> 2>/dev/null
 ```
 
+This uses the `initialize` handshake of MCP versions up to `2025-11-25`. A server that supports only `2026-07-28` answers `server/discover` instead, with the version in `params._meta` ([version rules](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning)); if the first request fails with `-32601`, try that.
+
 For each tool record: name, description, required and optional arguments, and whether it **reads**, **writes**, or **executes** (any argument that is a command string, a URL to fetch, a file path to write, or a SQL/HCL/YAML blob counts as execute).
 
 ## 2. Ask the six questions
