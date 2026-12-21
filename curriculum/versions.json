@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-11-29T11:54:19.251Z",
+  "updatedAt": "2026-12-21T16:01:32.113Z",
   "track": {
     "kubernetes": {
       "repo": "kubernetes/kubernetes",
@@ -84,32 +84,32 @@
   },
   "versions": {
     "kubernetes": {
-      "version": "v1.37.3",
-      "publishedAt": "2026-11-25"
+      "version": "v1.38.0",
+      "publishedAt": "2026-12-16"
     },
     "helm": {
-      "version": "v4.3.2",
-      "publishedAt": "2026-11-13"
+      "version": "v4.3.3",
+      "publishedAt": "2026-12-06"
     },
     "docker-compose": {
       "version": "v5.8.1",
       "publishedAt": "2026-11-27"
     },
     "terraform": {
-      "version": "v1.17.2",
-      "publishedAt": "2026-11-11"
+      "version": "v1.17.3",
+      "publishedAt": "2026-12-02"
     },
     "opentofu": {
-      "version": "v1.13.10",
-      "publishedAt": "2026-11-23"
+      "version": "v1.13.12",
+      "publishedAt": "2026-12-17"
     },
     "gateway-api": {
-      "version": "v1.7.0",
-      "publishedAt": "2026-10-29"
+      "version": "v1.7.1",
+      "publishedAt": "2026-12-18"
     },
     "envoy-gateway": {
-      "version": "v1.10.0",
-      "publishedAt": "2026-11-06"
+      "version": "v1.10.1",
+      "publishedAt": "2026-12-10"
     },
     "kind": {
       "version": "v0.33.0",
@@ -120,44 +120,44 @@
       "publishedAt": "2026-11-24"
     },
     "ansible": {
-      "version": "v2.22.0",
-      "publishedAt": "2026-11-02"
+      "version": "v2.22.1",
+      "publishedAt": "2026-11-30"
     },
     "cilium": {
-      "version": "v1.20.5",
-      "publishedAt": "2026-11-17"
+      "version": "v1.20.6",
+      "publishedAt": "2026-12-17"
     },
     "argo-cd": {
-      "version": "v3.6.3",
-      "publishedAt": "2026-11-24"
+      "version": "v3.6.7",
+      "publishedAt": "2026-12-15"
     },
     "prometheus": {
-      "version": "v3.16.0",
-      "publishedAt": "2026-11-05"
+      "version": "v3.17.0",
+      "publishedAt": "2026-12-11"
     },
     "opentelemetry-collector": {
-      "version": "v0.166.0",
-      "publishedAt": "2026-11-23"
+      "version": "v0.167.0",
+      "publishedAt": "2026-12-09"
     },
     "vllm": {
-      "version": "v0.34.0",
-      "publishedAt": "2026-11-16"
+      "version": "v0.35.0",
+      "publishedAt": "2026-12-08"
     },
     "kserve": {
       "version": "v0.21.0",
       "publishedAt": "2026-09-25"
     },
     "argo-rollouts": {
-      "version": "v1.10.2",
-      "publishedAt": "2026-11-04"
+      "version": "v1.11.0",
+      "publishedAt": "2026-12-09"
     },
     "cosign": {
-      "version": "v3.1.6",
-      "publishedAt": "2026-11-25"
+      "version": "v3.1.7",
+      "publishedAt": "2026-12-17"
     },
     "syft": {
-      "version": "v1.57.2",
-      "publishedAt": "2026-11-16"
+      "version": "v1.58.0",
+      "publishedAt": "2026-12-16"
     },
     "coredns": {
       "version": "v1.15.0",
