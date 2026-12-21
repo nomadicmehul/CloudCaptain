@@ -15,6 +15,7 @@ Microsoft's cloud platform with 200+ products and services for building, running
 |:------|:------------|
 | [Azure Fundamentals](/docs/cloud/azure/fundamentals) | Global infrastructure, core services, resource management, Entra ID basics |
 | [Security & Identity](/docs/cloud/azure/security-identity) | RBAC, Entra ID, Key Vault, Sentinel, Defender, Zero Trust, exercises |
+| [Storage & Databases](/docs/cloud/azure/storage-databases) | Storage accounts, blob tiers, SAS vs Entra ID, Azure SQL, Cosmos DB, PostgreSQL Flexible Server |
 | [Azure DevOps](/docs/cloud/azure/devops) | Azure Pipelines, Repos, IaC with ARM/Bicep/Terraform, deployment patterns |
 | [Exam Prep](/docs/cloud/azure/exam-prep) | AZ-900, AZ-104 — exam domains, practice questions, study plans |
 | [CLI & Services Cheat Sheet](/docs/cloud/azure/cheatsheet) | 100+ az CLI commands organized by service category |
