@@ -98,7 +98,7 @@ terraform {
   required_providers {
     aws = {
       source  = "hashicorp/aws"
-      version = "~> 5.0"
+      version = "~> 6.0"
     }
   }
 }
@@ -535,7 +535,7 @@ source = "./modules/vpc"
 
 # Terraform Registry
 source = "terraform-aws-modules/vpc/aws"
-version = "~> 5.0"
+version = "~> 6.0"
 
 # Git
 source = "git::https://github.com/example/repo.git"
@@ -1671,7 +1671,7 @@ terraform {
   required_providers {
     aws = {
       source  = "hashicorp/aws"
-      version = "~> 5.0"  # Pin version
+      version = "~> 6.0"  # Pin version
     }
   }
 }

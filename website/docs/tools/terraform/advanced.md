@@ -148,7 +148,7 @@ Use pre-built modules from Terraform Registry:
 ```hcl
 module "rds" {
   source  = "terraform-aws-modules/rds/aws"
-  version = "~> 5.0"
+  version = "~> 7.0"
 
   identifier     = "mydb"
   engine         = "postgres"
@@ -159,10 +159,10 @@ module "rds" {
   username = "admin"
   port     = 5432
 
+  family            = "postgres15" # DB parameter group family
   allocated_storage = 100
 
-  skip_final_snapshot       = true
-  skip_final_snapshot_name  = "final-snapshot"
+  skip_final_snapshot = true
 }
 ```
 
@@ -339,6 +339,8 @@ resource "aws_instance" "imported" {
   # You may need to fill in missing attributes
 }
 ```
+
+Since Terraform 1.5 you can declare imports in code with an `import` block instead, preview them in `terraform plan` and generate the resource block with `-generate-config-out`. See [Modern Terraform features](/docs/tools/terraform/modern-features#config-driven-import-blocks).
 
 ## Provisioners
 
