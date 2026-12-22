@@ -17,7 +17,7 @@ Learn how to use Git as the single source of truth for infrastructure and applic
 graph LR
   Git["Git Repository<br/>(Source of Truth)"]
   CI["CI Pipeline<br/>(Build & Test)"]
-  Registry["Container Registry<br/>(Docker/ECR/GCR)"]
+  Registry["Container Registry<br/>(Docker/ECR/Artifact Registry)"]
   Agent["GitOps Agent<br/>(ArgoCD/Flux)"]
   K8s["Kubernetes Cluster<br/>(Desired State)"]
   Sync["Sync Status"]
