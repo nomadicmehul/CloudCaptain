@@ -135,6 +135,7 @@ const sidebars: SidebarsConfig = {
           items: [
             'tools/terraform/fundamentals',
             'tools/terraform/advanced',
+            'tools/terraform/modern-features',
             'tools/terraform/cheatsheet',
             'tools/terraform/exam-prep',
             'tools/terraform/interview-questions',
