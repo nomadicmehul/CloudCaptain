@@ -116,7 +116,7 @@ Kubernetes (K8s) is a **container orchestration platform** that automates:
 
 1. **Developer writes Dockerfile** — Instructions to build the image
 2. **Docker builds the image** — `docker build` creates a layered image
-3. **Image pushed to registry** — Image stored in Docker Hub, ECR, GCR, etc.
+3. **Image pushed to registry** — Image stored in Docker Hub, ECR, Artifact Registry, etc.
 4. **Kubernetes pulls the image** — K8s pulls from registry and runs containers
 5. **Kubernetes manages the containers** — Scaling, networking, updates, self-healing
 

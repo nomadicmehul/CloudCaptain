@@ -784,7 +784,7 @@ Protect proprietary images using private registries:
 | **Harbor** | Self-hosted | Vulnerability scanning, RBAC, image signing |
 | **ECR** | AWS | Integrated with IAM, lifecycle policies |
 | **ACR** | Azure | RBAC, webhook integration, image security |
-| **GCR** | Google Cloud | Integration with Cloud Build, Cloud Run |
+| **Artifact Registry** | Google Cloud | Integration with Cloud Build, Cloud Run; replaced Container Registry (GCR), shut down in 2025 |
 | **Quay** | Red Hat/Self-hosted | Security scanning, RBAC, CDN |
 
 **Image Retention Policies:**
