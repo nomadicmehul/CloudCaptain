@@ -637,7 +637,7 @@ START: What is your primary data structure?
 │  └─ NEPTUNE
 │
 ├─ Immutable audit trail
-│  └─ QLDB (Quantum Ledger Database)
+│  └─ AURORA POSTGRESQL (append-only audit tables; QLDB was retired 31 July 2025)
 │
 ├─ Search and analytics on documents
 │  └─ OPENSEARCH
