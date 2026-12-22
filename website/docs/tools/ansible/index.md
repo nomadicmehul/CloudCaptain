@@ -23,7 +23,7 @@ Agentless automation for configuration management, application deployment, and o
 - **Agentless** — Uses SSH, no agents to install
 - **YAML-based** — Human-readable playbooks
 - **Idempotent** — Safe to run multiple times
-- **Extensible** — 3000+ modules available
+- **Extensible** — 3000+ modules available in collections
 
 ## Learning Path
 
@@ -38,7 +38,8 @@ Agentless automation for configuration management, application deployment, and o
 | **Inventory** | INI/YAML file with server information |
 | **Playbook** | YAML file defining automation tasks |
 | **Role** | Reusable collection of tasks, vars, templates |
-| **Module** | Unit of work (e.g., `apt`, `copy`, `service`) |
+| **Module** | Unit of work, named by FQCN (e.g., `ansible.builtin.copy`) |
+| **Collection** | Package of modules and plugins (e.g., `community.general`) |
 | **Vault** | Encrypt sensitive data |
 | **Handler** | Trigger service status changes |
 | **Facts** | Global variables about the system |
@@ -52,12 +53,12 @@ Agentless automation for configuration management, application deployment, and o
   become: yes
   tasks:
     - name: Install nginx
-      apt:
+      ansible.builtin.apt:
         name: nginx
         state: present
 
     - name: Start nginx
-      service:
+      ansible.builtin.service:
         name: nginx
         state: started
         enabled: yes
@@ -71,8 +72,8 @@ ansible-playbook site.yml
 ansible-playbook site.yml --check
 
 # Ad-hoc commands
-ansible all -m ping
-ansible webservers -m shell -a "uptime"
+ansible all -m ansible.builtin.ping
+ansible webservers -m ansible.builtin.shell -a "uptime"
 
 # Vault
 ansible-vault encrypt secrets.yml

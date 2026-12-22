@@ -37,42 +37,42 @@ ansible [pattern] -i [inventory] -m [module] -a [arguments]
 
 ```bash
 # Ping all hosts
-ansible all -i inventory.ini -m ping
+ansible all -i inventory.ini -m ansible.builtin.ping
 
 # Ping specific group
-ansible webservers -i inventory.ini -m ping
+ansible webservers -i inventory.ini -m ansible.builtin.ping
 
 # Run command on hosts
-ansible all -i inventory.ini -m shell -a "whoami"
-ansible all -i inventory.ini -m command -a "ls /home"
+ansible all -i inventory.ini -m ansible.builtin.shell -a "whoami"
+ansible all -i inventory.ini -m ansible.builtin.command -a "ls /home"
 
 # Install packages
-ansible all -i inventory.ini -m apt -a "name=git state=present"
+ansible all -i inventory.ini -m ansible.builtin.apt -a "name=git state=present"
 
 # Copy files
-ansible all -i inventory.ini -m copy -a "src=/local/file dest=/remote/path"
+ansible all -i inventory.ini -m ansible.builtin.copy -a "src=/local/file dest=/remote/path"
 
 # Manage services
-ansible webservers -i inventory.ini -m service -a "name=nginx state=started"
+ansible webservers -i inventory.ini -m ansible.builtin.service -a "name=nginx state=started"
 
 # Gather facts about hosts
-ansible all -i inventory.ini -m setup
-ansible all -i inventory.ini -m setup -a "filter=ansible_os_family"
+ansible all -i inventory.ini -m ansible.builtin.setup
+ansible all -i inventory.ini -m ansible.builtin.setup -a "filter=ansible_os_family"
 
 # Get network info
-ansible all -i inventory.ini -m setup -a "filter=ansible_default_ipv4"
+ansible all -i inventory.ini -m ansible.builtin.setup -a "filter=ansible_default_ipv4"
 
 # Synchronize files
-ansible all -i inventory.ini -m synchronize -a "src=/local dest=/remote"
+ansible all -i inventory.ini -m ansible.posix.synchronize -a "src=/local dest=/remote"
 
 # Run with privilege escalation
-ansible all -i inventory.ini -m apt -a "name=git state=present" --become
+ansible all -i inventory.ini -m ansible.builtin.apt -a "name=git state=present" --become
 
 # Run as specific user
-ansible all -i inventory.ini -m command -a "id" -u remoteuser
+ansible all -i inventory.ini -m ansible.builtin.command -a "id" -u remoteuser
 
 # Check mode (dry-run)
-ansible all -i inventory.ini -m apt -a "name=git state=present" --check
+ansible all -i inventory.ini -m ansible.builtin.apt -a "name=git state=present" --check
 ```
 
 ## Playbook Commands
@@ -217,7 +217,7 @@ host_key_checking = False
 remote_user = ubuntu
 private_key_file = ~/.ssh/id_rsa
 roles_path = ./roles
-collections_paths = ./collections
+collections_path = ./collections
 log_path = ./ansible.log
 ```
 
@@ -239,21 +239,23 @@ export ANSIBLE_VAULT_PASSWORD_FILE=./vault_pass.txt
 
 ## Common Modules Reference
 
+Modules are listed by their fully qualified collection name (FQCN). `ansible.builtin` modules ship with `ansible-core`; install the others with `ansible-galaxy collection install <namespace.collection>`.
+
 ### Package Management
 
 | Module | OS | Purpose |
 |--------|----|---------|
-| `apt` | Debian/Ubuntu | Install/remove packages |
-| `yum` | RedHat/CentOS | Install/remove packages |
-| `dnf` | Fedora | Install/remove packages |
-| `pacman` | Arch | Install/remove packages |
-| `brew` | macOS | Install/remove packages |
-| `pip` | Python | Install Python packages |
+| `ansible.builtin.apt` | Debian/Ubuntu | Install/remove packages |
+| `ansible.builtin.dnf` | RHEL/CentOS/Fedora | Install/remove packages (`yum` now redirects here) |
+| `ansible.builtin.package` | Any | Generic wrapper for the OS package manager |
+| `community.general.pacman` | Arch | Install/remove packages |
+| `community.general.homebrew` | macOS | Install/remove packages |
+| `ansible.builtin.pip` | Python | Install Python packages |
 
 **Example**:
 ```yaml
 - name: Install package
-  apt:
+  ansible.builtin.apt:
     name: nginx
     state: present
     update_cache: yes
@@ -263,17 +265,17 @@ export ANSIBLE_VAULT_PASSWORD_FILE=./vault_pass.txt
 
 | Module | Purpose |
 |--------|---------|
-| `copy` | Copy files to remote |
-| `file` | Create/delete/modify files/dirs |
-| `lineinfile` | Edit specific lines in files |
-| `stat` | Get file attributes |
-| `find` | Find files matching criteria |
-| `synchronize` | Sync files with rsync |
+| `ansible.builtin.copy` | Copy files to remote |
+| `ansible.builtin.file` | Create/delete/modify files/dirs |
+| `ansible.builtin.lineinfile` | Edit specific lines in files |
+| `ansible.builtin.stat` | Get file attributes |
+| `ansible.builtin.find` | Find files matching criteria |
+| `ansible.posix.synchronize` | Sync files with rsync |
 
 **Example**:
 ```yaml
 - name: Create directory
-  file:
+  ansible.builtin.file:
     path: /var/www/app
     state: directory
     owner: www-data
@@ -285,17 +287,17 @@ export ANSIBLE_VAULT_PASSWORD_FILE=./vault_pass.txt
 
 | Module | Purpose |
 |--------|---------|
-| `user` | Create/modify/remove users |
-| `group` | Create/modify/remove groups |
-| `service` | Manage services/daemons |
-| `systemd` | Manage systemd units |
-| `cron` | Manage cron jobs |
-| `hostname` | Set system hostname |
+| `ansible.builtin.user` | Create/modify/remove users |
+| `ansible.builtin.group` | Create/modify/remove groups |
+| `ansible.builtin.service` | Manage services/daemons |
+| `ansible.builtin.systemd_service` | Manage systemd units |
+| `ansible.builtin.cron` | Manage cron jobs |
+| `ansible.builtin.hostname` | Set system hostname |
 
 **Example**:
 ```yaml
 - name: Create user
-  user:
+  ansible.builtin.user:
     name: appuser
     groups: sudo
     shell: /bin/bash
@@ -307,20 +309,20 @@ export ANSIBLE_VAULT_PASSWORD_FILE=./vault_pass.txt
 
 | Module | Purpose |
 |--------|---------|
-| `command` | Execute commands (no shell) |
-| `shell` | Execute shell commands |
-| `raw` | Execute raw SSH commands |
-| `script` | Run local script on remote |
-| `expect` | Handle interactive prompts |
+| `ansible.builtin.command` | Execute commands (no shell) |
+| `ansible.builtin.shell` | Execute shell commands |
+| `ansible.builtin.raw` | Execute raw SSH commands |
+| `ansible.builtin.script` | Run local script on remote |
+| `ansible.builtin.expect` | Handle interactive prompts |
 
 **Example**:
 ```yaml
 - name: Run command
-  command: /usr/bin/somecommand arg1 arg2
+  ansible.builtin.command: /usr/bin/somecommand arg1 arg2
   register: cmd_output
 
 - name: Run shell command
-  shell: |
+  ansible.builtin.shell: |
     #!/bin/bash
     for i in {1..5}; do
       echo "Iteration $i"
@@ -331,15 +333,15 @@ export ANSIBLE_VAULT_PASSWORD_FILE=./vault_pass.txt
 
 | Module | Purpose |
 |--------|---------|
-| `template` | Deploy Jinja2 templates |
-| `copy` | Copy files to remote |
-| `get_url` | Download files from URL |
-| `unarchive` | Extract archive files |
+| `ansible.builtin.template` | Deploy Jinja2 templates |
+| `ansible.builtin.copy` | Copy files to remote |
+| `ansible.builtin.get_url` | Download files from URL |
+| `ansible.builtin.unarchive` | Extract archive files |
 
 **Example**:
 ```yaml
 - name: Deploy template
-  template:
+  ansible.builtin.template:
     src: nginx.conf.j2
     dest: /etc/nginx/nginx.conf
     owner: root
@@ -352,12 +354,12 @@ export ANSIBLE_VAULT_PASSWORD_FILE=./vault_pass.txt
 
 | Module | Purpose |
 |--------|---------|
-| `git` | Clone/pull git repositories |
+| `ansible.builtin.git` | Clone/pull git repositories |
 
 **Example**:
 ```yaml
 - name: Clone repository
-  git:
+  ansible.builtin.git:
     repo: https://github.com/user/repo.git
     dest: /opt/app
     version: main
@@ -368,15 +370,15 @@ export ANSIBLE_VAULT_PASSWORD_FILE=./vault_pass.txt
 
 | Module | Purpose |
 |--------|---------|
-| `docker_image` | Manage Docker images |
-| `docker_container` | Manage Docker containers |
-| `docker_network` | Manage Docker networks |
-| `docker_volume` | Manage Docker volumes |
+| `community.docker.docker_image` | Manage Docker images |
+| `community.docker.docker_container` | Manage Docker containers |
+| `community.docker.docker_network` | Manage Docker networks |
+| `community.docker.docker_volume` | Manage Docker volumes |
 
 **Example**:
 ```yaml
 - name: Run Docker container
-  docker_container:
+  community.docker.docker_container:
     name: myapp
     image: nginx:latest
     state: started
@@ -390,23 +392,23 @@ export ANSIBLE_VAULT_PASSWORD_FILE=./vault_pass.txt
 
 | Module | Purpose |
 |--------|---------|
-| `debug` | Print debug messages |
-| `pause` | Pause playbook execution |
-| `wait_for` | Wait for condition |
-| `assert` | Assert conditions |
+| `ansible.builtin.debug` | Print debug messages |
+| `ansible.builtin.pause` | Pause playbook execution |
+| `ansible.builtin.wait_for` | Wait for condition |
+| `ansible.builtin.assert` | Assert conditions |
 
 **Example**:
 ```yaml
 - name: Debug variable
-  debug:
+  ansible.builtin.debug:
     var: my_variable
 
 - name: Print message
-  debug:
+  ansible.builtin.debug:
     msg: "The user is {{ ansible_user_id }}"
 
 - name: Wait for port
-  wait_for:
+  ansible.builtin.wait_for:
     port: 8080
     delay: 10
     timeout: 300
@@ -418,12 +420,12 @@ export ANSIBLE_VAULT_PASSWORD_FILE=./vault_pass.txt
 
 ```yaml
 - name: Get file info
-  stat:
+  ansible.builtin.stat:
     path: /etc/nginx/nginx.conf
   register: nginx_conf
 
 - name: Use registered variable
-  debug:
+  ansible.builtin.debug:
     msg: "File exists: {{ nginx_conf.stat.exists }}"
 ```
 
@@ -431,12 +433,12 @@ export ANSIBLE_VAULT_PASSWORD_FILE=./vault_pass.txt
 
 ```yaml
 - name: Set fact
-  set_fact:
+  ansible.builtin.set_fact:
     my_var: "value"
     another_var: "{{ some_variable | upper }}"
 
 - name: Use fact
-  debug:
+  ansible.builtin.debug:
     msg: "{{ my_var }}"
 ```
 
@@ -444,13 +446,13 @@ export ANSIBLE_VAULT_PASSWORD_FILE=./vault_pass.txt
 
 ```yaml
 - name: Conditional task
-  service:
+  ansible.builtin.service:
     name: nginx
     state: restarted
   when: nginx_conf.changed
 
 - name: Multiple conditions
-  debug:
+  ansible.builtin.debug:
     msg: "Running"
   when:
     - ansible_os_family == "Debian"
@@ -461,7 +463,7 @@ export ANSIBLE_VAULT_PASSWORD_FILE=./vault_pass.txt
 
 ```yaml
 - name: Install packages
-  apt:
+  ansible.builtin.apt:
     name: "{{ item }}"
     state: present
   loop:
@@ -477,19 +479,19 @@ export ANSIBLE_VAULT_PASSWORD_FILE=./vault_pass.txt
 - name: Block with error handling
   block:
     - name: Task 1
-      command: /bin/true
+      ansible.builtin.command: /bin/true
 
     - name: Task 2
-      command: /bin/false
+      ansible.builtin.command: /bin/false
 
   rescue:
     - name: Handle error
-      debug:
+      ansible.builtin.debug:
         msg: "Error occurred, handling it"
 
   always:
     - name: Always run
-      debug:
+      ansible.builtin.debug:
         msg: "Cleanup"
 ```
 
@@ -498,14 +500,14 @@ export ANSIBLE_VAULT_PASSWORD_FILE=./vault_pass.txt
 ```yaml
 # Include other playbook
 - name: Include other tasks
-  include_tasks: other_tasks.yml
+  ansible.builtin.include_tasks: other_tasks.yml
 
 # Import playbook
-- import_playbook: site.yml
+- ansible.builtin.import_playbook: site.yml
 
 # Include with variables
 - name: Include with vars
-  include_tasks: tasks.yml
+  ansible.builtin.include_tasks: tasks.yml
   vars:
     var1: value1
 ```
@@ -514,7 +516,7 @@ export ANSIBLE_VAULT_PASSWORD_FILE=./vault_pass.txt
 
 ```yaml
 - name: Copy config
-  copy:
+  ansible.builtin.copy:
     src: app.conf
     dest: /etc/app/app.conf
   notify:
@@ -523,12 +525,12 @@ export ANSIBLE_VAULT_PASSWORD_FILE=./vault_pass.txt
 
 handlers:
   - name: restart app
-    service:
+    ansible.builtin.service:
       name: app
       state: restarted
 
   - name: send alert
-    mail:
+    community.general.mail:
       host: localhost
       subject: "App restarted"
       body: "Application was restarted"
@@ -578,7 +580,7 @@ handlers:
 
 ```yaml
 - name: Use facts
-  debug:
+  ansible.builtin.debug:
     msg: |
       Hostname: {{ ansible_hostname }}
       OS Family: {{ ansible_os_family }}
@@ -600,7 +602,7 @@ handlers:
   tasks:
     # Task-level variables
     - name: Task
-      debug:
+      ansible.builtin.debug:
         msg: "{{ play_var }}"
       vars:
         task_var: "task_value"
@@ -617,14 +619,15 @@ ansible-playbook -i inventory.ini site.yml -f 10
 
 # Use async for long-running tasks
 - name: Long task
-  shell: sleep 300
+  ansible.builtin.shell: sleep 300
   async: 300
   poll: 0
   register: long_task
 
 - name: Check on async task
-  async_status:
+  ansible.builtin.async_status:
     jid: "{{ long_task.ansible_job_id }}"
+  register: async_result
   until: async_result.finished
   retries: 30
   delay: 10
@@ -647,7 +650,7 @@ ANSIBLE_DEBUG=True ansible-playbook site.yml
 
 ## Quick Reference Summary
 
-- Ad-hoc: `ansible [host] -m [module] -a [args]`
+- Ad-hoc: `ansible [host] -m [module] -a [args]` (e.g. `-m ansible.builtin.ping`)
 - Playbook: `ansible-playbook -i [inventory] [playbook.yml]`
 - Vault: `ansible-vault [create|edit|view] [file]`
 - Galaxy: `ansible-galaxy [role|collection] [action]`
