@@ -33,7 +33,7 @@ Key considerations:
 Implement multi-region failover:
 - Deploy critical services across 2-3 regions
 - Use **Cloud Load Balancing** with health checks to detect region failures
-- Configure automatic failover with **Traffic Director**
+- Configure automatic failover with **Cloud Service Mesh** (formerly Traffic Director)
 - Replicate data across regions (Firestore, Cloud SQL replicas)
 - Use **Cloud CDN** for static content distribution
 - Implement **Spinnaker** for orchestrated multi-region deployments
@@ -228,7 +228,7 @@ Asynchronous file processing pipeline:
 Cloud Storage (File Upload)
     ↓
 Pub/Sub Topic (File notification)
-    ├─→ Cloud Functions (small files, < 2GB)
+    ├─→ Cloud Run functions (small files, < 2GB)
     └─→ Dataflow (large files, parallel processing)
             ↓
         Cloud Storage (Processed results)
@@ -238,7 +238,7 @@ Pub/Sub Topic (File notification)
 
 Implementation:
 - **Trigger**: Use Cloud Storage notifications → Pub/Sub
-- **Processing**: Cloud Functions for small files, Dataflow for large
+- **Processing**: Cloud Run functions for small files, Dataflow for large
 - **Monitoring**: Cloud Monitoring for job status
 - **Storage**: Store processed results in Cloud Storage
 - **Metadata**: Track job status in Firestore or BigQuery
@@ -256,14 +256,14 @@ Error handling:
 | **Compute Engine** | Custom apps, high control | Full control, per-second billing | Manage updates, patching |
 | **GKE** | Containerized apps, orchestration | Portable, scalable, organized | Operational complexity |
 | **Cloud Run** | Stateless microservices | Simple, auto-scaling to zero | Limited execution time (1 hour) |
-| **Cloud Functions** | Event-driven, simple tasks | Minimal code, serverless | Limited to specific use cases |
+| **Cloud Run functions** (formerly Cloud Functions) | Event-driven, simple tasks | Minimal code, serverless | Limited to specific use cases |
 | **App Engine** | Web applications, APIs | Fully managed, language support | Less flexibility |
 
 Decision matrix:
 - **Need full control?** → Compute Engine
 - **Containerized, complex?** → GKE
 - **Stateless HTTP services?** → Cloud Run
-- **Simple event handlers?** → Cloud Functions
+- **Simple event handlers?** → Cloud Run functions
 - **Traditional web apps?** → App Engine
 
 ## Networking and Security (8 Questions)
@@ -350,7 +350,7 @@ Zero-trust principles applied to GCP:
 5. **Continuous Verification**: Short-lived tokens, conditional access
 
 Implementation:
-- **Service Mesh**: Istio or Anthos Service Mesh for mTLS and authorization policies
+- **Service Mesh**: Istio or Cloud Service Mesh (formerly Anthos Service Mesh) for mTLS and authorization policies
 - **Workload Identity**: Bind Kubernetes service accounts to Google service accounts
 - **Binary Authorization**: Only run approved container images
 - **Org Policy**: Enforce constraints (e.g., must use CMEK)

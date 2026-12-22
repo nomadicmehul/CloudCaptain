@@ -344,10 +344,12 @@ gcloud run services update myservice \
   --region us-central1
 ```
 
-## Cloud Functions
+## Cloud Run functions
+
+Google renamed Cloud Functions to Cloud Run functions in August 2024. The `gcloud functions` commands and the `cloudfunctions.googleapis.com` API kept their names, so the commands below still work.
 
 ```bash
-# Enable Cloud Functions API
+# Enable the Cloud Functions API (the API kept its old name)
 gcloud services enable cloudfunctions.googleapis.com
 
 # Deploy a function (HTTP trigger)

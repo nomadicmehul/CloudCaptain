@@ -197,7 +197,7 @@ Which architecture is optimal?
 - A) Single region with autoscaling
 - B) Multi-region with Cloud CDN, load balancing, and regional databases
 - C) Multi-cloud with AWS and Azure
-- D) Serverless with Cloud Functions only
+- D) Serverless with Cloud Run functions only
 
 **Answer: B** - Multi-region architecture with Cloud CDN for low latency, global load balancing for high availability, and regional databases for compliance.
 
@@ -228,7 +228,7 @@ Which architecture is optimal?
 **Week 2: Core Services**
 - Cloud Storage and databases
 - GKE and App Engine
-- Cloud Run and Cloud Functions
+- Cloud Run and Cloud Run functions (formerly Cloud Functions)
 
 **Week 3: Operations**
 - Networking and VPC

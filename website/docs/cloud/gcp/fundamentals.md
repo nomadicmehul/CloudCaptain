@@ -30,7 +30,7 @@ Google Cloud Platform operates on a global infrastructure consisting of:
 | **Compute Engine** | VMs and custom infrastructure | Full control, scalable, pay-per-second |
 | **GKE** (Google Kubernetes Engine) | Container orchestration | Managed Kubernetes, auto-scaling, networking |
 | **Cloud Run** | Serverless containers | Event-driven, auto-scaling, pay-per-request |
-| **Cloud Functions** | Event-driven code | Serverless, trigger-based, minimal infrastructure |
+| **Cloud Run functions** (formerly Cloud Functions) | Event-driven code | Serverless, trigger-based, minimal infrastructure |
 | **App Engine** | Managed application platform | Fully managed, auto-scaling, language support |
 
 ### Storage Services
