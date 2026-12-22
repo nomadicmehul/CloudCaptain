@@ -218,7 +218,7 @@ A service mesh manages communication between microservices, providing visibility
 - **Istio**: Open-source, works on Kubernetes on any cloud
 - **Linkerd**: Lightweight, purpose-built for Kubernetes
 - **Consul**: Service mesh and discovery tool
-- **AWS App Mesh**: AWS-specific alternative
+- **AWS App Mesh**: AWS-specific; retired on 30 September 2026, with Amazon ECS Service Connect and Amazon VPC Lattice as the AWS replacements
 
 ### Benefits Across Clouds
 
