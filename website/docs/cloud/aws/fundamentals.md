@@ -621,7 +621,7 @@ These exercises build foundational AWS skills through practical experience.
 1. Sign in to AWS Console as your IAM admin user
 2. Navigate to EC2 service
 3. Click "Launch Instance"
-4. Select Amazon Linux 2 AMI (always eligible for free tier)
+4. Select the Amazon Linux 2023 AMI (free tier eligible)
 5. Choose t2.micro instance type (free tier)
 6. Leave default VPC and subnet settings
 7. Create a new security group:
