@@ -30,15 +30,15 @@ The CKA, CKAD and CKS are hands-on, performance-based exams. You have access to 
 
 ### Exam Domains & Weights
 
-The CKA exam focuses on cluster administration and has five main domains:
+The CKA exam focuses on cluster administration and has five main domains. Weights follow the current [CNCF CKA curriculum](https://github.com/cncf/curriculum) (revised February 2025), which added Helm, Kustomize, the Gateway API and CRDs/operators; check it before you book, as it is updated with each Kubernetes minor release.
 
 | Domain | Weight | Key Skills |
 |--------|--------|-----------|
-| Cluster Architecture, Installation & Configuration | 25% | kubeadm, upgrades, HA, ETCD, certificates |
-| Workloads & Scheduling | 15% | Deployments, StatefulSets, DaemonSets, scheduling, node affinity |
-| Services & Networking | 20% | Service types, endpoints, DNS, network policies, ingress |
-| Storage | 10% | PV, PVC, StorageClass, mount volumes, RBAC for storage |
-| Troubleshooting | 30% | Debugging pods, nodes, services, logs, events, metrics |
+| Cluster Architecture, Installation & Configuration | 25% | RBAC, kubeadm, cluster lifecycle and upgrades, HA control plane, Helm and Kustomize, CNI/CSI/CRI, CRDs and operators |
+| Workloads & Scheduling | 15% | Deployments, rolling updates and rollbacks, ConfigMaps/Secrets, autoscaling, Pod admission and scheduling |
+| Services & Networking | 20% | Pod connectivity, network policies, Service types, Gateway API, Ingress, CoreDNS |
+| Storage | 10% | StorageClass and dynamic provisioning, volume types, access modes, reclaim policies, PV/PVC |
+| Troubleshooting | 30% | Clusters and nodes, cluster components, resource monitoring, container logs, services and networking |
 
 ### CKA: Detailed Topics & Key Concepts
 
@@ -51,6 +51,11 @@ The CKA exam focuses on cluster administration and has five main domains:
 - **High Availability**: Multi-master setup, load balancing, quorum
 - **Cluster Upgrades**: Rolling updates, component compatibility, drain nodes
 - **Certificates**: Certificate management, kubeadm certificates, renewal
+- **RBAC**: Roles, ClusterRoles, bindings, service accounts, `kubectl auth can-i`
+- **Helm**: Install, upgrade and roll back charts to install cluster components (`helm install`, `helm upgrade --install`, `--values`, `helm rollback`)
+- **Kustomize**: Bases and overlays, patches, `kubectl apply -k`, `kubectl kustomize`
+- **Extension Interfaces**: CNI (Pod networking), CSI (storage drivers), CRI (container runtimes such as containerd)
+- **CRDs & Operators**: Install CRDs, create and inspect custom resources, install and configure an operator
 
 #### Workloads & Scheduling (15%)
 
@@ -59,6 +64,7 @@ The CKA exam focuses on cluster administration and has five main domains:
 - **DaemonSets**: Node affinity, taints/tolerations, system pods
 - **Pod Scheduling**: Node selectors, affinity rules, taints, resource requests/limits
 - **Horizontal Pod Autoscaler (HPA)**: Metrics-based scaling, target utilization
+- **ConfigMaps & Secrets**: Configure applications through environment variables and mounted volumes
 - **Jobs & CronJobs**: Completions, parallelism, backoff policies
 
 #### Services & Networking (20%)
@@ -66,7 +72,8 @@ The CKA exam focuses on cluster administration and has five main domains:
 - **Service Types**: ClusterIP, NodePort, LoadBalancer, ExternalName
 - **Endpoints & DNS**: Service discovery, CoreDNS, headless services
 - **Network Policies**: Traffic isolation, ingress/egress rules, label selectors
-- **Ingress**: Ingress controllers, routing rules, TLS termination
+- **Gateway API**: GatewayClass, Gateway listeners and TLS, HTTPRoute path/header matching and traffic splitting (see [Networking & Services](/docs/tools/kubernetes/networking-services#gateway-api))
+- **Ingress**: Ingress controllers, routing rules, TLS termination (the older API, still in the curriculum)
 - **CNI**: Container networking interface, cluster networking setup
 - **Service Mesh (optional)**: Istio basics, traffic management
 
@@ -1341,7 +1348,7 @@ The CKS exam is the most advanced, focusing entirely on security:
 | Domain | Weight | Key Skills |
 |--------|--------|-----------|
 | Cluster Setup | 15% | Secure API access, kubelet config, network policies |
-| Cluster Hardening | 15% | RBAC, admission controllers, Pod Security Policies |
+| Cluster Hardening | 15% | RBAC, admission controllers, Pod Security Admission |
 | System Hardening | 10% | OS hardening, kernel parameters, AppArmor, SELinux |
 | Minimize Microservice Vulnerabilities | 20% | Security contexts, network policies, image scanning |
 | Supply Chain Security | 20% | Image signing, artifact verification, registry security |
@@ -1467,80 +1474,123 @@ tail -f /var/log/kubernetes/audit.log
 
 ---
 
-:::caution PodSecurityPolicy was removed in Kubernetes v1.25
-The current CKS exam tests **Pod Security Admission** (namespace labels `pod-security.kubernetes.io/enforce: restricted`) and policy engines such as Kyverno or OPA Gatekeeper. The PSP manifest below is kept only so you recognise it in legacy clusters; see the PSA section in [Kubernetes Security](/docs/tools/kubernetes/security).
+:::note PodSecurityPolicy was removed in Kubernetes v1.25
+Pod-level security is now enforced by the built-in **Pod Security Admission** controller, configured with namespace labels, plus policy engines such as Kyverno or OPA Gatekeeper for custom rules. See the PSA section in [Kubernetes Security](/docs/tools/kubernetes/security).
 :::
 
-**Question 2: Implement Pod Security Policy (legacy, pre-1.25 clusters)**
+**Question 2: Enforce Pod Security Standards with Pod Security Admission**
 
-Create a Pod Security Policy that prevents privileged containers and enforces read-only filesystems.
+Configure the namespace `secure-apps` so that Pods violating the `restricted` Pod Security Standard are rejected, and violations are also reported as warnings and audit annotations. Prove that a privileged Pod is rejected and that a hardened Pod is admitted.
 
 <details>
 <summary>Solution</summary>
 
-```yaml
-# Legacy: PodSecurityPolicy was removed in Kubernetes v1.25 (see the note above); shown for recognition only
-apiVersion: policy/v1beta1
-kind: PodSecurityPolicy
-metadata:
-  name: restricted-psp
-spec:
-  privileged: false
-  allowPrivilegeEscalation: false
-  requiredDropCapabilities:
-  - ALL
-  volumes:
-  - 'configMap'
-  - 'emptyDir'
-  - 'projected'
-  - 'secret'
-  - 'downwardAPI'
-  - 'persistentVolumeClaim'
-  hostNetwork: false
-  hostIPC: false
-  hostPID: false
-  runAsUser:
-    rule: 'MustRunAsNonRoot'
-  seLinux:
-    rule: 'MustRunAs'
-    seLinuxOptions:
-      level: "s0:c123,c456"
-  fsGroup:
-    rule: 'MustRunAs'
-    ranges:
-    - min: 1000
-      max: 65535
-  readOnlyRootFilesystem: true
----
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRole
-metadata:
-  name: restricted-psp-user
-rules:
-- apiGroups: ['policy']
-  resources: ['podsecuritypolicies']
-  verbs: ['use']
-  resourceNames:
-  - restricted-psp
----
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRoleBinding
-metadata:
-  name: restricted-psp-binding
-roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: ClusterRole
-  name: restricted-psp-user
-subjects:
-- kind: Group
-  name: system:authenticated
-  apiGroup: rbac.authorization.k8s.io
+Pod Security Admission (the `PodSecurity` admission plugin) is enabled by default on every supported Kubernetes version, so you only need namespace labels. There are three modes, and each takes a level (`privileged`, `baseline` or `restricted`):
+
+| Label | Effect on a violating Pod |
+|-------|---------------------------|
+| `pod-security.kubernetes.io/enforce` | Rejected by the API server |
+| `pod-security.kubernetes.io/warn` | Admitted, with a warning returned to the client (`kubectl`) |
+| `pod-security.kubernetes.io/audit` | Admitted, with an annotation recorded in the audit log event |
+
+```bash
+kubectl create namespace secure-apps
+kubectl label namespace secure-apps \
+  pod-security.kubernetes.io/enforce=restricted \
+  pod-security.kubernetes.io/enforce-version=latest \
+  pod-security.kubernetes.io/warn=restricted \
+  pod-security.kubernetes.io/warn-version=latest \
+  pod-security.kubernetes.io/audit=restricted \
+  pod-security.kubernetes.io/audit-version=latest
+
+kubectl get namespace secure-apps --show-labels
 ```
 
-Enable PSP admission controller in API server flags:
-```bash
---enable-admission-plugins=NodeRestriction,PodSecurity
+Or declaratively:
+
+```yaml
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: secure-apps
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/warn-version: latest
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/audit-version: latest
 ```
+
+Test with a privileged Pod (`privileged-pod.yaml`):
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: privileged-pod
+  namespace: secure-apps
+spec:
+  containers:
+  - name: app
+    image: busybox:1.37
+    command: ["sleep", "3600"]
+    securityContext:
+      privileged: true
+```
+
+```bash
+kubectl apply -f privileged-pod.yaml
+```
+
+Expected result: the API server rejects it and lists every check the Pod fails:
+
+```text
+Error from server (Forbidden): error when creating "privileged-pod.yaml": pods "privileged-pod" is forbidden: violates PodSecurity "restricted:latest": privileged (container "app" must not set securityContext.privileged=true), allowPrivilegeEscalation != false (container "app" must set securityContext.allowPrivilegeEscalation=false), unrestricted capabilities (container "app" must set securityContext.capabilities.drop=["ALL"]), runAsNonRoot != true (pod or container "app" must set securityContext.runAsNonRoot=true), seccompProfile (pod or container "app" must set securityContext.seccompProfile.type to "RuntimeDefault" or "Localhost")
+```
+
+A Pod that meets the `restricted` level is admitted (`restricted-pod.yaml`):
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: restricted-pod
+  namespace: secure-apps
+spec:
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+  - name: app
+    image: busybox:1.37
+    command: ["sleep", "3600"]
+    securityContext:
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop: ["ALL"]
+```
+
+```bash
+kubectl apply -f restricted-pod.yaml      # pod/restricted-pod created
+kubectl get pod restricted-pod -n secure-apps
+```
+
+Useful exam checks:
+
+```bash
+# Which existing Pods would violate a stricter level? (server-side dry run, nothing is changed)
+kubectl label --dry-run=server --overwrite namespace secure-apps \
+  pod-security.kubernetes.io/enforce=restricted
+
+# Enforce applies to Pods only: a Deployment with a violating template is created,
+# but its ReplicaSet cannot create Pods (warn mode shows the violation at apply time)
+kubectl get events -n secure-apps --field-selector reason=FailedCreate
+```
+
+Cluster-wide defaults and exemptions (for namespaces without labels) are set in the `PodSecurity` plugin's `AdmissionConfiguration`, passed to the API server with `--admission-control-config-file`.
 
 </details>
 
@@ -1978,8 +2028,9 @@ kubectl get nodes -o wide
 kubectl top pods
 kubectl top nodes
 
-# 7. Check cluster health
-kubectl get componentstatuses
+# 7. Check cluster health (componentstatuses is deprecated since v1.19; use the API server health endpoints)
+kubectl get --raw='/readyz?verbose'   # each readiness check, e.g. [+]etcd ok
+kubectl get --raw='/livez?verbose'
 kubectl cluster-info
 ```
 
