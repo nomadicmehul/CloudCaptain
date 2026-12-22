@@ -821,8 +821,8 @@ traceroute target.ip
 # Check if port is open
 nc -zv target.ip port
 
-# Check local listening ports
-netstat -tlnp | grep :port
+# Check local listening ports (legacy: netstat -tlnp)
+ss -tlnp | grep :port
 
 # Monitor SYN/ACK
 sudo tcpdump -i eth0 "tcp[tcpflags] & (tcp-syn | tcp-ack) != 0" and host target.ip
@@ -856,21 +856,24 @@ ping -c 100 webserver.ip | grep loss
 # Latency
 mtr webserver.ip
 
-# TCP window size (congestion)
-netstat -tan | grep ESTABLISHED | awk '{sum+=$3} END {print sum}'
+# Send queues and TCP congestion window (cwnd, rtt, retransmits)
+ss -tin state established
 ```
 
 **Connection Issues:**
 
 ```bash
 # Connection count
-netstat -tan | grep ESTABLISHED | wc -l
+ss -Htn state established | wc -l
 
 # Half-open connections (possible SYN flood)
-netstat -tan | grep SYN_RECV | wc -l
+ss -Htn state syn-recv | wc -l
 
 # Time wait states (closing connections)
-netstat -tan | grep TIME_WAIT | wc -l
+ss -Htn state time-wait | wc -l
+
+# Or all states at once
+ss -s
 ```
 
 **Routing Issues:**

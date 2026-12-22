@@ -84,40 +84,40 @@ Understand TCP/IP stack, DNS, VPCs, routing, firewalls, load balancing, and netw
 
 ### Network Status
 
+`ss` and `ip` (iproute2) are the current tools. `netstat`, `ifconfig` and `route` come from the legacy net-tools package, which is deprecated and often not installed by default.
+
 ```bash
-# Show socket ports and states
-netstat -a
+# Listening TCP/UDP ports with owning process (numeric)
+sudo ss -tulpn
 
-# Protocol stats and error counts
-netstat -s
+# All sockets, numeric (no DNS lookup)
+ss -an
 
-# Routing table dump
-netstat -r
+# Socket summary
+ss -s
 
-# List interfaces
-netstat -i
+# Protocol counters and error counts
+nstat -az
 
-# Run continuously every N seconds
-netstat <seconds>
+# Interface statistics
+ip -s link
 
-# Numeric addresses (avoid DNS lookup)
-netstat -n
-
-# Modern replacement for netstat
-ss -tuln  # Show all listening TCP/UDP ports
+# Legacy net-tools equivalents: netstat -tulpn, netstat -an, netstat -s, netstat -i
 ```
 
 ### Network Interfaces
 
 ```bash
-# Show all interfaces
-ifconfig -a
+# Brief view of all interfaces and addresses
+ip -br a
 
-# Configure a specific interface
-ifconfig <interface>
+# Show a specific interface
+ip addr show <interface>
 
-# Set interface parameters (root only)
-ifconfig <interface> <params>
+# Bring an interface up (root only)
+ip link set <interface> up
+
+# Legacy net-tools equivalent: ifconfig -a / ifconfig <interface>
 
 # Show filesystem mounts
 df .
@@ -205,10 +205,13 @@ tcpdump -v -i <interface>
 
 ```bash
 # Print routing tables
-netstat -r
+ip route
 
 # Add/delete static routes
-route add/del <destination>
+ip route add <destination> via <gateway>
+ip route del <destination>
+
+# Legacy net-tools equivalents: netstat -r, route add/del
 
 # BSD dynamic routing daemon
 routed
@@ -259,7 +262,7 @@ Start with fundamentals and progress through intermediate and advanced topics:
 | VLANs, Spanning Tree, NAT, MPLS, WAN | [Routing & Switching](/docs/tools/networking/routing-switching) |
 | Firewalls, IPsec, VPN, 802.1X, ACLs | [Security](/docs/tools/networking/security) |
 | Network attacks and defense strategies | [Security](/docs/tools/networking/security) |
-| 100+ commands (netstat, tcpdump, dig, nmap) | [Cheatsheet](/docs/tools/networking/cheatsheet) |
+| 100+ commands (ss, ip, tcpdump, dig, nmap) | [Cheatsheet](/docs/tools/networking/cheatsheet) |
 | Protocol quick reference (TCP/IP, DNS, ICMP) | [Cheatsheet](/docs/tools/networking/cheatsheet) |
 | 40+ interview questions with answers | [Interview Q&A](/docs/tools/networking/interview-questions) |
 
