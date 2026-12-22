@@ -15,7 +15,7 @@ A quick reference for Podman commands with Docker equivalents and common workflo
 # Ubuntu/Debian
 sudo apt-get install podman podman-compose
 
-# RHEL/CentOS
+# RHEL / Rocky Linux / AlmaLinux (podman-compose comes from EPEL)
 sudo dnf install podman podman-compose
 
 # Fedora
