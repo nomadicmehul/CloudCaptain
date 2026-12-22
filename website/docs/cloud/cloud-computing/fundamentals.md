@@ -94,7 +94,7 @@ Cloud systems track resource usage transparently. You pay for what you use—a "
 
 **Best for:** Event-driven workloads, microservices, and cost optimization
 
-**Examples:** AWS Lambda, Azure Functions, Google Cloud Functions
+**Examples:** AWS Lambda, Azure Functions, Google Cloud Run functions (formerly Cloud Functions)
 
 **Use cases:**
 - Scheduled tasks and cron jobs

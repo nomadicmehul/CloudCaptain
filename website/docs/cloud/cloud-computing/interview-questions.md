@@ -245,7 +245,7 @@ Event-driven architecture where cloud provider manages all infrastructure and yo
 ```
 Event (API call, file upload, scheduled time)
     ↓
-Trigger Function (Lambda, Cloud Function)
+Trigger Function (Lambda, Cloud Run function)
     ↓
 Execute Code
     ↓
@@ -279,7 +279,7 @@ Return Result
 - Real-time data processing
 - Asynchronous processing
 
-**Examples:** AWS Lambda, Google Cloud Functions, Azure Functions
+**Examples:** AWS Lambda, Google Cloud Run functions (formerly Cloud Functions), Azure Functions
 
 ---
 
