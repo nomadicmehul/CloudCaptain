@@ -40,9 +40,9 @@ Homepage sections are powered by JSON files in `website/src/data/`. Edit the JSO
 
 | File | What it controls |
 |:-----|:-----------------|
-| `categories.json` | Technology cards (Docker, K8s, Terraform, etc.) |
+| `categories.json` | Technology cards (Docker, K8s, Terraform, etc.); guide counts are counted from `website/docs` at build time |
 | `learningPaths.json` | Learning path cards on homepage |
-| `careerPaths.json` | Career paths page (8 roles) |
+| `careerPaths.json` | Career paths page (one entry per role) |
 | `howItWorks.json` | "How It Works" 4-step process |
 | `sponsors.json` | Sponsor cards |
 | `contributeActions.json` | Contribution type tags |
