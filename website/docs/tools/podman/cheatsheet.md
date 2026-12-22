@@ -601,7 +601,7 @@ services:
     build: .
     ports: ["8080:8080"]
   db:
-    image: postgres:13
+    image: postgres:17
     environment:
       POSTGRES_PASSWORD: secret
 EOF
