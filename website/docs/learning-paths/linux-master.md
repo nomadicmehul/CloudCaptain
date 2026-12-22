@@ -80,7 +80,7 @@ Lessons: [TCP States](/learn/networking/tcp-states), [Packet Capture](/learn/net
 - **DNS** — Resolution process, `/etc/resolv.conf`, `dig`, `nslookup`, DNS caching
 - **IP routing** — `ip route`, routing tables, static routes, policy routing
 - **Firewalls** — `iptables`, `nftables`, `firewalld`, chains, NAT, MASQUERADE
-- **Network debugging** — `tcpdump`, `wireshark`, `ss`, `netstat`, `traceroute`, `mtr`
+- **Network debugging** — `tcpdump`, `wireshark`, `ss` (legacy: `netstat`), `ip`, `traceroute`, `mtr`
 - **SSH mastery** — Tunneling, port forwarding, jump hosts, config, keys
 - **Load balancing** — HAProxy, Nginx, keepalived
 - **VPNs & tunnels** — WireGuard, OpenVPN, IPsec
