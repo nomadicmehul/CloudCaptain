@@ -1227,9 +1227,9 @@ kubectl get nodes
 | **Managed Control Plane** | Yes | Yes | Yes |
 | **Auto-scaling Nodes** | Yes | Yes (VMSS) | Yes |
 | **Storage Integration** | EBS, EFS | Azure Disk, Files | Persistent Disk, Filestore |
-| **Container Registry** | ECR | ACR | GCR, Artifact Registry |
+| **Container Registry** | ECR | ACR | Artifact Registry (GCR was shut down in 2025) |
 | **Network Plugin** | VPC CNI | Azure CNI | GKE Network (Calico) |
-| **RBAC Integration** | IAM | Azure AD | Cloud Identity |
+| **RBAC Integration** | IAM | Microsoft Entra ID | Cloud Identity |
 | **Monitoring** | CloudWatch | Azure Monitor | Cloud Monitoring |
 | **Pricing Model** | Hourly node cost | Resource-based | Hourly node cost |
 | **Multi-region** | EC2 across regions | Available Zones | Multi-region clusters |
