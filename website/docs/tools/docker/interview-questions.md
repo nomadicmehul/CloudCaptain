@@ -274,7 +274,7 @@ A multi-stage build uses multiple `FROM` instructions in a single Dockerfile. Ea
 
 ```dockerfile
 # Stage 1: Build
-FROM golang:1.20 AS builder
+FROM golang:1.27 AS builder
 WORKDIR /app
 COPY . .
 RUN go build -o myapp .
@@ -784,7 +784,7 @@ FROM scratch              # No base image (~0MB)
 
 2. **Multi-stage builds**:
 ```dockerfile
-FROM golang:1.20 AS builder
+FROM golang:1.27 AS builder
 RUN go build -o app .
 FROM alpine
 COPY --from=builder /app /app
