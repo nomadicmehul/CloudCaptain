@@ -119,7 +119,7 @@ sudo systemctl enable jenkins
 docker run -p 8080:8080 -p 50000:50000 \
   -v jenkins_home:/var/jenkins_home \
   -v /var/run/docker.sock:/var/run/docker.sock \
-  jenkins/jenkins:latest
+  jenkins/jenkins:lts-jdk21
 ```
 
 ### Initial Setup
@@ -372,7 +372,7 @@ agent {
 // Docker container
 agent {
     docker {
-        image 'maven:3.8-openjdk-11'
+        image 'maven:3.9-eclipse-temurin-21'
         args '-v /var/run/docker.sock:/var/run/docker.sock'
     }
 }
@@ -542,7 +542,7 @@ pipeline {
         stage('Build') {
             agent {
                 docker {
-                    image 'maven:3.8-openjdk-11'
+                    image 'maven:3.9-eclipse-temurin-21'
                     args '-v /var/run/docker.sock:/var/run/docker.sock'
                 }
             }
@@ -573,7 +573,7 @@ docker run -d \
   -v jenkins_home:/var/jenkins_home \
   -v /var/run/docker.sock:/var/run/docker.sock \
   --name jenkins \
-  jenkins/jenkins:latest
+  jenkins/jenkins:lts-jdk21
 ```
 
 ## Jenkins with Kubernetes
@@ -602,7 +602,7 @@ spec:
   serviceAccountName: jenkins
   containers:
   - name: maven
-    image: maven:3.8-openjdk-11
+    image: maven:3.9-eclipse-temurin-21
     command: ['cat']
     tty: true
   - name: docker

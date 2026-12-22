@@ -304,7 +304,7 @@ Advantages:
 
 1. Run Jenkins in Docker:
 ```bash
-docker run -d -p 8080:8080 -v jenkins_home:/var/jenkins_home jenkins/jenkins:latest
+docker run -d -p 8080:8080 -v jenkins_home:/var/jenkins_home jenkins/jenkins:lts-jdk21
 ```
 
 2. Run agents/builds in Docker:
