@@ -104,7 +104,9 @@ ip addr show eth0               # Show specific interface
 ip link show                    # Show link status (up/down)
 ip route show                   # Show routing table
 
-# Legacy approach (deprecated but still used)
+ip -br a                        # Brief one-line-per-interface view
+
+# Legacy approach (net-tools package, deprecated, may not be installed)
 ifconfig                        # Show all interfaces
 ifconfig eth0                   # Show specific interface
 ```
@@ -164,26 +166,48 @@ iface eth0 inet dhcp
 sudo systemctl restart networking
 ```
 
-**RedHat/CentOS - `/etc/sysconfig/network-scripts/ifcfg-eth0` (persistent):**
+**RHEL / Rocky Linux / AlmaLinux / Fedora - NetworkManager (persistent):**
+
+Use `nmcli` (or `nmtui`) to change a connection profile. NetworkManager stores profiles as keyfiles in `/etc/NetworkManager/system-connections/`:
 
 ```bash
-TYPE=Ethernet
-BOOTPROTO=static
-NAME=eth0
-DEVICE=eth0
-ONBOOT=yes
-IPADDR=192.168.1.100
-NETMASK=255.255.255.0
-GATEWAY=192.168.1.1
-DNS1=8.8.8.8
+# Set a static IPv4 address on the "eth0" connection profile
+sudo nmcli con mod eth0 ipv4.method manual \
+    ipv4.addresses 192.168.1.100/24 \
+    ipv4.gateway 192.168.1.1 \
+    ipv4.dns "8.8.8.8 8.8.4.4"
 
 # Apply changes
-sudo systemctl restart network
+sudo nmcli con up eth0
 ```
+
+The resulting keyfile, `/etc/NetworkManager/system-connections/eth0.nmconnection` (must be owned by root with mode `600`):
+
+```ini
+[connection]
+id=eth0
+type=ethernet
+interface-name=eth0
+autoconnect=true
+
+[ipv4]
+method=manual
+address1=192.168.1.100/24,192.168.1.1
+dns=8.8.8.8;8.8.4.4;
+
+[ipv6]
+method=auto
+```
+
+If you edit a keyfile by hand, run `sudo nmcli con reload` and then `sudo nmcli con up eth0`.
+
+:::warning Legacy ifcfg files
+The old `/etc/sysconfig/network-scripts/ifcfg-eth0` format (with `BOOTPROTO=static`, `IPADDR=...`, `systemctl restart network`) is deprecated since RHEL 9, where the `network-scripts` service was also removed, and is no longer supported at all in RHEL 10. On RHEL 9 you can convert existing ifcfg files to keyfiles with `sudo nmcli connection migrate`.
+:::
 
 ### NetworkManager & nmcli
 
-Modern desktop and some server systems use NetworkManager:
+NetworkManager is the default network stack on RHEL / Rocky Linux / AlmaLinux, Fedora and Ubuntu Desktop:
 
 ```bash
 # List connections
@@ -219,12 +243,26 @@ ip route show                   # Show all routes
 ip route show table main        # Show main routing table
 ip -6 route show                # Show IPv6 routes
 
-# Legacy approach
+# Legacy approach (net-tools package, may not be installed)
 route -n                        # Numeric (no DNS)
 netstat -r                      # Routing table via netstat
 ```
 
 ### Understanding Route Output
+
+`ip route` output:
+
+```
+default via 192.168.1.1 dev eth0 proto static metric 100
+192.168.1.0/24 dev eth0 proto kernel scope link src 192.168.1.100 metric 100
+```
+
+- `default via 192.168.1.1` - Default route (0.0.0.0/0) through the gateway
+- `192.168.1.0/24 dev eth0 ... scope link` - Directly connected network
+- `src` - Source address used for traffic on this route
+- `metric` - Route cost/preference (lower wins)
+
+Legacy `route -n` output shows the same routes in columns:
 
 ```
 Destination   Gateway         Genmask         Flags Metric Ref Use Iface
@@ -419,7 +457,7 @@ ss -an | grep ESTABLISHED       # Show established connections
 ss -an | grep LISTEN            # Show listening sockets
 ss -tn | grep :8080             # Connections on port 8080
 
-# netstat - Network statistics (legacy)
+# netstat - Network statistics (legacy net-tools, may not be installed)
 netstat -tlnp                   # Listening ports
 netstat -an                     # All connections
 netstat -s                      # Protocol statistics
@@ -563,7 +601,7 @@ sudo ufw default deny incoming  # Drop by default
 sudo ufw default allow outgoing # Allow outgoing by default
 ```
 
-### firewalld - RedHat/CentOS/Fedora
+### firewalld - RHEL / Rocky Linux / AlmaLinux / Fedora
 
 ```bash
 # Enable firewall

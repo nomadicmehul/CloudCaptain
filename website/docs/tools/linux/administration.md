@@ -232,7 +232,7 @@ View open ports and connections:
 ss -tlnp                   # TCP listening ports with PID
 ss -tlpn                   # Numeric ports
 ss -tulpn                  # TCP and UDP
-netstat -tlnp              # Legacy netstat command
+netstat -tlnp              # Legacy (net-tools, may not be installed)
 ```
 
 Check specific port:
@@ -341,7 +341,7 @@ sudo ufw deny 8080/tcp
 sudo ufw status verbose
 ```
 
-**Firewalld** for RHEL/CentOS:
+**Firewalld** for RHEL / Rocky Linux / AlmaLinux:
 
 ```bash
 sudo firewall-cmd --list-all      # Show all rules
@@ -371,7 +371,9 @@ network:
     eth1:
       addresses:
         - 192.168.1.100/24
-      gateway4: 192.168.1.1
+      routes:
+        - to: default
+          via: 192.168.1.1
       nameservers:
         addresses: [8.8.8.8, 8.8.4.4]
 ```
@@ -382,22 +384,19 @@ Apply changes:
 sudo netplan apply
 ```
 
-For RHEL/CentOS, edit `/etc/sysconfig/network-scripts/ifcfg-eth0`:
-
-```
-DEVICE=eth0
-BOOTPROTO=static
-IPADDR=192.168.1.100
-NETMASK=255.255.255.0
-GATEWAY=192.168.1.1
-ONBOOT=yes
-```
-
-Restart networking:
+For RHEL / Rocky Linux / AlmaLinux, use `nmcli`. NetworkManager saves the profile as a keyfile in `/etc/NetworkManager/system-connections/`:
 
 ```bash
-sudo systemctl restart NetworkManager
+sudo nmcli con mod eth0 ipv4.method manual \
+    ipv4.addresses 192.168.1.100/24 \
+    ipv4.gateway 192.168.1.1 \
+    ipv4.dns 8.8.8.8
+sudo nmcli con up eth0      # Apply changes
 ```
+
+:::note
+The old `/etc/sysconfig/network-scripts/ifcfg-eth0` files are deprecated since RHEL 9 and unsupported in RHEL 10. Convert existing ones on RHEL 9 with `sudo nmcli connection migrate`.
+:::
 
 ## Service Management
 

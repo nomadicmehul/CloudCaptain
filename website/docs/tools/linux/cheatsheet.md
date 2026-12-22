@@ -226,14 +226,17 @@ A comprehensive reference for essential Linux commands organized by function. Ma
 | `ip link` | Show link layer information |
 | `ip link set eth0 up` | Bring interface up |
 | `ip link set eth0 down` | Bring interface down |
-| `ifconfig` | Legacy network interface config (deprecated) |
-| `ifconfig eth0` | Show specific interface |
+| `ip -br a` | Brief one-line view of interfaces and addresses |
+| `ip route` | Show routing table |
 | `ss` | Socket statistics (modern netstat replacement) |
+| `ss -tulpn` | Show listening TCP and UDP ports with processes |
 | `ss -tlnp` | Show listening TCP ports with processes |
 | `ss -ulnp` | Show listening UDP ports with processes |
-| `netstat` | Network statistics (legacy) |
-| `netstat -tlnp` | Show listening ports |
-| `netstat -an` | Show all connections |
+| `nmcli con show` | List NetworkManager connection profiles |
+| `ifconfig` | Legacy interface config (net-tools, may not be installed; use `ip a`) |
+| `ifconfig eth0` | Legacy: show specific interface (use `ip addr show eth0`) |
+| `netstat -tlnp` | Legacy: listening ports (net-tools; use `ss -tlnp`) |
+| `netstat -an` | Legacy: all connections (net-tools; use `ss -an`) |
 | `ping` | Test connectivity to host |
 | `ping -c 4` | Send 4 pings |
 | `traceroute` | Trace route to host |
@@ -402,11 +405,10 @@ A comprehensive reference for essential Linux commands organized by function. Ma
 | `apt remove package` | Remove package |
 | `apt search package` | Search for package |
 | `apt list --upgradable` | Show upgradable packages |
-| `yum` | RedHat/CentOS package manager |
-| `yum install package` | Install on RHEL/CentOS |
-| `yum update` | Update packages |
-| `dnf` | Modern Fedora package manager |
-| `dnf install package` | Install on Fedora |
+| `dnf` | Package manager on RHEL / Rocky Linux / AlmaLinux 8+ and Fedora |
+| `dnf install package` | Install package |
+| `dnf upgrade` | Update packages |
+| `yum` | Legacy name; an alias for `dnf` on RHEL 8+ |
 | `pacman` | Arch Linux package manager |
 | `pacman -S package` | Install on Arch |
 | `apk` | Alpine Linux package manager |
@@ -489,8 +491,8 @@ tail -f /var/log/syslog
 # Find which process is using a specific port
 lsof -i :8080
 
-# Check all open ports and processes
-netstat -tulnp | grep LISTEN
+# Check all listening ports and processes
+sudo ss -tulpn
 
 # Show CPU and memory usage by process
 ps aux --sort=-%cpu | head -10

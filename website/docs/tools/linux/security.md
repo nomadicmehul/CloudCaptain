@@ -135,8 +135,10 @@ Save iptables rules (persist across reboot):
 sudo apt install iptables-persistent
 sudo iptables-save > /etc/iptables/rules.v4
 
-# CentOS/RHEL
-sudo service iptables save
+# RHEL / Rocky Linux / AlmaLinux (firewalld is the default; raw iptables rules need iptables-services)
+sudo dnf install iptables-services
+sudo iptables-save | sudo tee /etc/sysconfig/iptables
+sudo systemctl enable --now iptables
 ```
 
 ### UFW (Uncomplicated Firewall)
@@ -184,7 +186,7 @@ sudo ufw disable
 sudo ufw reset               # Reset to default (allow all)
 ```
 
-### Firewalld (RHEL/CentOS)
+### Firewalld (RHEL / Rocky Linux / AlmaLinux)
 
 Firewalld uses zones and services. Default zones:
 
