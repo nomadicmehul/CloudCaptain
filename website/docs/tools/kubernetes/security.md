@@ -723,7 +723,7 @@ Container images are a critical attack vector. Securing the supply chain is esse
 
 ### Minimal Base Images
 
-**Problem**: Large base images (Ubuntu, CentOS) contain unnecessary packages and increase attack surface.
+**Problem**: Large base images (full Ubuntu or Debian) contain unnecessary packages and increase attack surface.
 
 **Solutions**:
 
