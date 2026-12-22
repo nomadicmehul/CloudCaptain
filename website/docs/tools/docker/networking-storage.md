@@ -1095,12 +1095,11 @@ docker exec mycontainer ping othersvc
 docker exec mycontainer curl http://othersvc:3000
 
 # Check listening ports (inside container)
-docker exec mycontainer netstat -tuln
-docker exec mycontainer ss -tuln
+docker exec mycontainer ss -tuln   # or netstat -tuln (legacy net-tools)
 
 # Check host-side port mapping
 docker port mycontainer
-netstat -tulpn | grep LISTEN
+sudo ss -tulpn
 ```
 
 ### Debugging Storage Issues

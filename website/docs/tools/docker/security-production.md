@@ -1150,7 +1150,7 @@ Select a production container and perform a comprehensive security audit:
 
 6. Check open ports
    ```bash
-   docker exec myapp netstat -tlnp
+   docker exec myapp ss -tlnp
    ```
 
 Document findings and create remediation plan.
