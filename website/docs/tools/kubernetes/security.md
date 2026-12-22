@@ -731,7 +731,7 @@ Container images are a critical attack vector. Securing the supply chain is esse
 
 ```dockerfile
 # Multi-stage build with distroless
-FROM golang:1.21 as builder
+FROM golang:1.27 AS builder
 WORKDIR /app
 COPY . .
 RUN CGO_ENABLED=0 go build -o app .
@@ -746,7 +746,7 @@ ENTRYPOINT ["/app"]
 #### Scratch Image
 
 ```dockerfile
-FROM golang:1.21 as builder
+FROM golang:1.27 AS builder
 WORKDIR /app
 COPY . .
 RUN CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo -o app .
@@ -1573,10 +1573,10 @@ sudo mv trivy /usr/local/bin/
 
 # Step 2: Create a vulnerable image
 cat > Dockerfile <<'EOF'
-FROM ubuntu:20.04
+FROM ubuntu:24.04
 RUN apt-get update && apt-get install -y \
-  openssh-server=1:7.4p1-10 \
-  curl=7.58.0-2ubuntu3.8
+  openssh-server \
+  curl
 RUN useradd -m user
 COPY app /app
 ENTRYPOINT ["/app"]

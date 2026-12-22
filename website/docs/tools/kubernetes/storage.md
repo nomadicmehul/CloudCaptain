@@ -1097,9 +1097,9 @@ Velero is the industry-standard tool for backing up and restoring Kubernetes clu
 
 ```bash
 # Install the Velero CLI
-wget https://github.com/vmware-tanzu/velero/releases/download/v1.12.0/velero-v1.12.0-linux-amd64.tar.gz
-tar -xzf velero-v1.12.0-linux-amd64.tar.gz
-sudo mv velero-v1.12.0-linux-amd64/velero /usr/local/bin/
+wget https://github.com/velero-io/velero/releases/download/v1.19.0/velero-v1.19.0-linux-amd64.tar.gz
+tar -xzf velero-v1.19.0-linux-amd64.tar.gz
+sudo mv velero-v1.19.0-linux-amd64/velero /usr/local/bin/
 
 # Install Velero in the cluster (AWS example)
 velero install \
