@@ -46,44 +46,50 @@ This playbook installs nginx, configures virtual hosts, manages symbolic links, 
 
 ```yaml
 ---
-- hosts:
+- name: Deploy a static site with nginx
+  hosts: webservers
   become: true
   tasks:
+    - name: Ensure nginx is installed
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+        update_cache: true
 
-  - name: Checking nginx is at the latest version
-    apt: name=nginx state=latest
+    - name: Start nginx service
+      ansible.builtin.service:
+        name: nginx
+        state: started
 
-  - name: starting nginx service
-    service:
-      name: nginx
-      state: started
+    - name: Copy nginx site config
+      ansible.builtin.copy:
+        src: /home/foo/static_site.cfg
+        dest: /etc/nginx/sites-available/static_site.cfg
+        mode: "0644"
 
-  - name: nginx config file copy and service restart
-    copy:
-      src: /home/foo/static_site.cfg
-      dest: /etc/nginx/sites-available/static_site.cfg
+    - name: Create symbolic link to enable the site
+      ansible.builtin.file:
+        src: /etc/nginx/sites-available/static_site.cfg
+        dest: /etc/nginx/sites-enabled/default
+        state: link
 
-  - name: creating symbolic-link
-    file:
-      src: /etc/nginx/sites-available/static_site.cfg
-      dest: /etc/nginx/sites-enabled/default
-      state: link
+    - name: Copy the website content
+      ansible.builtin.copy:
+        src: /home/foo/static-site-src/
+        dest: /home/foo/static-site
+        mode: "0644"
+        directory_mode: "0755"
 
-  - name: Copying the content of the web site of just copy index.html
-    copy:
-      src: /home/foo/static-site-src/
-      dest: /home/foo/static-site
-
-  - name: restarting the nginx service
-    service:
-      name: nginx
-      state: restarted
+    - name: Restart nginx service
+      ansible.builtin.service:
+        name: nginx
+        state: restarted
 ```
 
 **Key Concepts:**
 - Uses `become: true` for elevated privileges
-- Manages package updates with `apt` module
-- Handles service lifecycle with `service` module
+- Installs packages with the `ansible.builtin.apt` module
+- Handles service lifecycle with the `ansible.builtin.service` module
 - Creates symbolic links for site configuration
 - Copies static content to web root
 
@@ -93,50 +99,56 @@ This playbook installs nginx, configures virtual hosts, manages symbolic links, 
 
 ### Docker and Docker Compose Installation
 
-This playbook automates Docker and Docker Compose installation on CentOS, with checks to skip reinstallation if already present.
+This playbook automates Docker and Docker Compose installation on RHEL-family hosts (RHEL, Rocky Linux, AlmaLinux, CentOS Stream or Fedora, all supported by the `get.docker.com` script), with checks to skip reinstallation if already present.
 
 ```yaml
 ---
-- name: Install Docker and Docker Compose on CentOS
-  hosts: '{{ host }}'
+- name: Install Docker and Docker Compose on RHEL-family hosts
+  hosts: "{{ host | default('all') }}"
   become: true
 
   tasks:
     - name: Upgrade all packages
-      yum: name=* state=latest
+      ansible.builtin.dnf:
+        name: "*"
+        state: latest
+        update_only: true
 
     - name: Check if Docker is installed
-      command: systemctl status docker
+      ansible.builtin.command: systemctl status docker
       register: docker_check
-      ignore_errors: yes
+      changed_when: false
+      ignore_errors: true
 
     - name: Download the Docker installer
-      get_url:
+      ansible.builtin.get_url:
         url: https://get.docker.com/
         dest: /root/install_docker.sh
-        mode: 0700
+        mode: "0700"
       when: docker_check.stderr.find('service could not be found') != -1
 
     - name: Install Docker
-      shell: /root/install_docker.sh
+      ansible.builtin.command:
+        cmd: /root/install_docker.sh
+        creates: /usr/bin/docker
       when: docker_check.stderr.find('service could not be found') != -1
 
-    - name: Remove the Docker installer file.
-      file:
+    - name: Remove the Docker installer file
+      ansible.builtin.file:
         state: absent
         path: /root/install_docker.sh
 
     - name: Enable the Docker daemon in systemd
-      systemd:
+      ansible.builtin.systemd_service:
         name: docker
-        enabled: yes
-        masked: no
+        enabled: true
+        masked: false
 
     - name: Start the Docker daemon
-      systemd:
+      ansible.builtin.systemd_service:
         name: docker
         state: started
-        masked: no
+        masked: false
 
     - name: Install Docker Compose plugin (from Docker's repository)
       ansible.builtin.package:
@@ -144,19 +156,20 @@ This playbook automates Docker and Docker Compose installation on CentOS, with c
         state: present
 
     - name: Check Docker Compose version
-      command: docker compose version
+      ansible.builtin.command: docker compose version
       register: docker_compose_check
       changed_when: false
 
     - name: Clone repo
-      git:
+      ansible.builtin.git:
         repo: https://github.com/syedsaadahmed/DevOps-Homework.git
-        dest: /home
+        dest: /root/DevOps-Homework
+        version: master
 ```
 
 **Key Concepts:**
 - Uses `register` to capture command output for conditional logic
-- Leverages `ignore_errors: yes` to handle expected failures
+- Leverages `ignore_errors: true` to handle expected failures
 - Downloads and executes installation scripts
 - Manages systemd services with proper enablement
 - Clones git repositories for application deployment
@@ -171,25 +184,35 @@ Demonstrates asynchronous task execution, server reboot, and waiting for the ser
 
 ```yaml
 ---
-- hosts:
+- name: Reboot a server and wait for it
+  hosts: all
   become: true
   tasks:
+    - name: Restart server
+      ansible.builtin.shell: sleep 2 && shutdown -r now "Ansible updates triggered"
+      async: 1
+      poll: 0
+      register: reboot_job
+      changed_when: true
+      ignore_errors: true
 
-  - name: restart server
-    shell: sleep 2 && shutdown -r now "Ansible updates triggered"
-    async: 1
-    poll: 0
-    ignore_errors: true
-
-  - name: waiting for the server to come back
-    local_action: wait_for host=testcentos state=started delay=30 timeout=300
+    - name: Wait for the server to come back
+      ansible.builtin.wait_for:
+        host: "{{ ansible_host | default(inventory_hostname) }}"
+        port: 22
+        state: started
+        delay: 30
+        timeout: 300
+      delegate_to: localhost
+      become: false
 ```
 
 **Key Concepts:**
 - `async: 1` runs the command asynchronously
 - `poll: 0` means fire-and-forget (don't wait for result)
-- `local_action` executes on the control machine (where Ansible runs)
-- `wait_for` pauses execution until the server responds
+- `delegate_to: localhost` executes the task on the control node (where Ansible runs)
+- `ansible.builtin.wait_for` pauses execution until the server responds
+- On current Ansible, `ansible.builtin.reboot` does the reboot and the wait in a single task
 
 ### Create Multiple Directories
 
@@ -197,15 +220,19 @@ Uses the `with_items` loop to create multiple directories in a single task.
 
 ```yaml
 ---
-- hosts:
+- name: Create directories
+  hosts: all
   become: true
   tasks:
-  - name: Creating multiple directories
-    file: path={{item}} state=directory
-    with_items:
-    - '/home/ansible/dir1'
-    - '/home/ansible/dir2'
-    - '/home/ansible/dir3'
+    - name: Create multiple directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      with_items:
+        - /home/ansible/dir1
+        - /home/ansible/dir2
+        - /home/ansible/dir3
 ```
 
 **Key Concepts:**
@@ -219,21 +246,31 @@ Creates a user, then demonstrates user removal in subsequent tasks.
 
 ```yaml
 ---
-- hosts:
+- name: Create and delete a user
+  hosts: all
   become: true
   tasks:
-  - name: Creating the User
-    user: name=testuser password=testuser123 groups=ansible shell=/bin/bash
+    - name: Create the user
+      ansible.builtin.user:
+        name: testuser
+        password: "{{ 'testuser123' | password_hash('sha512') }}"
+        groups: ansible
+        shell: /bin/bash
 
-  - name: Removing the User
-    user: name=testuser state=absent remove=yes force=yes
+    - name: Remove the user
+      ansible.builtin.user:
+        name: testuser
+        state: absent
+        remove: true
+        force: true
 ```
 
 **Key Concepts:**
-- `user` module handles account creation and deletion
+- `ansible.builtin.user` handles account creation and deletion
+- `password` expects a hash, so pass plain text through the `password_hash` filter
 - `state: absent` removes the user
-- `remove: yes` deletes the home directory
-- `force: yes` forces removal even if user is logged in
+- `remove: true` deletes the home directory
+- `force: true` forces removal even if user is logged in
 
 ### Date and Timestamp Operations
 
@@ -241,26 +278,29 @@ Captures system date/time facts and creates timestamped files.
 
 ```yaml
 ---
-- hosts:
+- name: Work with date and time facts
+  hosts: all
   become: true
   tasks:
+    - name: Display the date
+      ansible.builtin.debug:
+        var: ansible_date_time.date
 
-  - name: Date and Time Display
-    debug:
-     var=ansible_date_time.date
+    - name: Display the time
+      ansible.builtin.debug:
+        var: ansible_date_time.time
 
-  - name: Date and Time Example in Ansible
-    debug:
-     var=ansible_date_time.time
-
-  - name: Timestamp example with file
-    command: touch helloworld{{ansible_date_time.date}}.log
+    - name: Create a file with a timestamp in its name
+      ansible.builtin.file:
+        path: "/home/ansible/helloworld{{ ansible_date_time.date }}.log"
+        state: touch
+        mode: "0644"
 ```
 
 **Key Concepts:**
 - `ansible_date_time` is a built-in fact
 - Access specific components like `.date` and `.time`
-- Use Jinja2 templating to embed variables in commands
+- Use Jinja2 templating to embed variables in module arguments
 
 ### File Archiving
 
@@ -268,34 +308,37 @@ Creates ZIP archives of single files, multiple files, and entire directories.
 
 ```yaml
 ---
-- hosts: all
+- name: Create zip archives
+  hosts: all
   become: true
   tasks:
+    - name: Zip a single file
+      community.general.archive:
+        path: /home/ansible/helloworld.txt
+        dest: /home/ansible/helloworld.zip
+        format: zip
+        mode: "0644"
 
-  - name: Ansible zip file example
-    archive:
-     path: /home/ansible/helloworld.txt
-     dest: /home/ansible/helloworld.zip
-     format: zip
+    - name: Zip multiple files
+      community.general.archive:
+        path:
+          - /home/ansible/helloworld1.txt
+          - /home/ansible/helloworld.txt
+        dest: /home/ansible/helloworld-files.zip
+        format: zip
+        mode: "0644"
 
-  - name: Ansible zip multiple files example
-    archive:
-     path:
-      - /home/ansible/helloworld1.txt
-      - /home/ansible/helloworld.txt
-     dest: /home/ansible/helloworld.zip
-     format: zip
-
-  - name: Ansible zip directory example
-    archive:
-     path:
-      - /home/ansible
-     dest: /home/ansible/helloworld.zip
-     format: zip
+    - name: Zip a directory
+      community.general.archive:
+        path:
+          - /home/ansible
+        dest: /tmp/ansible-home.zip
+        format: zip
+        mode: "0644"
 ```
 
 **Key Concepts:**
-- `archive` module supports various formats (zip, tar, gz, bz2, xz)
+- `community.general.archive` (from the `community.general` collection) supports various formats (zip, tar, gz, bz2, xz)
 - Can archive single files or lists of files
 - `dest` specifies the output archive path
 
@@ -310,35 +353,40 @@ Demonstrates variable declaration, arrays, and capturing command output with `re
 ```yaml
 ---
 # Basic variable declaration
-- hosts: all
+- name: Basic variable example
+  hosts: all
   vars:
-    name: hellowolrd
+    greeting: helloworld
   tasks:
-  - name: Variable Example Basic
-    debug:
-     msg: "{{ name }}"
+    - name: Print a variable
+      ansible.builtin.debug:
+        msg: "{{ greeting }}"
 
 # Array variable example
-- hosts: all
+- name: Array variable example
+  hosts: all
   vars:
-    name:
+    worlds:
       - helloworld
       - pythonworld
   tasks:
-  - name: Ansible Array Example
-    debug:
-     msg: "{{ name[1] }}"
+    - name: Print the second list item
+      ansible.builtin.debug:
+        msg: "{{ worlds[1] }}"
 
 # Register variable to capture command output
-- hosts: all
+- name: Register variable example
+  hosts: all
   tasks:
-  - name: Ansible register variable basic example
-    shell: "find *.txt"
-    args:
-     chdir: "/home/Ansible"
-    register: reg_output
-  - debug:
-     var: reg_output
+    - name: List .txt files
+      ansible.builtin.find:
+        paths: /home/ansible
+        patterns: "*.txt"
+      register: reg_output
+
+    - name: Show the registered result
+      ansible.builtin.debug:
+        var: reg_output
 ```
 
 **Key Concepts:**
@@ -355,26 +403,31 @@ Executes setup tasks before and cleanup tasks after main tasks; demonstrates sel
 ```yaml
 ---
 # Pre-tasks and post-tasks with tags
-- hosts:
+- name: Post, pre tasks and tags
+  hosts: all
   become: true
-  name: Post, Pre tasks and Tags
   tags:
-     - helloworld
+    - helloworld
   pre_tasks:
-  - debug: msg="task with tag - helloworld"
+    - name: Run before the main tasks
+      ansible.builtin.debug:
+        msg: "task with tag - helloworld"
   tasks:
-   - name: Execute of main task
-     debug: msg="now in our node"
+    - name: Execute the main task
+      ansible.builtin.debug:
+        msg: "now in our node"
   post_tasks:
-  - debug: msg="task with tag - helloworld"
+    - name: Run after the main tasks
+      ansible.builtin.debug:
+        msg: "task with tag - helloworld"
 
 # Separate play without tags
-  - name: Go without tags
-    hosts: localhost
-    become: true
-    tasks:
-    - name: Command for files list
-      shell: ls -lrt > helloworld.txt
+- name: Go without tags
+  hosts: localhost
+  tasks:
+    - name: Write the file list to a file
+      ansible.builtin.shell: ls -lrt > helloworld.txt
+      changed_when: true
 ```
 
 **Usage Examples:**
@@ -407,57 +460,67 @@ Modifies SSH configuration, restarts the service on a new port, and updates Ansi
 ```yaml
 ---
 - name: Setup alternate SSH port
-  lineinfile:
-    dest: "/etc/ssh/sshd_config"
+  ansible.builtin.lineinfile:
+    path: /etc/ssh/sshd_config
     regexp: "^Port"
     line: "Port 10786"
+  become: true
 
-- name: restart server
-  shell: sleep 2 && shutdown -r now "Ansible updates triggered"
+- name: Restart server
+  ansible.builtin.shell: sleep 2 && shutdown -r now "Ansible updates triggered"
   async: 1
   poll: 0
   become: true
+  register: reboot_job
+  changed_when: true
   ignore_errors: true
 
-- name: waiting for the server to come back
-  local_action: wait_for host={{ KvmIP }} port=10786 state=started delay=30 timeout=300
-  sudo: false
+- name: Wait for the server to come back
+  ansible.builtin.wait_for:
+    host: "{{ KvmIP }}"
+    port: 10786
+    state: started
+    delay: 30
+    timeout: 300
+  delegate_to: localhost
+  become: false
 
 - name: Changed SSH Port
-  set_fact:
+  ansible.builtin.set_fact:
     ansible_port: 10786
 ```
 
 **Key Concepts:**
-- `lineinfile` modifies configuration files line-by-line
+- `ansible.builtin.lineinfile` modifies configuration files line-by-line
 - `regexp` matches the line to replace
-- `set_fact` updates Ansible variables for subsequent connections
+- `ansible.builtin.set_fact` updates Ansible variables for subsequent connections
 - Critical to update `ansible_port` after changing SSH configuration
 
 ### Telnet Automation with Expect
 
-Demonstrates interactive telnet login and command execution using the `expect` module.
+Demonstrates interactive telnet login and command execution using the `ansible.builtin.expect` module.
 
 ```yaml
 ---
 - name: Telnet {{ hostname }}
-  ignore_errors: yes
-  expect:
+  ansible.builtin.expect:
     timeout: 10
     command: telnet 127.0.0.1 10896
     responses:
-     "Escape character is": "\n"
-     "login:": "root"
-     "password: ": "admin123"
-     "# ":
-       - conf
-       - hostname {{ hostname }}
-       - exit
-       - save all
+      "Escape character is": "\n"
+      "login:": "root"
+      "password: ": "admin123"
+      "# ":
+        - conf
+        - hostname {{ hostname }}
+        - exit
+        - save all
+  register: telnet_result
+  ignore_errors: true
 ```
 
 **Key Concepts:**
-- `expect` module automates interactive commands
+- `ansible.builtin.expect` automates interactive commands (it needs the `pexpect` Python library on the managed node)
 - `responses` maps prompts to expected input
 - Useful for legacy systems without API access
 - Multiple commands can be chained in sequence
@@ -475,132 +538,139 @@ A role-based infrastructure setup that installs KVM, configures networking, and 
 ```yaml
 ---
 
-- hosts: "{{ host }}"
+- name: Set up KVM infrastructure
+  hosts: "{{ host | default('all') }}"
   roles:
-        - { role: initial-server-setup }
-        - { role: vm-setup }
+    - role: initial_server_setup
+    - role: vm_setup
 ```
 
-**Initial Server Setup Role (initial-server-setup/tasks/main.yml):**
+**Initial Server Setup Role (initial_server_setup/tasks/main.yml):**
 
 ```yaml
-- name: Installing the required software & other Dependencies
-  become: yes
-  yum:
-    name: "{{ item }}"
-    state: latest
-  with_items:
-    - libguestfs-tools
-    - libvirt
-    - qemu-kvm
-    - virt-manager
-    - virt-install
-    - xorg-x11-apps
-    - xauth
-    - virt-viewer
-    - libguestfs-xfs
+- name: Install the required software and dependencies
+  become: true
+  ansible.builtin.dnf:
+    name:
+      - libguestfs-tools
+      - libvirt
+      - qemu-kvm
+      - virt-manager
+      - virt-install
+      - xorg-x11-apps
+      - xauth
+      - virt-viewer
+      - libguestfs-xfs
+    state: present
   notify: enable_service
 
-- name: Starting and enabling libvirtd service
-  systemd:
+- name: Start and enable libvirtd service
+  ansible.builtin.systemd_service:
     state: started
-    daemon_reload: yes
-    enabled: yes
+    daemon_reload: true
+    enabled: true
     name: libvirtd
 
-- name: Destroying Default Virtual Network
-  virt_net:
+- name: Destroy default virtual network
+  community.libvirt.virt_net:
     command: destroy
     name: default
 
-- name: Undefining Default Virtual Network
-  virt_net:
+- name: Undefine default virtual network
+  community.libvirt.virt_net:
     command: undefine
     name: default
 
-- name: Restarting Libvirtd service
-  systemd:
+- name: Restart libvirtd service
+  ansible.builtin.systemd_service:
     state: restarted
-    daemon_reload: yes
+    daemon_reload: true
     name: libvirtd
 
-- name: Disabling unwanted services on server
-  service:
+- name: Disable unwanted services on server
+  ansible.builtin.service:
     name: "{{ item }}"
-    enabled: no
+    enabled: false
     state: stopped
-  with_items:
-    - firewalld
+  loop:
     - firewalld
     - NetworkManager
-    - NetworkManager
-    - ntpd
     - ntpd
     - postfix
-    - postfix
     - chronyd
-    - chronyd
-    - avahi-daemon
     - avahi-daemon
     - dhclient
 
 - name: Disable SELinux on server
-  selinux: state=disabled
+  ansible.posix.selinux:
+    state: disabled
 
 - name: Setup alternate SSH port
-  lineinfile:
-    dest: "/etc/ssh/sshd_config"
+  ansible.builtin.lineinfile:
+    path: /etc/ssh/sshd_config
     regexp: "^Port"
     line: "Port 10896"
 
-- name: restart server
-  shell: sleep 2 && shutdown -r now "Ansible updates triggered"
+- name: Restart server
+  ansible.builtin.shell: sleep 2 && shutdown -r now "Ansible updates triggered"
   async: 1
   poll: 0
   become: true
+  register: initial_server_setup_reboot_job
+  changed_when: true
   ignore_errors: true
 
-- name: waiting for the server to come back
-  local_action: wait_for host={{ baseServerIP }} port=10896 state=started delay=30 timeout=300
-  sudo: false
+- name: Wait for the server to come back
+  ansible.builtin.wait_for:
+    host: "{{ baseServerIP }}"
+    port: 10896
+    state: started
+    delay: 30
+    timeout: 300
+  delegate_to: localhost
+  become: false
 
 - name: Changed SSH Port
-  set_fact:
+  ansible.builtin.set_fact:
     ansible_port: 10896
 
-- name: Initializing performance parameters
-  raw: sysctl -p
+- name: Initialize performance parameters
+  ansible.builtin.raw: sysctl -p
+  changed_when: true
 ```
 
-**VM Setup Role (vm-setup/tasks/main.yml):**
+**VM Setup Role (vm_setup/tasks/main.yml):**
 
 ```yaml
+- name: Get server template
+  ansible.builtin.command:
+    cmd: mv /root/DevOps-Homework/VM_IMAGE/centos7-minimal.qcow2 /home/kvm/images/
+    creates: /home/kvm/images/centos7-minimal.qcow2
 
-- name: Getting server Template
-  command: mv /root/DevOps-Homework/VM_IMAGE/centos7-minimal.qcow2 /home/kvm/images/
+- name: Run system preparation on the template
+  ansible.builtin.command: virt-sysprep -a /home/kvm/images/centos7-minimal.qcow2
+  changed_when: true
 
-- name: System preparation is running on Template
-  command: virt-sysprep -a /home/kvm/images/centos7-minimal.qcow2
+- name: Provision server
+  ansible.builtin.command: >-
+    virt-install -n {{ KVMHostname }}
+    --ram 2048
+    --vcpus 2
+    --os-type linux
+    --os-variant rhel7
+    --import
+    --disk path=/home/kvm/images/centos7-minimal.qcow2,device=disk,bus=virtio,format=qcow2
+    --network bridge=br0
+    --graphics none
+    --serial tcp,host=127.0.0.1:7001,mode=bind,protocol=telnet
+  changed_when: true
 
-- name: provisioning Server
-  command: virt-install -n {{ KVMHostname }}
-           --ram 2048 \
-           --vcpus 2 \
-           --os-type linux \
-           --os-variant rhel7 \
-           --import \
-           --disk path=/home/kvm/images/centos7-minimal.qcow2,device=disk,bus=virtio,format=qcow2 \
-           --network bridge=br0 \
-           --graphics none \
-           --serial tcp,host=127.0.0.1:7001,mode=bind,protocol=telnet
-
-- name: "Starting {{ KVMHostname }} Server"
-  pause:
+- name: Wait for the server to start {{ KVMHostname }}
+  ansible.builtin.pause:
     seconds: 40
 
-- name: Configuring {{ KVMHostname }}
-  ignore_errors: yes
-  expect:
+- name: Configure {{ KVMHostname }}
+  ansible.builtin.expect:
     command: telnet 127.0.0.1 7001
     timeout: 30
     responses:
@@ -609,13 +679,16 @@ A role-based infrastructure setup that installs KVM, configures networking, and 
       "# ":
         - cd /root/DevOps-Homework/
         - docker compose up -d --build
+  register: vm_setup_configure_result
+  ignore_errors: true
 ```
 
 **Key Concepts:**
 - Roles organize tasks into reusable components
-- `virt_net` and `virt_install` manage KVM resources
-- `pause` adds delays for system initialization
-- `expect` automates interactive guest configuration
+- `community.libvirt.virt_net` manages libvirt networks; the `virt-install` CLI creates the VM
+- `ansible.posix.selinux` comes from the `ansible.posix` collection
+- `ansible.builtin.pause` adds delays for system initialization
+- `ansible.builtin.expect` automates interactive guest configuration
 
 ### Vagrant Integration with Ansible
 
@@ -646,24 +719,25 @@ end
 
 ```yaml
 ---
-- hosts: all
+- name: Install Apache
+  hosts: all
   become: true
   gather_facts: false
   tasks:
     - name: Update apt cache
-      apt:
-        update_cache: yes
+      ansible.builtin.apt:
+        update_cache: true
 
     - name: Install Apache
-      apt:
+      ansible.builtin.apt:
         name: apache2
         state: present
 
     - name: Start Apache service
-      service:
+      ansible.builtin.service:
         name: apache2
         state: started
-        enabled: yes   # Auto-start Apache on system boot
+        enabled: true # Auto-start Apache on system boot
 ```
 
 **Key Concepts:**
@@ -678,19 +752,20 @@ end
 
 ### Windows Ping Test
 
-Basic connectivity test for Windows hosts using the Windows-specific `win_ping` module.
+Basic connectivity test for Windows hosts using the Windows-specific `ansible.windows.win_ping` module.
 
 ```yaml
 ---
 - name: Ping windows host
   hosts: win_host
   tasks:
-  - name: ping win_host
-    win_ping:
+    - name: Ping win_host
+      ansible.windows.win_ping:
 ```
 
 **Key Concepts:**
-- `win_ping` is the Windows equivalent of `ping`
+- `ansible.windows.win_ping` is the Windows equivalent of `ansible.builtin.ping`
+- Windows modules live in the `ansible.windows` collection
 - Requires WinRM configured on Windows hosts
 - No arguments needed for basic connectivity check
 
@@ -703,15 +778,15 @@ Creates a local user on Windows systems with specified password and state.
 - name: Add a user
   hosts: win_host
   tasks:
-  - name: Add User
-    win_user:
-      name: testuser
-      password: "test123"
-      state: present
+    - name: Add User
+      ansible.windows.win_user:
+        name: testuser
+        password: "test123"
+        state: present
 ```
 
 **Key Concepts:**
-- `win_user` module manages Windows local accounts
+- `ansible.windows.win_user` manages Windows local accounts
 - `state: present` creates the user
 - `state: absent` removes the user
 - Passwords must meet Windows complexity requirements
@@ -722,19 +797,23 @@ Executes `ipconfig` command and displays network configuration.
 
 ```yaml
 ---
-- name: ipconfig module
+- name: Show Windows IP configuration
   hosts: win_hosts
   tasks:
-    - name: run ipconfig
-      raw: ipconfig
+    - name: Run ipconfig
+      ansible.builtin.raw: ipconfig
       register: ipconfig
-    - debug: var=ipconfig
+      changed_when: false
+
+    - name: Show ipconfig output
+      ansible.builtin.debug:
+        var: ipconfig
 ```
 
 **Key Concepts:**
-- `raw` module executes arbitrary commands without parsing
-- Windows-specific commands work with `raw` module
-- Output is captured and displayed with `debug`
+- `ansible.builtin.raw` executes arbitrary commands without parsing
+- Windows-specific commands work with `ansible.builtin.raw`
+- Output is captured and displayed with `ansible.builtin.debug`
 
 ---
 
@@ -799,7 +878,7 @@ ansible-vault decrypt secrets.yml
 
 ```yaml
 - name: Install package only if not already installed
-  apt:
+  ansible.builtin.apt:
     name: nginx
     state: present
   when: "'nginx' not in ansible_packages"
@@ -810,7 +889,7 @@ ansible-vault decrypt secrets.yml
 ```yaml
 # Loop with list
 - name: Create users
-  user:
+  ansible.builtin.user:
     name: "{{ item }}"
     state: present
   loop:
@@ -820,7 +899,7 @@ ansible-vault decrypt secrets.yml
 
 # Loop with dictionary
 - name: Configure services
-  service:
+  ansible.builtin.service:
     name: "{{ item.name }}"
     state: "{{ item.state }}"
   loop:
@@ -833,33 +912,38 @@ ansible-vault decrypt secrets.yml
 ```yaml
 # Ignore errors for non-critical tasks
 - name: Remove old packages
-  apt:
+  ansible.builtin.apt:
     name: deprecated-package
     state: absent
-  ignore_errors: yes
+  register: remove_result
+  ignore_errors: true
 
 # Fail on specific conditions
 - name: Check disk space
-  shell: df -h / | awk 'NR==2 {print $5}'
+  ansible.builtin.shell: set -o pipefail && df -h / | awk 'NR==2 {print $5}'
+  args:
+    executable: /bin/bash
   register: disk_usage
-  failed_when: disk_usage.stdout | int > 90
+  changed_when: false
+  failed_when: disk_usage.stdout | replace('%', '') | int > 90
 ```
 
 ### Handlers for Service Restarts
 
 ```yaml
 handlers:
-  - name: restart nginx
-    service:
+  - name: Restart nginx
+    ansible.builtin.service:
       name: nginx
       state: restarted
 
 tasks:
   - name: Update nginx config
-    copy:
+    ansible.builtin.copy:
       src: nginx.conf
       dest: /etc/nginx/nginx.conf
-    notify: restart nginx
+      mode: "0644"
+    notify: Restart nginx
 ```
 
 ---
@@ -891,6 +975,6 @@ ansible-playbook playbook.yml --check
 ## Resources
 
 - [Official Ansible Documentation](https://docs.ansible.com/)
-- [Ansible Module Index](https://docs.ansible.com/ansible/latest/modules/modules_by_category.html)
+- [Ansible Collection Index](https://docs.ansible.com/ansible/latest/collections/index.html)
 - [Ansible Galaxy - Role Library](https://galaxy.ansible.com/)
 - [Ansible Best Practices](https://docs.ansible.com/ansible/latest/user_guide/playbooks_best_practices.html)

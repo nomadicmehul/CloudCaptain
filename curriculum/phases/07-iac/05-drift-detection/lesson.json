@@ -24,7 +24,8 @@
     "/docs/tools/terraform/advanced",
     "/docs/tools/terraform/cheatsheet",
     "/docs/tools/github-actions/fundamentals",
-    "/docs/tools/cicd/gitops"
+    "/docs/tools/cicd/gitops",
+    "/docs/tools/terraform/modern-features"
   ],
   "outputs": [
     "skill-drift-triage.md",

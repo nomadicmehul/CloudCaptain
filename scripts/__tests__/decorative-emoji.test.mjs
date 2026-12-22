@@ -30,5 +30,5 @@ test('journey decorative emoji are hidden from screen readers', () => {
 });
 
 test('career paths hero badge emoji is hidden from screen readers', () => {
-  assert.match(careerPaths, /<span aria-hidden="true">&#x1F427;<\/span> 8 Career Paths/);
+  assert.match(careerPaths, /<span aria-hidden="true">&#x1F427;<\/span> \{allPaths\.length\} Career Paths/);
 });

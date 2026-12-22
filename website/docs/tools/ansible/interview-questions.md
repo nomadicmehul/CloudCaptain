@@ -57,7 +57,7 @@ Ad-hoc is for quick tasks, playbooks are for structured automation.
 
 ### 5. What are Ansible modules?
 
-**Answer**: Modules are units of work in Ansible that perform specific tasks. They are reusable scripts (usually Python) that can be executed on remote hosts. Examples include `apt`, `yum`, `copy`, `service`, `user`, `git`, `docker_container`, etc.
+**Answer**: Modules are units of work in Ansible that perform specific tasks. They are reusable scripts (usually Python) that can be executed on remote hosts. Modules ship in collections and are referenced by their fully qualified collection name (FQCN), `namespace.collection.module`. Examples include `ansible.builtin.apt`, `ansible.builtin.dnf`, `ansible.builtin.copy`, `ansible.builtin.service`, `ansible.builtin.user`, `ansible.builtin.git`, `community.docker.docker_container`, etc. ansible-lint's `fqcn` rule flags short names like `copy`.
 
 ### 6. Explain the structure of an Ansible playbook.
 
@@ -71,11 +71,11 @@ Ad-hoc is for quick tasks, playbooks are for structured automation.
 
   tasks:
     - name: Task 1
-      module_name:
+      namespace.collection.module_name:
         argument: value
 
     - name: Task 2
-      module_name:
+      namespace.collection.module_name:
         argument: value
 ```
 
@@ -112,14 +112,14 @@ Example: Installing a package is idempotent - installing twice doesn't cause iss
 ```yaml
 tasks:
   - name: Copy config
-    copy:
+    ansible.builtin.copy:
       src: app.conf
       dest: /etc/app/conf
     notify: restart app
 
 handlers:
   - name: restart app
-    service:
+    ansible.builtin.service:
       name: app
       state: restarted
 ```
@@ -145,10 +145,10 @@ Vault encrypts sensitive files and variables.
 ### 11. Explain the difference between `copy` and `template` modules.
 
 **Answer**:
-- **copy**: Copies static files as-is
-- **template**: Processes Jinja2 templates, replacing variables before copying
+- **ansible.builtin.copy**: Copies static files as-is
+- **ansible.builtin.template**: Processes Jinja2 templates, replacing variables before copying
 
-Use `template` when you need dynamic content with variables.
+Use `ansible.builtin.template` when you need dynamic content with variables.
 
 ### 12. What are Jinja2 templates in Ansible?
 
@@ -176,14 +176,14 @@ Templates are processed before copying to remote hosts.
 ### 14. Explain the difference between `include_tasks` and `import_tasks`.
 
 **Answer**:
-- **import_tasks**: Processed at playbook parse time (static)
-- **include_tasks**: Processed at task execution time (dynamic)
+- **ansible.builtin.import_tasks**: Processed at playbook parse time (static)
+- **ansible.builtin.include_tasks**: Processed at task execution time (dynamic)
 
 Use `import_tasks` for static includes, `include_tasks` when you need conditionals or loops.
 
 ### 15. What are Ansible facts and how do you use them?
 
-**Answer**: Facts are system information gathered automatically using the `setup` module. They include:
+**Answer**: Facts are system information gathered automatically using the `ansible.builtin.setup` module. They include:
 - Hostname, OS family, distribution
 - IP addresses, network info
 - CPU count, memory
@@ -202,14 +202,14 @@ Accessed as:
 ```yaml
 - block:
     - name: Task that might fail
-      command: /bin/false
+      ansible.builtin.command: /bin/false
   rescue:
     - name: Handle error
-      debug:
+      ansible.builtin.debug:
         msg: "Error occurred"
   always:
     - name: Cleanup
-      debug:
+      ansible.builtin.debug:
         msg: "Always run"
 ```
 
@@ -221,12 +221,12 @@ Also: `ignore_errors`, `failed_when`, `changed_when`.
 
 ```yaml
 - name: Get file info
-  stat:
+  ansible.builtin.stat:
     path: /etc/nginx.conf
   register: nginx_file
 
 - name: Use registered var
-  debug:
+  ansible.builtin.debug:
     msg: "File exists: {{ nginx_file.stat.exists }}"
 ```
 
@@ -256,7 +256,7 @@ Benefits: Reusable automation, saves time, community contributions.
 - Increase forks: `ansible-playbook -f 20`
 - Use `tags` to skip unnecessary tasks
 - Use `diff` mode selectively
-- Avoid `shell` module when `command` works
+- Avoid `ansible.builtin.shell` when `ansible.builtin.command` works
 - Cache facts: `gathering: smart`
 
 ### 20. What are conditional tasks in Ansible?
@@ -265,12 +265,12 @@ Benefits: Reusable automation, saves time, community contributions.
 
 ```yaml
 - name: Install nginx
-  apt:
+  ansible.builtin.apt:
     name: nginx
   when: ansible_os_family == "Debian"
 
 - name: Multiple conditions
-  debug:
+  ansible.builtin.debug:
     msg: "Running"
   when:
     - inventory_hostname in groups['webservers']
@@ -302,7 +302,7 @@ Dynamic inventory is useful for cloud environments where hosts change frequently
   strategy: free
   tasks:
     - name: Task
-      command: /bin/true
+      ansible.builtin.command: /bin/true
 ```
 
 ### 23. How do you create and use custom Ansible modules?
@@ -357,14 +357,14 @@ Best practices: Store vault password in secure location, use separate vault file
 
 ```yaml
 # Old style
-- debug:
+- ansible.builtin.debug:
     msg: "{{ item }}"
   with_items:
     - a
     - b
 
 # New style
-- debug:
+- ansible.builtin.debug:
     msg: "{{ item }}"
   loop:
     - a
@@ -380,9 +380,9 @@ Best practices: Store vault password in secure location, use separate vault file
 ```yaml
 - block:
     - name: Task 1
-      command: /bin/true
+      ansible.builtin.command: /bin/true
     - name: Task 2
-      command: /bin/true
+      ansible.builtin.command: /bin/true
   when: condition
   become: yes
   environment:
@@ -411,7 +411,7 @@ Example:
   serial: 10
   tasks:
     - name: Deploy app
-      command: /opt/deploy.sh
+      ansible.builtin.command: /opt/deploy.sh
 ```
 
 ### 28. What is the difference between `pre_tasks`, `tasks`, and `post_tasks`?
@@ -446,21 +446,21 @@ db_password: "{{ vault_db_password }}"
 
 ### 30. How do you use `set_fact` and `set_variable` effectively?
 
-**Answer**: `set_fact` creates play-level variables:
+**Answer**: `ansible.builtin.set_fact` creates play-level variables:
 
 ```yaml
 - name: Set facts
-  set_fact:
+  ansible.builtin.set_fact:
     computed_var: "{{ ansible_hostname }}_prod"
     flag: true
 
 - name: Use fact
-  debug:
+  ansible.builtin.debug:
     msg: "{{ computed_var }}"
 
 # Cacheable facts persist across plays
 - name: Set cacheable fact
-  set_fact:
+  ansible.builtin.set_fact:
     my_fact: "value"
     cacheable: yes
 ```

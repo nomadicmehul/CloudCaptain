@@ -40,7 +40,7 @@ function HeroSection() {
   return (
     <div className="career-hero">
       <div className="container">
-        <div className="career-hero__badge"><span aria-hidden="true">&#x1F427;</span> 8 Career Paths &middot; All FOSS</div>
+        <div className="career-hero__badge"><span aria-hidden="true">&#x1F427;</span> {allPaths.length} Career Paths &middot; All FOSS</div>
         <h1 className="career-hero__title">
           <span className="section-prompt">$ whereis</span> Your<br />
           <span className="career-hero__accent">Cloud Career Path</span>
@@ -88,7 +88,7 @@ export default function CareerPathsPage(): React.ReactElement {
   return (
     <Layout
       title="Career Paths"
-      description="8 in-demand career paths in Cloud, DevOps, AI, and Platform Engineering with structured learning roadmaps.">
+      description={`${allPaths.length} in-demand career paths in Cloud, DevOps, AI, and Platform Engineering with structured learning roadmaps.`}>
       <HeroSection />
       <div className="section section--dark career-paths-section">
         <div className="container">

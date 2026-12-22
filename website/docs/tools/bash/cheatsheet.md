@@ -242,11 +242,13 @@ rmdir directory                 # Remove empty directory
 ### Network Information
 
 ```bash
-ifconfig                        # Network interface config
 ip addr show                    # Show IP addresses
+ip -br a                        # Brief interface/address view
 ip route show                   # Show routing table
-netstat -tuln                   # Listen ports and connections
-ss -tuln                        # Socket statistics
+ss -tuln                        # Listening TCP/UDP ports
+ss -tulpn                       # ...with owning process (run as root)
+ifconfig                        # Legacy (net-tools, may not be installed)
+netstat -tuln                   # Legacy (net-tools, may not be installed)
 hostname                        # Show hostname
 hostname -I                     # Show IP addresses
 dig example.com                 # DNS lookup
@@ -362,15 +364,15 @@ apt show package                # Show package info
 apt-cache stats                 # Cache statistics
 ```
 
-### YUM/DNF (RHEL/CentOS/Fedora)
+### DNF/YUM (RHEL/Rocky Linux/AlmaLinux/Fedora)
 
 ```bash
-yum update                      # Update packages
-yum install package             # Install package
-yum remove package              # Remove package
-yum search package              # Search packages
-yum info package                # Show package info
-dnf install package             # Install (Fedora)
+dnf upgrade                     # Update packages
+dnf install package             # Install package
+dnf remove package              # Remove package
+dnf search package              # Search packages
+dnf info package                # Show package info
+yum install package             # Legacy name; alias for dnf on RHEL 8+
 rpm -q package                  # Query installed package
 ```
 
@@ -414,7 +416,7 @@ ps aux | grep defunct | awk '{print $2}' | xargs kill -9
 watch -n 1 'tail -20 /var/log/syslog'
 
 # Show listening ports
-netstat -tuln | grep LISTEN
+ss -tuln
 ```
 
 ### Text Processing
@@ -446,7 +448,7 @@ timeout 1 bash -c '</dev/tcp/host/port' && echo "Open" || echo "Closed"
 tcpdump -i eth0 'tcp port 80'
 
 # List all established connections
-netstat -an | grep ESTABLISHED
+ss -tn state established
 
 # Get external IP
 curl -s https://ipinfo.io/ip

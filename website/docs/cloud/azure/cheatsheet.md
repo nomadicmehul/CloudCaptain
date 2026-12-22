@@ -454,9 +454,12 @@ az aks show --name myAKSCluster --resource-group myRG
 # Scale AKS cluster (add nodes)
 az aks scale --name myAKSCluster --resource-group myRG --node-count 5
 
-# Upgrade AKS cluster
+# List Kubernetes versions the cluster can upgrade to
+az aks get-upgrades --name myAKSCluster --resource-group myRG --output table
+
+# Upgrade AKS cluster to one of the listed versions
 az aks upgrade --name myAKSCluster --resource-group myRG \
-  --kubernetes-version 1.28.0
+  --kubernetes-version <version>
 
 # Delete AKS cluster
 az aks delete --name myAKSCluster --resource-group myRG --yes
@@ -564,7 +567,7 @@ Set-AzKeyVaultSecret -VaultName myKeyVault -Name dbPassword -SecretValue $(Conve
 Get-AzKeyVaultSecret -VaultName myKeyVault -Name dbPassword
 ```
 
-## Azure Active Directory / Entra ID
+## Microsoft Entra ID (formerly Azure AD)
 
 ```bash
 # List users

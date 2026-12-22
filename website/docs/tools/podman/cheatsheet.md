@@ -15,7 +15,7 @@ A quick reference for Podman commands with Docker equivalents and common workflo
 # Ubuntu/Debian
 sudo apt-get install podman podman-compose
 
-# RHEL/CentOS
+# RHEL / Rocky Linux / AlmaLinux (podman-compose comes from EPEL)
 sudo dnf install podman podman-compose
 
 # Fedora
@@ -601,7 +601,7 @@ services:
     build: .
     ports: ["8080:8080"]
   db:
-    image: postgres:13
+    image: postgres:17
     environment:
       POSTGRES_PASSWORD: secret
 EOF

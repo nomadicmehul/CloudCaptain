@@ -115,7 +115,7 @@ docker rm -f <container_id_or_name>
 
 ### 13. What is a Docker registry?
 
-A Docker registry is a repository that stores and distributes Docker images. **Docker Hub** is the default public registry, but you can use other public registries (Quay.io, ECR, GCR) or run a private registry locally. Registries are organized into repositories, and each repository can contain multiple image versions tagged with different tags.
+A Docker registry is a repository that stores and distributes Docker images. **Docker Hub** is the default public registry, but you can use other public registries (Quay.io, ECR, Google Artifact Registry) or run a private registry locally. Registries are organized into repositories, and each repository can contain multiple image versions tagged with different tags.
 
 ### 14. On what circumstances will you lose data stored in a container?
 
@@ -274,7 +274,7 @@ A multi-stage build uses multiple `FROM` instructions in a single Dockerfile. Ea
 
 ```dockerfile
 # Stage 1: Build
-FROM golang:1.20 AS builder
+FROM golang:1.27 AS builder
 WORKDIR /app
 COPY . .
 RUN go build -o myapp .
@@ -784,7 +784,7 @@ FROM scratch              # No base image (~0MB)
 
 2. **Multi-stage builds**:
 ```dockerfile
-FROM golang:1.20 AS builder
+FROM golang:1.27 AS builder
 RUN go build -o app .
 FROM alpine
 COPY --from=builder /app /app

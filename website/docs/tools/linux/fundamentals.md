@@ -20,7 +20,7 @@ Linux was created by **Linus Torvalds** in **1991** as a free, open-source Unix-
 ### Kernel vs. Distributions
 
 - **Linux Kernel**: The core that manages CPU, memory, disk, and devices. It's developed by thousands of contributors worldwide.
-- **Linux Distribution**: A packaged combination of the Linux kernel, GNU utilities, package managers, and additional software. Examples: Ubuntu, CentOS, Debian, Fedora.
+- **Linux Distribution**: A packaged combination of the Linux kernel, GNU utilities, package managers, and additional software. Examples: Ubuntu, Debian, RHEL, Rocky Linux, AlmaLinux, Fedora.
 
 ### Why Linux Matters for DevOps and Cloud
 
@@ -48,15 +48,19 @@ A Linux distribution packages the kernel with tools, package managers, and syste
 |---|---|---|---|---|
 | **Ubuntu** | Debian | Cloud, servers, beginners | apt | Enterprise, startups |
 | **Debian** | Independent | Stability-focused servers | apt | Server stability |
-| **CentOS** | RHEL-compatible | Enterprise servers | yum/dnf | Enterprise, cost-conscious |
-| **RHEL** | Independent | Enterprise, support-critical | yum/dnf | Enterprise (paid support) |
+| **RHEL** | Independent (built from CentOS Stream) | Enterprise, support-critical | dnf | Enterprise (paid support) |
+| **Rocky Linux / AlmaLinux** | RHEL-compatible | Enterprise servers | dnf | Enterprise, cost-conscious |
 | **Fedora** | Cutting-edge | Development, latest features | dnf | Developers, innovation |
 | **Alpine** | Independent | Containers, minimal footprint | apk | Docker, embedded |
 | **Arch** | Independent | Developers, rolling release | pacman | Customization, control |
-| **Amazon Linux** | RHEL-based | AWS EC2, AWS optimization | yum/dnf | AWS ecosystem |
+| **Amazon Linux 2023** | Fedora-based | AWS EC2, AWS optimization | dnf | AWS ecosystem |
+
+:::note CentOS
+CentOS Linux reached end of life (CentOS 7 on 2024-06-30; CentOS 8 at the end of 2021). CentOS Stream continues as the upstream development branch for RHEL, so use RHEL, Rocky Linux or AlmaLinux for RHEL-compatible production servers.
+:::
 
 **Choosing a distribution**:
-- **Enterprise production**: CentOS, RHEL, or Ubuntu LTS
+- **Enterprise production**: RHEL / Rocky Linux / AlmaLinux, or Ubuntu LTS
 - **Cloud native/containers**: Alpine or Ubuntu
 - **Learning and development**: Ubuntu or Debian (largest communities)
 - **Rolling updates**: Arch or Fedora
@@ -80,7 +84,7 @@ Linux follows a hierarchical directory structure called the **Filesystem Hierarc
 | **/usr/sbin** | System binaries | System admin programs (requires root: `useradd`, `systemctl`) |
 | **/usr/lib** | User libraries | Shared libraries for programs |
 | **/bin** | Essential binaries | Critical programs needed for boot (`sh`, `ls`, `cp`) |
-| **/sbin** | Essential system binaries | Critical system admin programs (`init`, `ifconfig`) |
+| **/sbin** | Essential system binaries | Critical system admin programs (`init`, `ip`, `fsck`) |
 | **/opt** | Optional software | Third-party applications (e.g., `/opt/docker`, `/opt/myapp`) |
 | **/proc** | Process information | Virtual filesystem; system and process info (`/proc/cpuinfo`, `/proc/meminfo`) |
 | **/dev** | Device files | Hardware device access (`/dev/sda`, `/dev/null`, `/dev/tty`) |
@@ -722,7 +726,7 @@ apt upgrade
 apt remove nginx
 ```
 
-### YUM/DNF (RHEL, CentOS, Fedora)
+### DNF/YUM (RHEL, Rocky Linux, AlmaLinux, Fedora)
 
 **dnf** (newer, replaces yum):
 
@@ -739,7 +743,7 @@ dnf history                # Show transaction history
 dnf groupinstall "Development Tools"    # Install group
 ```
 
-**yum** (legacy, still works):
+**yum** (legacy name; on RHEL 8+ `yum` is an alias for `dnf`):
 
 ```bash
 yum update                 # Update package list and install updates
@@ -1094,7 +1098,7 @@ htop
 apt remove htop
 ```
 
-**On CentOS/RHEL**:
+**On RHEL / Rocky Linux / AlmaLinux** (`htop` comes from EPEL: `sudo dnf install epel-release` on Rocky/Alma):
 
 ```bash
 dnf search htop

@@ -1220,8 +1220,10 @@ minikube delete
 # Install kind
 go install sigs.k8s.io/kind@latest
 
-# Create a cluster
-kind create cluster --name my-cluster --image kindest/node:v1.28.0
+# Create a cluster (uses the default node image of your kind release)
+kind create cluster --name my-cluster
+# To pin a Kubernetes version, add --image kindest/node:<version>@<digest>
+# using a tag and digest from the kind release notes
 
 # Use cluster
 kubectl cluster-info --context kind-my-cluster

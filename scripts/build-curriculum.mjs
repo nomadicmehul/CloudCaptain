@@ -2,7 +2,7 @@
 /**
  * CloudCaptain curriculum builder.
  *
- *   node scripts/build-curriculum.mjs            validate + write the generated curriculum and glossary data
+ *   node scripts/build-curriculum.mjs            validate + write the generated curriculum, glossary and site stats data
  *   node scripts/build-curriculum.mjs --check    validate only (CI)
  *   node scripts/build-curriculum.mjs --json     print stats as JSON
  *   node scripts/build-curriculum.mjs --roadmap  refresh the phase table in ROADMAP.md
@@ -26,8 +26,45 @@ export const websiteRoot = path.join(repoRoot, 'website');
 export const outFile = path.join(websiteRoot, 'src', 'data', 'generated', 'curriculum.json');
 export const glossaryFile = path.join(websiteRoot, 'src', 'data', 'generated', 'glossary.json');
 export const tutorIndexFile = path.join(websiteRoot, 'static', 'curriculum.json');
+export const siteStatsFile = path.join(websiteRoot, 'src', 'data', 'generated', 'site-stats.json');
 
-export function run({curriculum = curriculumRoot, websiteDocsRoot = path.join(websiteRoot, 'docs'), out = outFile, glossaryOut = glossaryFile, indexOut = tutorIndexFile, check = false, quiet = false} = {}) {
+// The first commit of nomadicmehul/CloudCaptain; /journey also dates the launch to 2023.
+export const LAUNCH_DATE = '2023-04-22';
+
+// Counts the reference docs Docusaurus serves: .md/.mdx files under website/docs,
+// skipping `_`-prefixed files and folders (Docusaurus treats those as partials).
+// `folders` maps every folder (e.g. "tools/docker") to the docs it holds, subfolders included.
+export function docStats(docsRoot) {
+  const folders = {};
+  let total = 0;
+  const visit = (dir, rel) => {
+    let count = 0;
+    for (const entry of fs.readdirSync(dir, {withFileTypes: true})) {
+      if (entry.name.startsWith('_') || entry.name.startsWith('.')) continue;
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) count += visit(full, rel ? `${rel}/${entry.name}` : entry.name);
+      else if (/\.mdx?$/.test(entry.name)) count++;
+    }
+    if (rel) folders[rel] = count;
+    return count;
+  };
+  if (exists(docsRoot)) total = visit(docsRoot, '');
+  return {total, folders: Object.fromEntries(Object.entries(folders).sort(([a], [b]) => a.localeCompare(b)))};
+}
+
+// Whole years from `launch` (YYYY-MM-DD) to `now`.
+export function yearsSince(launch, now = new Date()) {
+  const [y, m, d] = launch.split('-').map(Number);
+  let years = now.getUTCFullYear() - y;
+  if (now.getUTCMonth() + 1 < m || (now.getUTCMonth() + 1 === m && now.getUTCDate() < d)) years--;
+  return Math.max(0, years);
+}
+
+export function siteStats({docsRoot, now = new Date()}) {
+  return {docs: docStats(docsRoot), launchDate: LAUNCH_DATE, yearsActive: yearsSince(LAUNCH_DATE, now)};
+}
+
+export function run({curriculum = curriculumRoot, websiteDocsRoot = path.join(websiteRoot, 'docs'), out = outFile, glossaryOut = glossaryFile, indexOut = tutorIndexFile, siteStatsOut = siteStatsFile, check = false, quiet = false} = {}) {
   const manifest = loadManifest(curriculum);
   const phases = discover(curriculum, manifest);
   const deprecations = exists(path.join(curriculum, 'deprecations.json')) ? readJson(path.join(curriculum, 'deprecations.json')) : [];
@@ -49,6 +86,7 @@ export function run({curriculum = curriculumRoot, websiteDocsRoot = path.join(we
     writeModel(model, out);
     writeModel(glossary, glossaryOut);
     writeModel(tutorIndex(model), indexOut);
+    writeModel(siteStats({docsRoot: websiteDocsRoot}), siteStatsOut);
   }
   if (!quiet) {
     const s = model.stats;

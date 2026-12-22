@@ -438,8 +438,8 @@ ping -c 4 example.com
 # Traceroute (sends ICMP with increasing TTL)
 traceroute example.com
 
-# Show ICMP statistics
-netstat -s | grep ICMP
+# Show ICMP statistics (legacy: netstat -s | grep -i icmp)
+nstat -az | grep -i icmp
 ```
 
 ## Exercises

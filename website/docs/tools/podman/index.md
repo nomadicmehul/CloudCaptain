@@ -40,7 +40,7 @@ podman run -it alpine sh
 podman run -d --name nginx -p 8080:80 nginx
 
 # With volume
-podman run -d -v mydata:/data postgres:13
+podman run -d -v mydata:/data postgres:17
 ```
 
 ### Create a Pod

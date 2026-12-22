@@ -73,7 +73,7 @@ The first instruction in any Dockerfile. Specifies the base image (OS + runtime)
 ```dockerfile
 FROM ubuntu:22.04
 FROM python:3.11-slim
-FROM node:20-alpine
+FROM node:24-alpine
 FROM scratch  # Empty image, for static binaries only
 ```
 
@@ -465,7 +465,7 @@ Multi-stage builds dramatically reduce image size by separating **build stage** 
 
 ```dockerfile
 # Single stage — large image!
-FROM node:20
+FROM node:24
 
 WORKDIR /app
 COPY package.json .
@@ -484,7 +484,7 @@ Final image includes: Node.js, npm, build tools, and dependencies — size: ~900
 
 ```dockerfile
 # Stage 1: Build
-FROM node:20 AS builder
+FROM node:24 AS builder
 
 WORKDIR /app
 COPY package.json .
@@ -494,7 +494,7 @@ COPY . .
 RUN npm run build
 
 # Stage 2: Production
-FROM node:20-alpine
+FROM node:24-alpine
 
 WORKDIR /app
 COPY --from=builder /app/node_modules ./node_modules
@@ -511,7 +511,7 @@ Final image: ~150MB (6x smaller!) — only includes runtime dependencies.
 
 ```dockerfile
 # Builder stage
-FROM node:20 AS builder
+FROM node:24 AS builder
 
 WORKDIR /app
 COPY package*.json ./
@@ -521,7 +521,7 @@ COPY . .
 RUN npm run build
 
 # Production stage
-FROM node:20-alpine
+FROM node:24-alpine
 
 WORKDIR /app
 
@@ -543,7 +543,7 @@ CMD ["node", "dist/index.js"]
 
 ```dockerfile
 # Build stage
-FROM golang:1.21 AS builder
+FROM golang:1.27 AS builder
 
 WORKDIR /build
 COPY go.mod go.sum ./
@@ -614,7 +614,7 @@ FROM python
 ✓ **Good** — Pinned, reproducible:
 ```dockerfile
 FROM ubuntu:22.04
-FROM node:20.10-alpine
+FROM node:24.24-alpine
 FROM python:3.11-slim
 ```
 
@@ -745,10 +745,10 @@ RUN apt-get update && \
 
 ✓ **Good** — Separate build and runtime:
 ```dockerfile
-FROM node:20 AS builder
+FROM node:24 AS builder
 RUN npm install  # 900MB
 
-FROM node:20-alpine
+FROM node:24-alpine
 COPY --from=builder /app /app  # Only 150MB
 ```
 
@@ -781,8 +781,8 @@ RUN npm ci
 ```dockerfile
 FROM ubuntu:22.04
 FROM python:3.11-slim
-FROM node:20-alpine
-FROM golang:1.21
+FROM node:24-alpine
+FROM golang:1.27
 ```
 
 ❌ **Bad** — Unmaintained, unknown origin:
@@ -824,9 +824,9 @@ FROM ubuntu:22.04
 FROM alpine:3.18
 
 # Node slim: 180MB
-FROM node:20
+FROM node:24
 # Node alpine: 50MB
-FROM node:20-alpine
+FROM node:24-alpine
 
 # Python slim: 150MB
 FROM python:3.11
@@ -840,17 +840,17 @@ Alpine is tiny but may have slight compatibility issues. Test before using in pr
 
 ```dockerfile
 # Bad — 900MB
-FROM node:20
+FROM node:24
 COPY . .
 RUN npm install
 CMD ["npm", "start"]
 
 # Good — 150MB
-FROM node:20 AS builder
+FROM node:24 AS builder
 COPY . .
 RUN npm install
 
-FROM node:20-alpine
+FROM node:24-alpine
 COPY --from=builder /app /app
 CMD ["npm", "start"]
 ```
@@ -874,7 +874,7 @@ RUN pip install --no-cache-dir flask
 ### Technique 4: Aggressive Multi-Stage
 
 ```dockerfile
-FROM golang:1.21 AS builder
+FROM golang:1.27 AS builder
 WORKDIR /build
 COPY . .
 RUN CGO_ENABLED=0 go build -o app -ldflags="-s -w" .
@@ -1076,7 +1076,7 @@ A production-ready Node.js API with multi-stage build:
 
 ```dockerfile
 # ============ BUILDER STAGE ============
-FROM node:20 AS builder
+FROM node:24 AS builder
 
 WORKDIR /build
 
@@ -1093,7 +1093,7 @@ COPY . .
 RUN npm run build
 
 # ============ PRODUCTION STAGE ============
-FROM node:20-alpine
+FROM node:24-alpine
 
 WORKDIR /app
 
@@ -1221,7 +1221,7 @@ CMD ["java", "-jar", "app.jar"]
 
 ```dockerfile
 # ============ BUILDER STAGE ============
-FROM node:20 AS builder
+FROM node:24 AS builder
 
 WORKDIR /build
 
@@ -1424,7 +1424,7 @@ Write a production Dockerfile for a Go application that:
 
 ```dockerfile
 # ============ BUILD STAGE ============
-FROM golang:1.21 AS builder
+FROM golang:1.27 AS builder
 
 WORKDIR /build
 

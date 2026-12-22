@@ -451,8 +451,8 @@ listen 443 ssl http2;
 # Monitor Nginx in real time
 watch 'ps aux | grep nginx'
 
-# Check open connections
-netstat -an | grep :80 | wc -l
+# Count established connections on port 80
+ss -Htn state established '( sport = :80 )' | wc -l
 
 # Check access logs in real time
 tail -f /var/log/nginx/access.log

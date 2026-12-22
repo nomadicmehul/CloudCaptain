@@ -24,7 +24,7 @@ Start your GCP journey with this structured learning path:
 
 | Category | Services |
 |:---------|:---------|
-| **Compute** | Compute Engine, GKE, Cloud Run, Cloud Functions |
+| **Compute** | Compute Engine, GKE, Cloud Run, Cloud Run functions (formerly Cloud Functions) |
 | **Storage** | Cloud Storage, Persistent Disk, Filestore |
 | **Databases** | Cloud SQL, Firestore, Bigtable, Spanner |
 | **Data** | BigQuery, Dataflow, Pub/Sub |
@@ -118,7 +118,7 @@ Organization
 
 ### Event-Driven Architecture
 - Pub/Sub for decoupled messaging
-- Cloud Functions for event handlers
+- Cloud Run functions for event handlers
 - Dataflow for streaming processing
 
 ## Community and Support

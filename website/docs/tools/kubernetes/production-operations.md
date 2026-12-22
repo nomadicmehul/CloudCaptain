@@ -1042,9 +1042,9 @@ Velero backs up entire Kubernetes clusters including persistent volumes.
 **Install Velero:**
 ```bash
 # Download and install
-wget https://github.com/vmware-tanzu/velero/releases/download/v1.12.0/velero-v1.12.0-linux-amd64.tar.gz
-tar -xzf velero-v1.12.0-linux-amd64.tar.gz
-sudo mv velero-v1.12.0-linux-amd64/velero /usr/local/bin/
+wget https://github.com/velero-io/velero/releases/download/v1.19.0/velero-v1.19.0-linux-amd64.tar.gz
+tar -xzf velero-v1.19.0-linux-amd64.tar.gz
+sudo mv velero-v1.19.0-linux-amd64/velero /usr/local/bin/
 
 # Create S3 credentials file (AWS)
 cat > credentials-velero <<EOF
@@ -1056,7 +1056,7 @@ EOF
 # Install Velero server
 velero install \
   --provider aws \
-  --plugins velero/velero-plugin-for-aws:v1.8.0 \
+  --plugins velero/velero-plugin-for-aws:v1.15.0 \
   --bucket velero-backups \
   --secret-file ./credentials-velero \
   --use-volume-snapshots=false
@@ -1227,9 +1227,9 @@ kubectl get nodes
 | **Managed Control Plane** | Yes | Yes | Yes |
 | **Auto-scaling Nodes** | Yes | Yes (VMSS) | Yes |
 | **Storage Integration** | EBS, EFS | Azure Disk, Files | Persistent Disk, Filestore |
-| **Container Registry** | ECR | ACR | GCR, Artifact Registry |
+| **Container Registry** | ECR | ACR | Artifact Registry (GCR was shut down in 2025) |
 | **Network Plugin** | VPC CNI | Azure CNI | GKE Network (Calico) |
-| **RBAC Integration** | IAM | Azure AD | Cloud Identity |
+| **RBAC Integration** | IAM | Microsoft Entra ID | Cloud Identity |
 | **Monitoring** | CloudWatch | Azure Monitor | Cloud Monitoring |
 | **Pricing Model** | Hourly node cost | Resource-based | Hourly node cost |
 | **Multi-region** | EC2 across regions | Available Zones | Multi-region clusters |

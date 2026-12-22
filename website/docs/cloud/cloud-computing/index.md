@@ -39,7 +39,7 @@ Navigate through cloud computing topics in a structured way:
 - **IaaS:** Control & flexibility (AWS EC2, Azure VMs)
 - **PaaS:** Developer-focused (Heroku, Google App Engine)
 - **SaaS:** Ready-to-use (Salesforce, Microsoft 365)
-- **FaaS:** Serverless (AWS Lambda, Cloud Functions)
+- **FaaS:** Serverless (AWS Lambda, Cloud Run functions, formerly Cloud Functions)
 
 ### Deployment Models
 - **Public:** Shared infrastructure, lowest cost, most scalability

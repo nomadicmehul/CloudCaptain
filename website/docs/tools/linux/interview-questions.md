@@ -21,7 +21,7 @@ A kernel is the core component that manages hardware resources (CPU, memory, I/O
 
 ### 3. Name some popular Linux distributions.
 
-Popular distributions include Ubuntu (user-friendly, based on Debian), CentOS/RHEL (enterprise, rpm-based), Fedora (cutting-edge, rpm-based), Debian (stable, deb-based), Arch (minimalist, rolling release), and Alpine (lightweight, container-focused). Each has different package managers, release cycles, and target audiences.
+Popular distributions include Ubuntu (user-friendly, based on Debian), RHEL and its rebuilds Rocky Linux and AlmaLinux (enterprise, rpm-based; CentOS Stream is the upstream for RHEL), Fedora (cutting-edge, rpm-based), Debian (stable, deb-based), Arch (minimalist, rolling release), and Alpine (lightweight, container-focused). Each has different package managers, release cycles, and target audiences.
 
 ### 4. Explain the Linux filesystem hierarchy.
 
@@ -57,7 +57,7 @@ The root user (UID 0) is the superuser with unlimited privileges on a Linux syst
 
 ### 12. What are package managers and name a few examples.
 
-Package managers automate software installation, updates, and removal. They resolve dependencies and maintain a database of installed packages. Examples include apt/aptitude (Debian/Ubuntu), yum/dnf (RHEL/CentOS/Fedora), pacman (Arch), apk (Alpine), and zypper (openSUSE). Each uses different commands and package formats.
+Package managers automate software installation, updates, and removal. They resolve dependencies and maintain a database of installed packages. Examples include apt/aptitude (Debian/Ubuntu), dnf (RHEL/Rocky Linux/AlmaLinux/Fedora; `yum` is an alias on RHEL 8+), pacman (Arch), apk (Alpine), and zypper (openSUSE). Each uses different commands and package formats.
 
 ### 13. What is a shell and what is the default Linux shell?
 
@@ -197,7 +197,7 @@ Key parameters: vm.swappiness (0-100, default 60; lower reduces swap use), vm.di
 
 ### 46. How would you approach debugging Linux performance issues?
 
-Use the performance analysis workflow: top/htop (CPU and memory), iostat -x 1 5 (disk I/O patterns), netstat/ss (network connections), vmstat 1 5 (context switches and paging), strace -p PID (system calls), perf top (CPU profiling), journalctl (system logs), dmesg (kernel messages). Profile sequentially: identify bottleneck (CPU, disk, network, memory), drill down with appropriate tools, measure before/after changes. Use monitoring tools like Prometheus or Grafana for trends.
+Use the performance analysis workflow: top/htop (CPU and memory), iostat -x 1 5 (disk I/O patterns), ss (network connections; replaces legacy netstat), vmstat 1 5 (context switches and paging), strace -p PID (system calls), perf top (CPU profiling), journalctl (system logs), dmesg (kernel messages). Profile sequentially: identify bottleneck (CPU, disk, network, memory), drill down with appropriate tools, measure before/after changes. Use monitoring tools like Prometheus or Grafana for trends.
 
 ### 47. Explain RAID levels (0, 1, 5, 6, 10).
 

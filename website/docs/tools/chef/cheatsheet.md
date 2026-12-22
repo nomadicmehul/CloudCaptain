@@ -674,7 +674,7 @@ provisioner:
 
 platforms:
   - name: ubuntu-24.04
-  - name: centos-8
+  - name: almalinux-9
 
 suites:
   - name: default

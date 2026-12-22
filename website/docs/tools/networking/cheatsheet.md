@@ -11,79 +11,65 @@ Quick reference for essential networking commands and protocols.
 
 ## Network Status and Information
 
-### netstat — Network Statistics
+:::tip Use `ss` and `ip` first
+`ss` and `ip` (from the `iproute2` package) are the standard tools on every current Linux distribution. `netstat`, `ifconfig`, `route` and `arp` come from the legacy **net-tools** package, which is deprecated and often not installed by default (for example on RHEL / Rocky Linux / AlmaLinux minimal installs and recent Debian and Ubuntu images). They are kept at the end of this section for older systems.
+:::
+
+### ss — Socket Statistics
 
 ```bash
-# Show all listening ports and connections
-netstat -a
+# List listening TCP and UDP ports with owning process (numeric; sudo shows all processes)
+sudo ss -tulpn
 
-# Show listening ports only
-netstat -l
-
-# Show TCP connections
-netstat -t
-
-# Show UDP connections
-netstat -u
-
-# Show processes using connections (requires root)
-netstat -p
-
-# Show numeric IP addresses (no DNS lookup)
-netstat -n
-
-# Show network interface statistics
-netstat -i
-
-# Show routing table
-netstat -r
-
-# Show TCP/UDP statistics
-netstat -s
-
-# Continuous monitoring, update every 2 seconds
-netstat 2
-
-# Show listening ports with process info
-netstat -tlnp | grep LISTEN
-```
-
-### ss — Socket Statistics (Modern Replacement)
-
-```bash
 # List all listening TCP ports
 ss -tlnp
 
 # List all listening UDP ports
 ss -ulnp
 
-# Show all connections (TCP/UDP)
+# Show all sockets (listening and non-listening)
 ss -a
 
-# List established connections
+# List established TCP connections with process info
 ss -tp
 
 # Show socket summary statistics
 ss -s
 
-# Show memory statistics
-ss -tempoZ
+# Show TCP sockets with socket memory usage
+ss -tm
+
+# Show extended info, timers and process for TCP sockets
+ss -tepo
 
 # Filter by state
 ss state established
+
+# Who is using port 443?
+ss -tnp '( sport = :443 or dport = :443 )'
 
 # Show IPv6 sockets
 ss -6
 ```
 
-### ip — IP Configuration (Modern Linux)
+### ip — IP Configuration
 
 ```bash
+# Brief, one-line-per-interface view of addresses
+ip -br a
+
 # Show all interfaces and addresses
 ip addr show
 
 # Show specific interface
 ip addr show eth0
+
+# Bring interface up / down
+sudo ip link set eth0 up
+sudo ip link set eth0 down
+
+# Set MTU
+sudo ip link set eth0 mtu 1500
 
 # Add IP address to interface
 sudo ip addr add 192.168.1.100/24 dev eth0
@@ -92,7 +78,10 @@ sudo ip addr add 192.168.1.100/24 dev eth0
 sudo ip addr del 192.168.1.100/24 dev eth0
 
 # Show routing table
-ip route show
+ip route
+
+# Show which route/interface is used to reach a host
+ip route get 8.8.8.8
 
 # Add default route
 sudo ip route add default via 192.168.1.1
@@ -100,7 +89,7 @@ sudo ip route add default via 192.168.1.1
 # Add static route
 sudo ip route add 10.0.0.0/8 via 192.168.1.254
 
-# Show ARP table
+# Show ARP/neighbour table
 ip neigh show
 
 # Add static ARP entry
@@ -110,29 +99,36 @@ sudo ip neigh add 192.168.1.50 lladdr aa:bb:cc:dd:ee:ff dev eth0
 ip -s link show
 ```
 
-### ifconfig — Interface Configuration (Legacy)
+Changes made with `ip` are not persistent. To make them survive a reboot, use NetworkManager (`nmcli`) on RHEL / Rocky Linux / AlmaLinux / Fedora, or netplan on Ubuntu (see [Linux Networking](/docs/tools/linux/networking)).
+
+### netstat and ifconfig — Legacy (net-tools)
+
+These commands come from the deprecated net-tools package and may not be installed. If an older script needs them, install the package (`sudo dnf install net-tools` or `sudo apt install net-tools`), but prefer the `ss`/`ip` equivalents:
+
+| Legacy (net-tools) | Modern (iproute2) | Purpose |
+|--------------------|-------------------|---------|
+| `netstat -tulpn` | `ss -tulpn` | Listening TCP/UDP ports with process |
+| `netstat -an` | `ss -an` | All sockets, numeric |
+| `netstat -s` | `nstat -az` (counters) / `ss -s` (summary) | Protocol statistics |
+| `netstat -i` | `ip -s link` | Interface statistics |
+| `netstat -r` / `route -n` | `ip route` | Routing table |
+| `ifconfig -a` | `ip a` / `ip -br a` | Interfaces and addresses |
+| `ifconfig eth0 up` | `ip link set eth0 up` | Bring interface up |
+| `ifconfig eth0 192.168.1.100 netmask 255.255.255.0` | `ip addr add 192.168.1.100/24 dev eth0` | Set IP address |
+| `ifconfig eth0 mtu 1500` | `ip link set eth0 mtu 1500` | Set MTU |
+| `arp -n` | `ip neigh` | ARP/neighbour table |
 
 ```bash
-# Show all interfaces
-ifconfig -a
+# netstat (legacy)
+netstat -a          # All listening ports and connections
+netstat -tlnp       # Listening TCP ports with process (run as root)
+netstat -s          # Per-protocol statistics
+netstat -c          # Continuous output, refreshes every second
 
-# Show specific interface
-ifconfig eth0
-
-# Bring interface up
-sudo ifconfig eth0 up
-
-# Bring interface down
-sudo ifconfig eth0 down
-
-# Set IP address
-sudo ifconfig eth0 192.168.1.100 netmask 255.255.255.0
-
-# Set MTU (Maximum Transmission Unit)
-sudo ifconfig eth0 mtu 1500
-
-# Bring up interface with IP
-sudo ifconfig eth0 192.168.1.100 netmask 255.255.255.0 up
+# ifconfig (legacy)
+ifconfig -a                                                  # All interfaces
+ifconfig eth0                                                # Specific interface
+sudo ifconfig eth0 192.168.1.100 netmask 255.255.255.0 up    # Set IP and bring up
 ```
 
 ## Connectivity Testing
@@ -828,7 +824,7 @@ tshark -i eth0 -Y http
 ## Summary
 
 Master these commands for network troubleshooting:
-- **netstat/ss** — Connection and port information
+- **ss** (and legacy `netstat`) — Connection and port information
 - **ping/traceroute** — Connectivity testing
 - **dig** — DNS resolution
 - **tcpdump** — Packet capture

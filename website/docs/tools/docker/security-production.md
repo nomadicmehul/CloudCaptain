@@ -165,7 +165,7 @@ Reduce final image size and exclude build tools:
 
 ```dockerfile
 # Build stage
-FROM golang:1.21 AS builder
+FROM golang:1.27 AS builder
 WORKDIR /src
 COPY . .
 RUN go build -o app .
@@ -610,7 +610,7 @@ Containers should output logs to standard streams for Docker to capture:
 
 ```dockerfile
 # Node.js application
-FROM node:20-alpine
+FROM node:24-alpine
 WORKDIR /app
 COPY . .
 RUN npm install
@@ -784,7 +784,7 @@ Protect proprietary images using private registries:
 | **Harbor** | Self-hosted | Vulnerability scanning, RBAC, image signing |
 | **ECR** | AWS | Integrated with IAM, lifecycle policies |
 | **ACR** | Azure | RBAC, webhook integration, image security |
-| **GCR** | Google Cloud | Integration with Cloud Build, Cloud Run |
+| **Artifact Registry** | Google Cloud | Integration with Cloud Build, Cloud Run; replaced Container Registry (GCR), shut down in 2025 |
 | **Quay** | Red Hat/Self-hosted | Security scanning, RBAC, CDN |
 
 **Image Retention Policies:**
@@ -880,7 +880,7 @@ Define how Docker determines if container is healthy:
 
 ```dockerfile
 # Basic health check
-FROM node:20-alpine
+FROM node:24-alpine
 WORKDIR /app
 COPY . .
 RUN npm install
@@ -1150,7 +1150,7 @@ Select a production container and perform a comprehensive security audit:
 
 6. Check open ports
    ```bash
-   docker exec myapp netstat -tlnp
+   docker exec myapp ss -tlnp
    ```
 
 Document findings and create remediation plan.
@@ -1193,7 +1193,7 @@ Build a hardened Node.js application image:
 
 ```dockerfile
 # Reference template
-FROM node:20-alpine AS builder
+FROM node:24-alpine AS builder
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci --only=production

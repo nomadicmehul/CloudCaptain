@@ -842,7 +842,7 @@ Comprehensive table of 50+ AWS services with categories and descriptions.
 | **Networking** | NLB | Network load balancer for extreme performance and low latency |
 | **Networking** | VPN | Virtual private network connecting on-premises networks to AWS |
 | **Networking** | Direct Connect | Dedicated network connection from your datacenter to AWS |
-| **Networking** | AppMesh | Service mesh for microservices communication and traffic management |
+| **Networking** | App Mesh | Service mesh for ECS and EKS (retired 30 September 2026; use ECS Service Connect or VPC Lattice) |
 | **Security** | IAM | Identity and access management for users, groups, roles, and policies |
 | **Security** | Cognito | Authentication and authorization service for web and mobile apps |
 | **Security** | Secrets Manager | Service for storing and rotating secrets like passwords and API keys |
@@ -857,12 +857,12 @@ Comprehensive table of 50+ AWS services with categories and descriptions.
 | **Management** | CloudTrail | Audit logging service tracking API calls and resource changes |
 | **Management** | Config | Configuration management service auditing resource compliance |
 | **Management** | Systems Manager | Operations service for patching, automation, and compliance |
-| **Management** | OpsWorks | Automation with Chef and Puppet for infrastructure management |
+| **Management** | OpsWorks | Chef and Puppet automation (retired May 2024; use Systems Manager State Manager and Automation) |
 | **Developer Tools** | CodeCommit | Managed Git repository service (open to new customers again since November 2025, after a pause from July 2024; CodeConnections links GitHub/GitLab/Bitbucket) |
 | **Developer Tools** | CodeBuild | Fully managed build service for compiling and testing code |
 | **Developer Tools** | CodeDeploy | Service for automating application deployments to instances |
 | **Developer Tools** | CodePipeline | CI/CD service orchestrating build, test, and deployment stages |
-| **Developer Tools** | CodeStar | Unified interface for developing, building, and deploying apps |
+| **Developer Tools** | CodeStar | Project templates over the Code* services (retired July 2024; define pipelines in CloudFormation or CDK) |
 | **Analytics** | Athena | Query service for analyzing data in S3 using standard SQL |
 | **Analytics** | EMR | Managed Hadoop cluster service for processing big data |
 | **Analytics** | Kinesis | Service for real-time streaming data ingestion and processing |

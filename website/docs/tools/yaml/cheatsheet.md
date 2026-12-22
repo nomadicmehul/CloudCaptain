@@ -364,7 +364,7 @@ services:
       REDIS_URL: redis://redis:6379
 
   db:
-    image: postgres:13
+    image: postgres:17
     environment:
       POSTGRES_USER: user
       POSTGRES_PASSWORD: password
@@ -378,7 +378,7 @@ services:
       retries: 5
 
   redis:
-    image: redis:6-alpine
+    image: redis:8-alpine
     expose:
       - "6379"
 

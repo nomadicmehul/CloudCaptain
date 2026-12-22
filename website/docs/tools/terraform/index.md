@@ -15,6 +15,7 @@ Build, change, and version infrastructure safely and efficiently with HashiCorp 
 |:------|:------------|
 | [Terraform Fundamentals](/docs/tools/terraform/fundamentals) | HCL syntax, providers, resources, variables, state, data sources, exercises |
 | [Advanced Terraform](/docs/tools/terraform/advanced) | Modules, workspaces, remote state, Terragrunt, CI/CD, import, best practices |
+| [Modern Features](/docs/tools/terraform/modern-features) | `moved`/`removed`/`import` blocks, `check` blocks, `terraform test`, ephemeral values |
 | [Command Cheat Sheet](/docs/tools/terraform/cheatsheet) | 100+ CLI commands, HCL patterns, state operations, backend configuration |
 | [Exam Prep](/docs/tools/terraform/exam-prep) | HashiCorp Terraform Associate (003) — domains, practice questions, study plan |
 | [Interview Questions](/docs/tools/terraform/interview-questions) | 40+ questions from beginner to advanced with detailed answers |
@@ -34,9 +35,12 @@ Build, change, and version infrastructure safely and efficiently with HashiCorp 
 
 1. [Start with fundamentals](/docs/tools/terraform/fundamentals) — HCL syntax, providers, resources, variables, state
 2. [Move to advanced patterns](/docs/tools/terraform/advanced) — modules, workspaces, remote backends, CI/CD
-3. [Keep the cheat sheet handy](/docs/tools/terraform/cheatsheet) — 100+ commands at your fingertips
-4. [Prepare for certification](/docs/tools/terraform/exam-prep) — HashiCorp Associate exam domains and practice
-5. [Practice interview questions](/docs/tools/terraform/interview-questions) — 40+ Q&A with detailed explanations
+3. [Learn the modern features](/docs/tools/terraform/modern-features) — refactoring, config-driven import, checks, tests, ephemeral values
+4. [Keep the cheat sheet handy](/docs/tools/terraform/cheatsheet) — 100+ commands at your fingertips
+5. [Prepare for certification](/docs/tools/terraform/exam-prep) — HashiCorp Associate exam domains and practice
+6. [Practice interview questions](/docs/tools/terraform/interview-questions) — 40+ Q&A with detailed explanations
+
+Hands-on lessons in the [/learn curriculum](/learn): [Plan and Apply](/learn/iac/state-reconciler), [Modules & Variables](/learn/iac/modules-variables) and [Drift Detection](/learn/iac/drift-detection).
 
 ## Quick Start
 
@@ -44,7 +48,7 @@ Build, change, and version infrastructure safely and efficiently with HashiCorp 
 # main.tf — Example AWS EC2 instance
 terraform {
   required_providers {
-    aws = { source = "hashicorp/aws", version = "~> 5.0" }
+    aws = { source = "hashicorp/aws", version = "~> 6.0" } # check the Registry for the current major
   }
 }
 

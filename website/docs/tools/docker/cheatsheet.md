@@ -247,7 +247,7 @@ Complete reference for Docker CLI commands. Organized by category for easy looku
 
 | Instruction | Purpose | Example |
 |---|---|---|
-| `FROM` | Base image | `FROM ubuntu:20.04` |
+| `FROM` | Base image | `FROM ubuntu:24.04` |
 | `RUN` | Execute command in layer | `RUN apt-get update && apt-get install -y curl` |
 | `CMD` | Default command when container starts | `CMD ["python", "app.py"]` |
 | `ENTRYPOINT` | Configure container as executable | `ENTRYPOINT ["node"]` |

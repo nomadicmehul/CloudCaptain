@@ -20,7 +20,8 @@
   "reference": [
     "/docs/tools/terraform/advanced",
     "/docs/tools/terraform/fundamentals",
-    "/docs/tools/terraform/cheatsheet"
+    "/docs/tools/terraform/cheatsheet",
+    "/docs/tools/terraform/modern-features"
   ],
   "outputs": [
     "skill-module-design-review.md",

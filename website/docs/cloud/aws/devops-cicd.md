@@ -787,7 +787,7 @@ terraform {
   required_providers {
     aws = {
       source  = "hashicorp/aws"
-      version = "~> 5.0"
+      version = "~> 6.0"
     }
   }
 
@@ -859,13 +859,13 @@ variable "instance_type" {
 }
 
 # main.tf
-data "aws_ami" "amazon_linux_2" {
+data "aws_ami" "al2023" {
   most_recent = true
   owners      = ["amazon"]
 
   filter {
     name   = "name"
-    values = ["amzn2-ami-hvm-*-x86_64-gp2"]
+    values = ["al2023-ami-2023.*-x86_64"]
   }
 }
 
@@ -946,7 +946,7 @@ resource "aws_security_group" "web" {
 }
 
 resource "aws_instance" "web" {
-  ami                    = data.aws_ami.amazon_linux_2.id
+  ami                    = data.aws_ami.al2023.id
   instance_type          = var.instance_type
   subnet_id              = aws_subnet.public.id
   vpc_security_group_ids = [aws_security_group.web.id]
@@ -1227,9 +1227,9 @@ AWS Fargate is a serverless compute engine for containers that eliminates the ne
 **Launch EC2 Instance for Jenkins:**
 
 ```bash
-# Launch t3.medium instance with Amazon Linux 2
+# Launch t3.medium instance with Amazon Linux 2023 (latest AMI via SSM)
 aws ec2 run-instances \
-  --image-id ami-0c55b159cbfafe1f0 \
+  --image-id resolve:ssm:/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64 \
   --instance-type t3.medium \
   --key-name my-key \
   --security-groups jenkins-sg
@@ -1240,7 +1240,7 @@ aws ec2 run-instances \
 ```bash
 #!/bin/bash
 yum update -y
-yum install -y java-11-openjdk java-11-openjdk-devel
+yum install -y fontconfig java-21-amazon-corretto
 wget -O /etc/yum.repos.d/jenkins.repo https://pkg.jenkins.io/redhat-stable/jenkins.repo
 rpm --import https://pkg.jenkins.io/redhat-stable/jenkins.io-2023.key
 yum install -y jenkins

@@ -38,7 +38,7 @@
   {
     "id": "gcr",
     "term": "Google Container Registry (gcr.io)",
-    "pattern": "gcr\\.io/(?!cloud-builders|distroless|cadvisor|etcd-development)",
+    "pattern": "gcr\\.io/(?!cloud-builders|distroless|cadvisor|etcd-development)|Google Container Registry|\\bGCR\\b(?!\\.io)",
     "status": "shut down",
     "date": "2025-03-18",
     "replacement": "Artifact Registry (REGION-docker.pkg.dev)",
@@ -88,5 +88,77 @@
     "date": "2025-01-30",
     "replacement": "actions/upload-artifact@v4 or newer",
     "link": "https://github.blog/changelog/2024-04-16-deprecation-notice-v3-of-the-artifact-actions/"
+  },
+  {
+    "id": "aws-opsworks",
+    "term": "AWS OpsWorks",
+    "pattern": "\\bOpsWorks\\b",
+    "status": "retired",
+    "date": "2024-05-26",
+    "replacement": "AWS Systems Manager (State Manager, Automation) or Chef/Puppet/Ansible run outside AWS",
+    "link": "https://aws.amazon.com/blogs/mt/seamlessly-off-board-from-aws-opsworks-stacks-by-detaching-resources/"
+  },
+  {
+    "id": "aws-codestar",
+    "term": "AWS CodeStar",
+    "pattern": "\\bCodeStar\\b(?!\\s+(Connections|Notifications))",
+    "status": "retired",
+    "date": "2024-07-31",
+    "replacement": "CodePipeline, CodeBuild and CodeDeploy defined in CloudFormation or CDK; CodeStar Connections is now AWS CodeConnections",
+    "link": "https://web.archive.org/web/20240819033348/https://aws.amazon.com/codestar/"
+  },
+  {
+    "id": "aws-qldb",
+    "term": "Amazon QLDB (Quantum Ledger Database)",
+    "pattern": "\\bQLDB\\b|Quantum Ledger Database",
+    "status": "retired",
+    "date": "2025-07-31",
+    "replacement": "Amazon Aurora PostgreSQL with audit tables, or a ledger table in Azure SQL / Microsoft SQL Server",
+    "link": "https://web.archive.org/web/20251206011553/https://aws.amazon.com/blogs/database/migrate-an-amazon-qldb-ledger-to-amazon-aurora-postgresql/"
+  },
+  {
+    "id": "aws-app-mesh",
+    "term": "AWS App Mesh",
+    "pattern": "\\bApp ?Mesh\\b",
+    "status": "retired",
+    "date": "2026-09-30",
+    "replacement": "Amazon ECS Service Connect on ECS; Amazon VPC Lattice or Istio on EKS",
+    "link": "https://aws.amazon.com/blogs/containers/migrating-from-aws-app-mesh-to-amazon-ecs-service-connect/"
+  },
+  {
+    "id": "azure-log-analytics-agent",
+    "term": "Azure Log Analytics agent (MMA/OMS)",
+    "pattern": "Log Analytics agents?\\b|Microsoft Monitoring Agent|\\bMMA\\b|\\bOMS agent",
+    "status": "retired",
+    "date": "2024-08-31",
+    "replacement": "Azure Monitor Agent (AMA) with data collection rules",
+    "link": "https://learn.microsoft.com/en-us/azure/azure-monitor/agents/azure-monitor-agent-migration"
+  },
+  {
+    "id": "azure-ad",
+    "term": "Azure AD (Azure Active Directory)",
+    "pattern": "Azure AD\\b(?! B2C)|Azure Active Directory(?! B2C)",
+    "status": "renamed",
+    "date": "2023-07-11",
+    "replacement": "Microsoft Entra ID (same service, APIs and sign-in URLs; Azure AD B2C kept its name)",
+    "link": "https://learn.microsoft.com/en-us/entra/fundamentals/new-name"
+  },
+  {
+    "id": "gcp-cloud-functions",
+    "term": "Google Cloud Functions",
+    "pattern": "(?<!Run )\\bCloud Functions?\\b(?! for Firebase)",
+    "status": "renamed",
+    "date": "2024-08-21",
+    "replacement": "Cloud Run functions (same service; gcloud functions commands still work)",
+    "link": "https://cloud.google.com/functions/docs/release-notes"
+  },
+  {
+    "id": "anthos-service-mesh",
+    "term": "Anthos Service Mesh and Traffic Director",
+    "pattern": "Anthos Service Mesh|Traffic Director",
+    "status": "renamed",
+    "date": "2024-04-11",
+    "replacement": "Cloud Service Mesh",
+    "link": "https://cloud.google.com/blog/products/networking/introducing-cloud-service-mesh"
   }
 ]

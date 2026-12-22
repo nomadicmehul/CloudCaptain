@@ -8,15 +8,15 @@ sidebar_position: 2
 
 Security and identity are foundational pillars of any cloud architecture. Azure provides comprehensive tools and services for securing your resources, managing identities, and controlling access.
 
-## Azure Active Directory / Entra ID
+## Microsoft Entra ID (formerly Azure AD)
 
-Azure Entra ID (formerly Azure AD) is Microsoft's cloud identity and access management service.
+Microsoft Entra ID (renamed from Azure Active Directory in July 2023) is Microsoft's cloud identity and access management service.
 
 ### Users and Groups
 
 **Users**: Individual accounts with credentials for accessing Azure and applications.
 - Cloud-only accounts: Created directly in Entra ID
-- Synchronized accounts: Synced from on-premises Active Directory via Azure AD Connect
+- Synchronized accounts: Synced from on-premises Active Directory via Microsoft Entra Connect (formerly Azure AD Connect)
 - Guest accounts: External users with limited access
 
 **Groups**: Collections of users for simplified access management.
@@ -255,7 +255,7 @@ Azure Sentinel is a cloud-native Security Information and Event Management (SIEM
 
 **Data Sources**:
 - Azure services (VMs, App Service, SQL, Storage, etc.)
-- On-premises systems via Log Analytics agents
+- On-premises and other-cloud servers via the Azure Monitor Agent on Azure Arc-enabled servers (the Log Analytics agent, MMA/OMS, was retired on 31 August 2024)
 - Third-party solutions (AWS, Google Cloud, Okta, etc.)
 - Syslog and CEF formats
 

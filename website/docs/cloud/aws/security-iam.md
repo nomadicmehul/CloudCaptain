@@ -248,7 +248,7 @@ aws ec2 run-instances \
 ### Identity Federation
 
 #### SAML 2.0 Federation
-Integrate with corporate identity providers (Okta, AD, Azure AD):
+Integrate with corporate identity providers (Okta, AD, Microsoft Entra ID):
 
 ```json
 {

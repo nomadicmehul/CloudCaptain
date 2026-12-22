@@ -155,22 +155,22 @@ Run single tasks without playbooks.
 
 ```bash
 # Ping hosts
-ansible all -i inventory.ini -m ping
+ansible all -i inventory.ini -m ansible.builtin.ping
 
 # Run shell command
-ansible webservers -i inventory.ini -m shell -a "uptime"
+ansible webservers -i inventory.ini -m ansible.builtin.shell -a "uptime"
 
 # Copy file
-ansible all -i inventory.ini -m copy -a "src=/local/path dest=/remote/path"
+ansible all -i inventory.ini -m ansible.builtin.copy -a "src=/local/path dest=/remote/path"
 
 # Install package
-ansible databases -i inventory.ini -m apt -a "name=postgresql state=present"
+ansible databases -i inventory.ini -m ansible.builtin.apt -a "name=postgresql state=present"
 
 # Restart service
-ansible webservers -i inventory.ini -m service -a "name=nginx state=restarted"
+ansible webservers -i inventory.ini -m ansible.builtin.service -a "name=nginx state=restarted"
 
 # Gather facts
-ansible all -i inventory.ini -m setup
+ansible all -i inventory.ini -m ansible.builtin.setup
 ```
 
 ## Playbooks
@@ -190,18 +190,18 @@ Playbooks are YAML files defining a series of plays and tasks.
 
   tasks:
     - name: Update system packages
-      apt:
+      ansible.builtin.apt:
         update_cache: yes
       become: yes
 
     - name: Install nginx
-      apt:
+      ansible.builtin.apt:
         name: nginx
         state: present
       become: yes
 
     - name: Start nginx service
-      service:
+      ansible.builtin.service:
         name: nginx
         state: started
         enabled: yes
@@ -259,21 +259,38 @@ roles/
 
 ## Modules
 
-Modules are the units of work in Ansible. Some common ones:
+Modules are the units of work in Ansible. Some common ones, listed by their fully qualified collection name (FQCN):
 
 | Module | Purpose | Example |
 |--------|---------|---------|
-| `apt` / `yum` | Package management | Install, update packages |
-| `copy` | Copy files | Local to remote |
-| `file` | File/directory operations | Create, delete, permissions |
-| `template` | Deploy Jinja2 templates | Config files with variables |
-| `service` | Manage services | Start, stop, restart |
-| `user` | User management | Create, modify users |
-| `command` / `shell` | Execute commands | Run shell commands |
-| `lineinfile` | Modify files | Edit specific lines |
-| `git` | Git operations | Clone, pull repositories |
-| `docker_container` | Docker management | Run containers |
-| `debug` | Output debugging info | Print variables |
+| `ansible.builtin.apt` / `ansible.builtin.dnf` | Package management | Install, update packages |
+| `ansible.builtin.copy` | Copy files | Local to remote |
+| `ansible.builtin.file` | File/directory operations | Create, delete, permissions |
+| `ansible.builtin.template` | Deploy Jinja2 templates | Config files with variables |
+| `ansible.builtin.service` | Manage services | Start, stop, restart |
+| `ansible.builtin.user` | User management | Create, modify users |
+| `ansible.builtin.command` / `ansible.builtin.shell` | Execute commands | Run shell commands |
+| `ansible.builtin.lineinfile` | Modify files | Edit specific lines |
+| `ansible.builtin.git` | Git operations | Clone, pull repositories |
+| `community.docker.docker_container` | Docker management | Run containers |
+| `ansible.builtin.debug` | Output debugging info | Print variables |
+
+### Fully Qualified Collection Names (FQCN)
+
+Since Ansible 2.10, modules ship in **collections**. A fully qualified collection name (FQCN) names a module as `namespace.collection.module`, for example `ansible.builtin.copy` or `community.general.archive`.
+
+- `ansible.builtin` holds the modules bundled with `ansible-core`, such as `copy`, `file`, `apt`, `dnf`, `service` and `command`.
+- Everything else lives in a separate collection: `community.general`, `ansible.posix` (`selinux`, `firewalld`, `mount`, `authorized_key`, `sysctl`), `community.docker`, `ansible.windows` and so on. The `ansible` community package bundles many of them; with `ansible-core` alone, install them with `ansible-galaxy collection install`.
+- Short names such as `copy:` still run, but Ansible has to resolve them through its search path, so the same short name can pick up a different module when another collection is in play. ansible-lint's `fqcn` rule reports every short name, so use FQCNs in playbooks and roles.
+
+```bash
+# Install the collections your playbooks use
+ansible-galaxy collection install community.general ansible.posix
+
+# List installed collections and read a module's docs by FQCN
+ansible-galaxy collection list
+ansible-doc ansible.builtin.copy
+```
 
 ### Module Example
 
@@ -281,14 +298,14 @@ Modules are the units of work in Ansible. Some common ones:
 - name: Configure system
   tasks:
     - name: Create application user
-      user:
+      ansible.builtin.user:
         name: appuser
         state: present
         shell: /bin/bash
         home: /home/appuser
 
     - name: Set file permissions
-      file:
+      ansible.builtin.file:
         path: /var/www/app
         owner: appuser
         group: appuser
@@ -307,13 +324,13 @@ Handlers execute tasks only when notified by other tasks (event-driven).
 
   tasks:
     - name: Copy nginx config
-      copy:
+      ansible.builtin.copy:
         src: nginx.conf
         dest: /etc/nginx/nginx.conf
       notify: restart nginx
 
     - name: Update app config
-      template:
+      ansible.builtin.template:
         src: app.conf.j2
         dest: /etc/app/config.conf
       notify:
@@ -322,17 +339,17 @@ Handlers execute tasks only when notified by other tasks (event-driven).
 
   handlers:
     - name: restart nginx
-      service:
+      ansible.builtin.service:
         name: nginx
         state: restarted
 
     - name: restart app
-      service:
+      ansible.builtin.service:
         name: myapp
         state: restarted
 
     - name: send notification
-      debug:
+      ansible.builtin.debug:
         msg: "Application configuration updated"
 ```
 
@@ -360,11 +377,11 @@ Variables store dynamic values used throughout playbooks.
 
   tasks:
     - name: Display variables
-      debug:
+      ansible.builtin.debug:
         msg: "Server port is {{ config.port }}"
 
     - name: Loop through list
-      debug:
+      ansible.builtin.debug:
         msg: "Server: {{ item }}"
       loop: "{{ web_servers }}"
 ```
@@ -388,7 +405,7 @@ Facts are system information gathered automatically:
 ```yaml
 tasks:
   - name: Display system information
-    debug:
+    ansible.builtin.debug:
       msg: |
         OS: {{ ansible_os_family }}
         Distribution: {{ ansible_distribution }}
@@ -425,7 +442,7 @@ server {
 
 ```yaml
 - name: Deploy application config
-  template:
+  ansible.builtin.template:
     src: config.j2
     dest: /etc/nginx/sites-available/app.conf
   vars:
@@ -445,25 +462,25 @@ Execute tasks based on conditions.
 ```yaml
 tasks:
   - name: Install nginx (Debian)
-    apt:
+    ansible.builtin.apt:
       name: nginx
       state: present
     when: ansible_os_family == "Debian"
 
   - name: Install nginx (RedHat)
-    yum:
+    ansible.builtin.dnf:
       name: nginx
       state: present
     when: ansible_os_family == "RedHat"
 
   - name: Create directory if not exists
-    file:
+    ansible.builtin.file:
       path: /var/myapp
       state: directory
     when: not ansible_check_mode
 
   - name: Configure based on host group
-    set_fact:
+    ansible.builtin.set_fact:
       app_env: production
     when: inventory_hostname in groups['prod']
 ```
@@ -475,7 +492,7 @@ Iterate over lists or dictionaries.
 ```yaml
 tasks:
   - name: Install multiple packages
-    apt:
+    ansible.builtin.apt:
       name: "{{ item }}"
       state: present
     loop:
@@ -484,7 +501,7 @@ tasks:
       - curl
 
   - name: Create multiple users
-    user:
+    ansible.builtin.user:
       name: "{{ item.name }}"
       groups: "{{ item.groups }}"
       shell: /bin/bash
@@ -493,7 +510,7 @@ tasks:
       - { name: user2, groups: sudo }
 
   - name: Configure services
-    service:
+    ansible.builtin.service:
       name: "{{ item }}"
       state: started
       enabled: yes
@@ -570,8 +587,8 @@ localhost ansible_connection=local
 EOF
 
 # Run ad-hoc commands
-ansible local -i inventory.ini -m ping
-ansible local -i inventory.ini -m setup -a "filter=ansible_os_family"
+ansible local -i inventory.ini -m ansible.builtin.ping
+ansible local -i inventory.ini -m ansible.builtin.setup -a "filter=ansible_os_family"
 ```
 
 ### Exercise 2: Write a Simple Playbook
@@ -586,26 +603,26 @@ Create a playbook to install and configure Nginx:
 
   tasks:
     - name: Update package cache
-      apt:
+      ansible.builtin.apt:
         update_cache: yes
 
     - name: Install Nginx
-      apt:
+      ansible.builtin.apt:
         name: nginx
         state: present
 
     - name: Start Nginx
-      service:
+      ansible.builtin.service:
         name: nginx
         state: started
         enabled: yes
 
     - name: Verify Nginx is running
-      shell: systemctl status nginx
+      ansible.builtin.shell: systemctl status nginx
       register: nginx_status
 
     - name: Display status
-      debug:
+      ansible.builtin.debug:
         var: nginx_status.stdout_lines
 ```
 
@@ -624,12 +641,12 @@ Create a playbook with dynamic configuration:
 
   tasks:
     - name: Create application user
-      user:
+      ansible.builtin.user:
         name: "{{ app_user }}"
         state: present
 
     - name: Create app directory
-      file:
+      ansible.builtin.file:
         path: "/opt/{{ app_name }}"
         owner: "{{ app_user }}"
         state: directory
@@ -645,11 +662,11 @@ ansible-galaxy role init webserver
 # In roles/webserver/tasks/main.yml
 ---
 - name: Update package cache
-  apt:
+  ansible.builtin.apt:
     update_cache: yes
 
 - name: Install packages
-  apt:
+  ansible.builtin.apt:
     name: "{{ item }}"
     state: present
   loop:
@@ -668,12 +685,12 @@ Create a playbook with event-driven actions:
 
   tasks:
     - name: Check if config exists
-      stat:
+      ansible.builtin.stat:
         path: /etc/myapp/config.yml
       register: config_stat
 
     - name: Deploy config if missing
-      copy:
+      ansible.builtin.copy:
         src: config.yml
         dest: /etc/myapp/config.yml
       notify: restart app
@@ -681,7 +698,7 @@ Create a playbook with event-driven actions:
 
   handlers:
     - name: restart app
-      service:
+      ansible.builtin.service:
         name: myapp
         state: restarted
 ```

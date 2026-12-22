@@ -135,7 +135,7 @@ terraform {
   required_providers {
     aws = {
       source  = "hashicorp/aws"
-      version = "~> 5.0"
+      version = "~> 6.0"
     }
   }
 }
@@ -256,7 +256,7 @@ Public registry at https://registry.terraform.io:
 ```hcl
 module "rds" {
   source  = "terraform-aws-modules/rds/aws"
-  version = "~> 5.0"
+  version = "~> 7.0"
 
   # Configuration
 }

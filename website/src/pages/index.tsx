@@ -15,6 +15,19 @@ import howItWorksSteps from '../data/howItWorks.json';
 import sponsorTiers from '../data/sponsors.json';
 import contributeActions from '../data/contributeActions.json';
 import techBadges from '../data/techBadges.json';
+import careerPaths from '../data/careerPaths.json';
+/* Written by scripts/build-curriculum.mjs (prestart/prebuild/pretypecheck): doc counts and years since launch */
+import siteStats from '@site/src/data/generated/site-stats.json';
+
+const docFolderCounts: Record<string, number> = siteStats.docs.folders;
+
+/** "9 guides" for a card that links to a docs folder, or the card's own label (e.g. a single page). */
+function categoryCount(cat: { link: string; label?: string }): string | null {
+  if (cat.label) return cat.label;
+  const n = docFolderCounts[cat.link.replace(/^\/docs\//, '')];
+  if (!n) return null;
+  return `${n} ${n === 1 ? 'guide' : 'guides'}`;
+}
 
 /* ─── Hooks ─── */
 /* ─── Neofetch-style Terminal ─── */
@@ -60,8 +73,8 @@ function NeofetchTerminal() {
                 <div className="neofetch-sep">-----------------</div>
                 <div className="nf-row"><span className="nf-key">OS</span>: CloudCaptain Linux x86_64</div>
                 <div className="nf-row"><span className="nf-key">Kernel</span>: 6.1.0-oss</div>
-                <div className="nf-row"><span className="nf-key">Uptime</span>: 3+ years</div>
-                <div className="nf-row"><span className="nf-key">Packages</span>: 150+ (docs)</div>
+                <div className="nf-row"><span className="nf-key">Uptime</span>: {siteStats.yearsActive}+ years</div>
+                <div className="nf-row"><span className="nf-key">Packages</span>: {siteStats.docs.total} (docs)</div>
                 <div className="nf-row"><span className="nf-key">Shell</span>: devops/cloud/ai</div>
                 <div className="nf-row"><span className="nf-key">License</span>: MIT (100% Free)</div>
                 <div className="nf-row"><span className="nf-key">Contributors</span>: welcome!</div>
@@ -156,7 +169,9 @@ function CategoriesSection() {
           Deep dives with curated resources, cheatsheets, interview prep, and hands-on exercises.
         </p>
         <div className="category-grid">
-          {categories.map((cat, i) => (
+          {categories.map((cat, i) => {
+            const count = categoryCount(cat);
+            return (
             <Link key={i} className="category-card reveal" to={cat.link} style={{ '--card-accent': cat.accent } as React.CSSProperties}>
               <div className="category-card__header">
                 {cat.logo ? (
@@ -164,12 +179,13 @@ function CategoriesSection() {
                 ) : (
                   <span className="category-card__icon" aria-hidden="true">{cat.icon}</span>
                 )}
-                <span className="category-card__count">{cat.count}</span>
+                {count && <span className="category-card__count">{count}</span>}
               </div>
               <div className="category-card__title">{cat.title}</div>
               <div className="category-card__description">{cat.desc}</div>
             </Link>
-          ))}
+            );
+          })}
         </div>
       </div>
     </div>
@@ -212,7 +228,7 @@ function LearningPathsSection() {
         </div>
         <div style={{ textAlign: 'center', marginTop: '2.5rem' }}>
           <Link className="btn-secondary reveal" to="/career-paths">
-            Explore All 8 Career Paths →
+            Explore All {careerPaths.length} Career Paths →
           </Link>
         </div>
       </div>
@@ -248,7 +264,7 @@ function CaptainSection({ ghStats }: { ghStats: RepoStats | null }) {
               <span className="captain-heading--accent">Cloud Captain?</span>
             </h2>
             <p className="captain-tagline">
-              Then follow this path. I've spent 3+ years curating the best resources,
+              Then follow this path. I've spent {siteStats.yearsActive}+ years curating the best resources,
               building hands-on exercises, and charting learning roadmaps — so you don't have to
               navigate the cloud alone.
             </p>
@@ -261,18 +277,23 @@ function CaptainSection({ ghStats }: { ghStats: RepoStats | null }) {
               </Link>
             </div>
             <div className="captain-social-proof">
+              {/* Stars and forks come from the GitHub API in the browser; they stay hidden until it answers. */}
+              {ghStats?.stars ? (
+                <div className="captain-social-stat">
+                  <div className="captain-social-stat__number">{formatCount(ghStats.stars)}+</div>
+                  <div className="captain-social-stat__label">GitHub Stars</div>
+                </div>
+              ) : null}
               <div className="captain-social-stat">
-                <div className="captain-social-stat__number">{ghStats?.stars ? `${formatCount(ghStats.stars)}+` : '170+'}</div>
-                <div className="captain-social-stat__label">GitHub Stars</div>
-              </div>
-              <div className="captain-social-stat">
-                <div className="captain-social-stat__number">150+</div>
+                <div className="captain-social-stat__number">{siteStats.docs.total}</div>
                 <div className="captain-social-stat__label">Docs Pages</div>
               </div>
-              <div className="captain-social-stat">
-                <div className="captain-social-stat__number">{ghStats?.forks ? `${formatCount(ghStats.forks)}+` : '75+'}</div>
-                <div className="captain-social-stat__label">Forks</div>
-              </div>
+              {ghStats?.forks ? (
+                <div className="captain-social-stat">
+                  <div className="captain-social-stat__number">{formatCount(ghStats.forks)}+</div>
+                  <div className="captain-social-stat__label">Forks</div>
+                </div>
+              ) : null}
             </div>
           </div>
         </div>

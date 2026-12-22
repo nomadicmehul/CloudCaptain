@@ -16,7 +16,7 @@ docker run -d -p 8080:8080 -p 50000:50000 \
   -v jenkins_home:/var/jenkins_home \
   -v /var/run/docker.sock:/var/run/docker.sock \
   --name jenkins \
-  jenkins/jenkins:latest
+  jenkins/jenkins:lts-jdk21
 
 # Get initial admin password
 docker logs jenkins | grep -A 5 "initialAdminPassword"

@@ -1,7 +1,7 @@
 ---
 title: "Kubernetes Networking & Services"
 sidebar_label: "Networking & Services"
-description: "Deep dive into Kubernetes networking — Services, Ingress, DNS, Network Policies, and service mesh"
+description: "Deep dive into Kubernetes networking — Services, Gateway API, Ingress, DNS, Network Policies, and service mesh"
 sidebar_position: 3
 ---
 
@@ -401,7 +401,341 @@ API_SERVICE_SERVICE_PORT=8080
 
 ---
 
-## Ingress
+## Gateway API
+
+The Gateway API (`gateway.networking.k8s.io/v1`) is the successor to Ingress for routing traffic into a cluster. GatewayClass, Gateway and HTTPRoute have been GA since Gateway API v1.0 (October 2023). It ships as CRDs rather than as part of Kubernetes itself, so you install the CRDs and an implementation (the controller that programs a proxy or cloud load balancer).
+
+:::tip Hands-on lesson
+Build a minimal Gateway API controller, then run the same routes on Envoy Gateway in the [Gateway API lesson](/learn/orchestration/gateway-api).
+:::
+
+### Roles and Resources
+
+The API splits one Ingress object into resources owned by different people, so an app team can change its routes without touching the load balancer or certificates:
+
+| Role | Owns | Resource | Scope |
+|------|------|----------|-------|
+| **Infrastructure provider** | Which controller implements gateways (Envoy Gateway, Cilium, Istio, a cloud LB) | `GatewayClass` | Cluster |
+| **Cluster operator** | Listeners (ports, protocols, hostnames), TLS certificates, which namespaces may attach routes | `Gateway` | Namespace |
+| **Application developer** | Path, header and weight rules that send requests to Services | `HTTPRoute` (also `GRPCRoute`) | Namespace |
+
+```mermaid
+graph LR
+    Client["Client<br/>https://app.example.com"]
+    GC["GatewayClass eg<br/>(infrastructure provider)"]
+    GW["Gateway web<br/>listeners :80 / :443<br/>(cluster operator)"]
+
+    subgraph Routes["HTTPRoutes (application developers)"]
+        R1["storefront<br/>/ and /api"]
+        R2["api-v2<br/>header x-api-version: v2"]
+        R3["checkout<br/>90 / 10 split"]
+    end
+
+    Client --> GW
+    GC -.->|implements| GW
+    R1 -->|parentRefs| GW
+    R2 -->|parentRefs| GW
+    R3 -->|parentRefs| GW
+```
+
+### Gateway API vs Ingress
+
+| | Ingress (`networking.k8s.io/v1`) | Gateway API (`gateway.networking.k8s.io/v1`) |
+|---|---|---|
+| Ownership | One object holds listeners, TLS and routes | GatewayClass / Gateway / Route split by role |
+| Matching | Host and path only | Host, path, headers, query parameters, method |
+| Traffic splitting | Controller-specific annotations | `backendRefs[].weight` in the spec |
+| Redirects, rewrites, header edits | Controller-specific annotations | Standard `filters` (`RequestRedirect`, `URLRewrite`, `RequestHeaderModifier`) |
+| Protocols | HTTP/HTTPS | HTTP, HTTPS, gRPC (`GRPCRoute`), TLS passthrough and more |
+| Cross-namespace | Routes and backends in one namespace | Explicit via `allowedRoutes` and `ReferenceGrant` |
+| Portability | Annotations differ per controller | Same manifests across conformant implementations |
+| Status | Feature-frozen; still served by Kubernetes | Where new routing features land |
+
+The Ingress API itself is not deprecated, but the most widely used controller, ingress-nginx, was retired on 2026-03-26 and gets no more security fixes. Use the Gateway API for new work and migrate existing Ingress objects with `ingress2gateway` (below).
+
+### Install the CRDs and an Implementation
+
+Gateway API CRDs are shared by every implementation in the cluster, so decide who owns them. The current release is v1.7.0; the **standard channel** contains only GA and beta resources (`standard-install.yaml`), while the experimental channel (`experimental-install.yaml`) adds alpha ones.
+
+**Option 1: Envoy Gateway installs the CRDs it was built against** (simplest on a new cluster). Envoy Gateway v1.10.0 bundles the Gateway API v1.6.1 CRDs:
+
+```bash
+helm install eg oci://docker.io/envoyproxy/gateway-helm --version v1.10.0 \
+  -n envoy-gateway-system --create-namespace
+kubectl wait --timeout=5m -n envoy-gateway-system \
+  deployment/envoy-gateway --for=condition=Available
+```
+
+**Option 2: you manage the standard-channel CRDs yourself**, then install only Envoy Gateway's own CRDs and the controller. Check the [Envoy Gateway compatibility matrix](https://gateway.envoyproxy.io/news/releases/matrix/) first: each release is tested against one Gateway API version.
+
+```bash
+# Gateway API CRDs, standard channel (server-side apply: the CRDs are too large for client-side apply)
+kubectl apply --server-side -f \
+  https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.7.0/standard-install.yaml
+kubectl get crd | grep gateway.networking.k8s.io
+
+# Envoy Gateway's own CRDs (EnvoyProxy, BackendTrafficPolicy, ...) without the Gateway API ones
+helm template eg-crds oci://docker.io/envoyproxy/gateway-crds-helm --version v1.10.0 \
+  --set crds.gatewayAPI.enabled=false --set crds.envoyGateway.enabled=true \
+  | kubectl apply --server-side -f -
+
+# The controller, skipping its bundled CRDs
+helm install eg oci://docker.io/envoyproxy/gateway-helm --version v1.10.0 \
+  -n envoy-gateway-system --create-namespace --set crds.enabled=false
+```
+
+Other conformant implementations include Cilium, Istio, kgateway, Traefik and NGINX Gateway Fabric; managed clusters often offer one (GKE Gateway controller, AWS Load Balancer Controller, Azure Application Gateway for Containers).
+
+### GatewayClass
+
+The infrastructure provider names the controller. Envoy Gateway's controller name is `gateway.envoyproxy.io/gatewayclass-controller`:
+
+```yaml
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata:
+  name: eg
+spec:
+  controllerName: gateway.envoyproxy.io/gatewayclass-controller
+```
+
+```bash
+kubectl get gatewayclass eg    # ACCEPTED should be True
+```
+
+### Gateway with HTTP and HTTPS Listeners
+
+The cluster operator creates the Gateway in a shared `infra` namespace, terminates TLS with a certificate from a Secret, and lets only namespaces labelled `shared-gateway-access: "true"` attach routes to the HTTPS listener. The HTTP listener only accepts routes from `infra` itself, which is where the HTTP->HTTPS redirect lives.
+
+**Create the namespaces and a TLS Secret** (self-signed for testing; use cert-manager in production):
+
+```bash
+kubectl create namespace infra
+kubectl create namespace shop
+kubectl label namespace shop shared-gateway-access=true
+
+openssl req -x509 -newkey rsa:2048 -nodes -days 365 \
+  -keyout app.key -out app.crt \
+  -subj "/CN=app.example.com" -addext "subjectAltName=DNS:app.example.com"
+kubectl create secret tls app-example-tls -n infra --cert=app.crt --key=app.key
+```
+
+**YAML Example**:
+
+```yaml
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: web
+  namespace: infra
+spec:
+  gatewayClassName: eg
+  listeners:
+  - name: http
+    protocol: HTTP
+    port: 80
+    hostname: app.example.com
+    allowedRoutes:
+      namespaces:
+        from: Same                    # only routes in infra (the redirect)
+  - name: https
+    protocol: HTTPS
+    port: 443
+    hostname: app.example.com
+    tls:
+      mode: Terminate                 # the Gateway decrypts; backends receive plain HTTP
+      certificateRefs:
+      - kind: Secret
+        name: app-example-tls         # same namespace as the Gateway
+    allowedRoutes:
+      namespaces:
+        from: Selector
+        selector:
+          matchLabels:
+            shared-gateway-access: "true"
+      kinds:
+      - kind: HTTPRoute
+```
+
+```bash
+kubectl get gateway web -n infra    # PROGRAMMED should be True and ADDRESS filled in
+kubectl describe gateway web -n infra   # per-listener conditions, e.g. a missing Secret
+```
+
+A certificate Secret in another namespace needs a `ReferenceGrant` in that namespace that allows Gateways from `infra` to reference it.
+
+### HTTP to HTTPS Redirect
+
+Attach a route to the `http` listener only (`sectionName`) and answer every request with a redirect:
+
+```yaml
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: https-redirect
+  namespace: infra
+spec:
+  parentRefs:
+  - name: web
+    sectionName: http
+  hostnames:
+  - app.example.com
+  rules:
+  - filters:
+    - type: RequestRedirect
+      requestRedirect:
+        scheme: https
+        statusCode: 301
+```
+
+### Path-Based Routing with HTTPRoute
+
+The application team attaches its route to the `https` listener of the shared Gateway. The longest matching path prefix wins, so `/api/orders` goes to `api-v1` and everything else to `frontend`:
+
+```yaml
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: storefront
+  namespace: shop
+spec:
+  parentRefs:
+  - name: web
+    namespace: infra
+    sectionName: https
+  hostnames:
+  - app.example.com
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /api
+    backendRefs:
+    - name: api-v1
+      port: 8080
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /
+    backendRefs:
+    - name: frontend
+      port: 80
+```
+
+### Header Matching
+
+Requests to `/api` that carry `x-api-version: v2` go to `api-v2`. Within one hostname, rules from all attached routes are merged: for equal paths, the rule with more header matches wins, so this route takes priority over the plain `/api` rule above:
+
+```yaml
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: api-v2
+  namespace: shop
+spec:
+  parentRefs:
+  - name: web
+    namespace: infra
+    sectionName: https
+  hostnames:
+  - app.example.com
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /api
+      headers:
+      - type: Exact
+        name: x-api-version
+        value: v2
+    backendRefs:
+    - name: api-v2
+      port: 8080
+```
+
+### Weighted Traffic Split (Canary)
+
+`weight` is relative: 90 and 10 send about 90% of `/checkout` requests to `checkout-v1` and 10% to `checkout-v2`. Shift the numbers to progress the canary; a weight of `0` drains a backend:
+
+```yaml
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: checkout
+  namespace: shop
+spec:
+  parentRefs:
+  - name: web
+    namespace: infra
+    sectionName: https
+  hostnames:
+  - app.example.com
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /checkout
+    backendRefs:
+    - name: checkout-v1
+      port: 8080
+      weight: 90
+    - name: checkout-v2
+      port: 8080
+      weight: 10
+```
+
+### Test the Routes
+
+Create echo backends for the Services above, then call the Gateway through a port-forward to the Envoy Service that Envoy Gateway created for it:
+
+```bash
+for app in frontend api-v1 api-v2 checkout-v1 checkout-v2; do
+  kubectl create deployment "$app" -n shop --image=hashicorp/http-echo:1.0 -- /http-echo -text="$app"
+  port=8080; [ "$app" = frontend ] && port=80
+  kubectl expose deployment "$app" -n shop --port="$port" --target-port=5678
+done
+
+kubectl get httproute -A    # then check each route's Accepted and ResolvedRefs conditions
+kubectl describe httproute storefront -n shop
+
+ENVOY_SVC=$(kubectl get svc -n envoy-gateway-system \
+  -l gateway.envoyproxy.io/owning-gateway-namespace=infra,gateway.envoyproxy.io/owning-gateway-name=web \
+  -o jsonpath='{.items[0].metadata.name}')
+kubectl port-forward -n envoy-gateway-system "svc/$ENVOY_SVC" 8443:443 8080:80 &
+
+curl -s  --resolve app.example.com:8080:127.0.0.1 http://app.example.com:8080/ -o /dev/null -w '%{http_code} %{redirect_url}\n'  # 301 https://...
+curl -sk --resolve app.example.com:8443:127.0.0.1 https://app.example.com:8443/                       # frontend
+curl -sk --resolve app.example.com:8443:127.0.0.1 https://app.example.com:8443/api                    # api-v1
+curl -sk --resolve app.example.com:8443:127.0.0.1 -H 'x-api-version: v2' https://app.example.com:8443/api  # api-v2
+for i in $(seq 20); do curl -sk --resolve app.example.com:8443:127.0.0.1 https://app.example.com:8443/checkout; done | sort | uniq -c
+```
+
+If a route does not work, its status says why: `Accepted=False` with reason `NotAllowedByListeners` means the namespace is not allowed by `allowedRoutes`; `ResolvedRefs=False` with `BackendNotFound` means a Service name or port is wrong.
+
+### Migrating from Ingress with ingress2gateway
+
+[ingress2gateway](https://github.com/kubernetes-sigs/ingress2gateway) reads Ingress objects (and provider-specific annotations and CRDs) from a cluster or a file and prints the equivalent Gateway and HTTPRoutes. Review the output, and the warnings it prints about annotations it could not translate, before you apply anything:
+
+```bash
+# Install (Homebrew, or: go install github.com/kubernetes-sigs/ingress2gateway@v1.0.0)
+brew install ingress2gateway
+
+# Convert ingress-nginx Ingresses in all namespaces of the current cluster
+ingress2gateway print --providers=ingress-nginx -A > gateway-resources.yaml
+
+# Or convert manifests from a file without cluster access
+ingress2gateway print --providers=ingress-nginx --input-file ingress.yaml
+```
+
+Run the new Gateway next to the old controller, test it on its own address, then move DNS.
+
+---
+
+## Ingress (older API) {#ingress}
+
+:::info
+Ingress is the older API for HTTP routing. It still works with maintained controllers, but it is feature-frozen; prefer the [Gateway API](#gateway-api) for new routing.
+:::
 
 Ingress provides HTTP/HTTPS routing to services, enabling advanced traffic management.
 
@@ -459,7 +793,7 @@ graph LR
 | **HAProxy** | High-performance | Reverse proxy, load balancing, custom rules |
 
 :::warning ingress-nginx is retired (March 2026)
-The community ingress-nginx controller reached end of life on 2026-03-26 and no longer receives security fixes. The steps below are kept for clusters that still run it. For new work use the **Gateway API** with a maintained implementation (Envoy Gateway, Cilium, Istio, Traefik, kgateway) and migrate existing rules with [ingress2gateway](https://github.com/kubernetes-sigs/ingress2gateway). An install snippet is in [Kubernetes Fundamentals](/docs/tools/kubernetes/fundamentals).
+The community ingress-nginx controller reached end of life on 2026-03-26 and no longer receives security fixes. The steps below are kept for clusters that still run it. For new work use the **Gateway API** with a maintained implementation (Envoy Gateway, Cilium, Istio, Traefik, kgateway) and migrate existing rules with [ingress2gateway](https://github.com/kubernetes-sigs/ingress2gateway). Install steps and examples are in the [Gateway API](#gateway-api) section above.
 :::
 
 ### Installing NGINX Ingress Controller (legacy)
@@ -1379,6 +1713,8 @@ curl http://web-service.default.svc.cluster.local
 
 **Objective**: Configure an Ingress controller with multiple backend services.
 
+This exercise uses the older Ingress API, which you will still meet in existing clusters. For the Gateway API equivalent, apply the [path-based HTTPRoute](#path-based-routing-with-httproute) above.
+
 **Prerequisites**:
 - NGINX Ingress Controller installed
 - Multiple services running
@@ -1687,7 +2023,7 @@ kubectl run -it --rm test --image=alpine -- \
 
 3. **DNS-based service discovery** is the recommended approach; CoreDNS resolves service names automatically.
 
-4. **Ingress** enables HTTP/HTTPS routing with advanced features like path/host-based routing and TLS termination.
+4. **Gateway API** is the current way to route HTTP/HTTPS into the cluster: role-oriented GatewayClass, Gateway and HTTPRoute objects with path, header and weighted routing and TLS termination. **Ingress** is the older, feature-frozen API; migrate with `ingress2gateway`.
 
 5. **Network Policies** implement zero-trust networking by explicitly defining allowed traffic paths.
 
@@ -1699,6 +2035,7 @@ kubectl run -it --rm test --image=alpine -- \
 
 - [Kubernetes Networking Documentation](https://kubernetes.io/docs/concepts/services-networking/)
 - [Service Discovery in Kubernetes](https://kubernetes.io/docs/concepts/services-networking/service/#discovering-services)
+- [Gateway API Documentation](https://gateway-api.sigs.k8s.io/)
 - [Ingress Controllers](https://kubernetes.io/docs/concepts/services-networking/ingress-controllers/)
 - [Network Policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/)
 - [Istio Documentation](https://istio.io/latest/docs/)

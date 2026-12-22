@@ -107,7 +107,7 @@ terraform {
   required_providers {
     aws = {
       source  = "hashicorp/aws"
-      version = "~> 5.0"
+      version = "~> 6.0"
     }
   }
 }
@@ -123,6 +123,10 @@ provider "aws" {
   }
 }
 ```
+
+:::tip Pin the current major version
+`~> 6.0` allows any 6.x release but not 7.0. Major versions contain breaking changes, so check the [AWS provider page on the Terraform Registry](https://registry.terraform.io/providers/hashicorp/aws/latest) for the current major (6.x as of December 2026) and read its upgrade guide before raising the pin. The same applies to other providers and to registry modules.
+:::
 
 **Provider Configuration:**
 - Authentication (keys, tokens, assume roles)
@@ -452,7 +456,7 @@ terraform {
   required_providers {
     aws = {
       source  = "hashicorp/aws"
-      version = "~> 5.0"
+      version = "~> 6.0"
     }
   }
 }
@@ -565,7 +569,7 @@ Initialize a local S3 backend in your AWS account for state storage. Migrate you
 **Hint**: Use backend configuration in terraform block.
 
 ### Exercise 5: Data Sources and Outputs
-Fetch the latest Amazon Linux 2 AMI using `aws_ami` data source. Create two EC2 instances (web and app tier) in different subnets. Output instance IDs and private IPs.
+Fetch the latest Amazon Linux 2023 AMI using an `aws_ami` data source (owners `["amazon"]`, `name` filter `al2023-ami-2023.*-x86_64`). Create two EC2 instances (web and app tier) in different subnets. Output instance IDs and private IPs.
 
 **Hint**: Use `for_each` or separate resource blocks for multiple instances.
 

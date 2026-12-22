@@ -61,7 +61,7 @@ Build Phase (Compile, Test, Build Docker Image)
     ↓
 Scan Phase (Container Analysis, Security Scanning)
     ↓
-Push Phase (To Container Registry or Artifact Registry)
+Push Phase (To Artifact Registry; Container Registry was shut down in 2025)
     ↓
 Deploy Phase (To Cloud Run, GKE, App Engine, or Compute Engine)
 ```
