@@ -12,8 +12,8 @@ sidebar_position: 2
 # Ubuntu/Debian
 sudo apt-get install ansible
 
-# CentOS/RHEL
-sudo yum install ansible
+# RHEL / Rocky Linux / AlmaLinux (the full ansible package comes from EPEL)
+sudo dnf install ansible-core
 
 # macOS
 brew install ansible
@@ -246,7 +246,7 @@ Modules are listed by their fully qualified collection name (FQCN). `ansible.bui
 | Module | OS | Purpose |
 |--------|----|---------|
 | `ansible.builtin.apt` | Debian/Ubuntu | Install/remove packages |
-| `ansible.builtin.dnf` | RHEL/CentOS/Fedora | Install/remove packages (`yum` now redirects here) |
+| `ansible.builtin.dnf` | RHEL/Rocky/AlmaLinux/Fedora | Install/remove packages (`yum` now redirects here) |
 | `ansible.builtin.package` | Any | Generic wrapper for the OS package manager |
 | `community.general.pacman` | Arch | Install/remove packages |
 | `community.general.homebrew` | macOS | Install/remove packages |

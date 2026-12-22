@@ -99,11 +99,11 @@ This playbook installs nginx, configures virtual hosts, manages symbolic links, 
 
 ### Docker and Docker Compose Installation
 
-This playbook automates Docker and Docker Compose installation on CentOS, with checks to skip reinstallation if already present.
+This playbook automates Docker and Docker Compose installation on RHEL-family hosts (RHEL, Rocky Linux, AlmaLinux, CentOS Stream or Fedora, all supported by the `get.docker.com` script), with checks to skip reinstallation if already present.
 
 ```yaml
 ---
-- name: Install Docker and Docker Compose on CentOS
+- name: Install Docker and Docker Compose on RHEL-family hosts
   hosts: "{{ host | default('all') }}"
   become: true
 
