@@ -567,7 +567,7 @@ Set-AzKeyVaultSecret -VaultName myKeyVault -Name dbPassword -SecretValue $(Conve
 Get-AzKeyVaultSecret -VaultName myKeyVault -Name dbPassword
 ```
 
-## Azure Active Directory / Entra ID
+## Microsoft Entra ID (formerly Azure AD)
 
 ```bash
 # List users

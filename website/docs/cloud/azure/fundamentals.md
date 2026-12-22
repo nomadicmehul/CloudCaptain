@@ -215,9 +215,9 @@ ARM templates (JSON) and Bicep (more concise language) enable repeatable, versio
 - High availability and automatic backups
 - Use cases: MariaDB migrations
 
-## Azure Active Directory (Entra ID)
+## Microsoft Entra ID (formerly Azure AD)
 
-Azure Active Directory (now Azure Entra ID) is Microsoft's cloud identity and access management service:
+Microsoft Entra ID (renamed from Azure Active Directory in July 2023) is Microsoft's cloud identity and access management service:
 
 - **User Management**: Create and manage user accounts and groups
 - **MFA**: Multi-factor authentication for enhanced security

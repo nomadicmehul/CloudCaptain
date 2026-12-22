@@ -165,7 +165,7 @@ A: Replication copies database data across regions or availability zones. Benefi
 
 ### Identity and Security
 
-**Q25: Explain Azure Active Directory (Entra ID) and its role.**
+**Q25: Explain Microsoft Entra ID (formerly Azure Active Directory) and its role.**
 
 A: Entra ID is cloud identity and access management service. Manages users, groups, roles, and provides authentication (MFA) and authorization (RBAC). Essential for securing Azure resources and integrating with applications.
 
@@ -173,11 +173,11 @@ A: Entra ID is cloud identity and access management service. Manages users, grou
 
 A: Role-Based Access Control grants permissions based on user role. RBAC assignments specify: who (user/group/service principal), what role, where (scope). Follows principle of least privilege. Built-in roles and custom roles available.
 
-**Q27: What is the difference between RBAC and Azure AD roles?**
+**Q27: What is the difference between Azure RBAC and Microsoft Entra roles?**
 
 A:
 - **RBAC**: Controls access to Azure resources (VMs, storage, databases)
-- **Azure AD Roles**: Controls access to Azure AD administrative functions (user management, role assignments)
+- **Microsoft Entra roles** (formerly Azure AD roles): Controls access to Entra ID administrative functions (user management, role assignments)
 
 **Q28: Explain MFA and Conditional Access.**
 

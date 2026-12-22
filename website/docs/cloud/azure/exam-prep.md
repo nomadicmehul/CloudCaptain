@@ -99,7 +99,7 @@ Microsoft Azure certifications validate cloud skills and advance your career. Th
 ### Domain 4: Security and Compliance (10-15%)
 
 **Topics**:
-- Azure Entra ID (Azure AD)
+- Microsoft Entra ID (formerly Azure AD)
 - Role-Based Access Control (RBAC)
 - Encryption at rest and in transit
 - Azure Key Vault
@@ -263,7 +263,7 @@ Microsoft Azure certifications validate cloud skills and advance your career. Th
 ### Domain 1: Identities and Governance (25-30%)
 
 **Topics**:
-- Azure Entra ID (Azure AD)
+- Microsoft Entra ID (formerly Azure AD)
 - Users, groups, and role assignments
 - RBAC and role definitions
 - Subscriptions and management groups
