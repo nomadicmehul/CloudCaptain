@@ -496,7 +496,7 @@ services:
       - app-network
 
   db:
-    image: postgres:13
+    image: postgres:17
     environment:
       POSTGRES_USER: user
       POSTGRES_PASSWORD: password
@@ -507,7 +507,7 @@ services:
       - app-network
 
   cache:
-    image: redis:6-alpine
+    image: redis:8-alpine
     networks:
       - app-network
 
