@@ -365,7 +365,7 @@ IAM role assumption allows a principal (user, service, or role) to temporarily a
 3. **Federated Access**
    ```
    External company employees need access
-   ├─ They login to their Okta/Azure AD
+   ├─ They login to their Okta/Microsoft Entra ID
    ├─ Exchange their token for AWS role
    ├─ Get temporary AWS credentials
    └─ Access AWS resources (limited, temporary)
