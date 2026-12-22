@@ -291,7 +291,7 @@ function validateCapstoneDoc(parsed, json, err) {
   }
 }
 
-const STATUS_WORDS =/retired|removed|deprecated|deprecation|end of life|end-of-life|eol\b|shut down|shutdown|frozen|maintenance|declining|closed to new|relicensed|busl|legacy|no longer|moved to/i;
+const STATUS_WORDS =/retired|removed|deprecated|deprecation|end of life|end-of-life|eol\b|shut down|shutdown|frozen|maintenance|declining|closed to new|relicensed|busl|legacy|no longer|moved to|renamed|formerly/i;
 
 export function findUnannotatedDeprecations(text, deprecations) {
   const hits = [];
