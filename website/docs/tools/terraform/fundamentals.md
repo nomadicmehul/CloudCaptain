@@ -569,7 +569,7 @@ Initialize a local S3 backend in your AWS account for state storage. Migrate you
 **Hint**: Use backend configuration in terraform block.
 
 ### Exercise 5: Data Sources and Outputs
-Fetch the latest Amazon Linux 2 AMI using `aws_ami` data source. Create two EC2 instances (web and app tier) in different subnets. Output instance IDs and private IPs.
+Fetch the latest Amazon Linux 2023 AMI using an `aws_ami` data source (owners `["amazon"]`, `name` filter `al2023-ami-2023.*-x86_64`). Create two EC2 instances (web and app tier) in different subnets. Output instance IDs and private IPs.
 
 **Hint**: Use `for_each` or separate resource blocks for multiple instances.
 
