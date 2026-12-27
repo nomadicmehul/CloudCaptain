@@ -428,7 +428,6 @@
   color: var(--bridge-bg);
   border-color: var(--bridge-accent-2);
 }
-.markBtn em { font-style: normal; opacity: 0.7; font-size: 11px; }
 
 /* =========================================================================
    RIGHT RAIL
