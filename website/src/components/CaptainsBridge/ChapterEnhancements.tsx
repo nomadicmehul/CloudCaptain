@@ -204,17 +204,9 @@ export default function ChapterEnhancements({
                 type="button"
                 className={`${styles.markBtn} ${read ? styles.markBtnRead : ''}`}
                 onClick={() => onToggleRead(ch.id)}
+                // Fixed label; aria-pressed carries the complete/not complete state.
                 aria-pressed={read}>
-                {read ? (
-                  <>
-                    <span className={styles.markBtnIcon} aria-hidden="true">✓</span> Section complete —{' '}
-                    <em>click to reopen</em>
-                  </>
-                ) : (
-                  <>
-                    <span className={styles.markBtnIcon} aria-hidden="true">✓</span> Mark section complete
-                  </>
-                )}
+                <span className={styles.markBtnIcon} aria-hidden="true">✓</span> Mark section complete
               </button>,
               ch.buttonHost
             )}
