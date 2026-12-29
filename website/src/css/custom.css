@@ -14,13 +14,14 @@
   --cc-purple: #8B5CF6;
   --cc-gold: #D4A853;
 
-  --ifm-color-primary: #1E9BD7;
-  --ifm-color-primary-dark: #0C7AB8;
-  --ifm-color-primary-darker: #0A6BA3;
-  --ifm-color-primary-darkest: #085586;
-  --ifm-color-primary-light: #38BDF8;
-  --ifm-color-primary-lighter: #7DD3FC;
-  --ifm-color-primary-lightest: #BAE6FD;
+  /* #0369A1 keeps 5.9:1 on white for links and button text (WCAG AA); --cc-blue stays the brand colour */
+  --ifm-color-primary: #0369A1;
+  --ifm-color-primary-dark: #075985;
+  --ifm-color-primary-darker: #0C4A6E;
+  --ifm-color-primary-darkest: #082F49;
+  --ifm-color-primary-light: #0284C7;
+  --ifm-color-primary-lighter: #0EA5E9;
+  --ifm-color-primary-lightest: #38BDF8;
   --ifm-font-family-base: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   --ifm-heading-font-family: 'Inter', system-ui, -apple-system, sans-serif;
   --ifm-code-font-size: 95%;
@@ -327,7 +328,7 @@ div[class*='announcementBar'] a {
   -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
 }
 .section__subtitle {
-  font-size: 1.1rem; color: #64748B; text-align: center;
+  font-size: 1.1rem; color: #94A3B8; text-align: center;
   max-width: 580px; margin: 0 auto 3rem; line-height: 1.65;
 }
 
@@ -708,6 +709,7 @@ img.category-card__icon { width: 2.2rem; height: 2.2rem; object-fit: contain; }
 .breadcrumbs__item--active .breadcrumbs__link {
   color: #10B981;
 }
+[data-theme='light'] .breadcrumbs__item--active .breadcrumbs__link { color: #047857; }
 
 /* TOC — terminal-style active */
 .table-of-contents__link--active {
@@ -768,6 +770,8 @@ img.category-card__icon { width: 2.2rem; height: 2.2rem; object-fit: contain; }
   -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
 }
 [data-theme='light'] .section__subtitle { color: #475569; }
+/* Contribute section stays dark in light mode, so its subtitle needs light text */
+[data-theme='light'] .section--contribute .section__subtitle { color: #CBD5E1; }
 
 /* Categories — colored background section with depth cards */
 [data-theme='light'] .section--dark {
@@ -802,6 +806,10 @@ img.category-card__icon { width: 2.2rem; height: 2.2rem; object-fit: contain; }
 [data-theme='light'] .timeline-step__label { color: #475569; }
 [data-theme='light'] .path-card:hover .timeline-step__label { color: #1E293B; }
 [data-theme='light'] .path-card__duration { color: #64748B; }
+[data-theme='light'] .path-card__cta { color: #0369A1; }
+[data-theme='light'] .path-card__level--beginner { color: #047857; }
+[data-theme='light'] .path-card__level--intermediate { color: #B45309; }
+[data-theme='light'] .path-card__level--advanced { color: #BE123C; }
 
 /* How It Works — blue-tinted background */
 [data-theme='light'] .section--how {
@@ -1441,6 +1449,7 @@ img.category-card__icon { width: 2.2rem; height: 2.2rem; object-fit: contain; }
   background: #fff; border-color: rgba(16, 185, 129, 0.15);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
 }
+[data-theme='light'] .journey-stat-number { color: #047857; }
 [data-theme='light'] .journey-stat-label { color: #64748B; }
 [data-theme='light'] .journey-section { background: #F8FAFC; }
 [data-theme='light'] .journey-section--badges { background: linear-gradient(180deg, #F0F9FF 0%, #F8FAFC 100%); }
