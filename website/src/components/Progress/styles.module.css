@@ -310,6 +310,13 @@
 .controlBtnDanger:hover:not(:disabled) {
   background: #dc2626;
 }
+/* Dark-mode primary (#38BDF8) is too light for white text: use dark text and a lighter hover */
+:global([data-theme='dark']) .controlBtn:not(.controlBtnGhost):not(.controlBtnDanger) {
+  color: #0a1628;
+}
+:global([data-theme='dark']) .controlBtn:not(.controlBtnGhost):not(.controlBtnDanger):hover:not(:disabled) {
+  background: var(--ifm-color-primary-light);
+}
 .controlBtnRow {
   display: flex;
   gap: 6px;
